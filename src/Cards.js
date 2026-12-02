@@ -759,6 +759,14 @@ function PlatformOverlay({ title, slug, isps4, isps5 }) {
 
 
 
+  const rawTitle = String(Title || "");
+  const titleForCard = String(Platform || "").toLowerCase().includes("switch")
+    ? rawTitle
+    : rawTitle.replace(/ *\([^)]*\) */g, "");
+  const formattedTitle = titleForCard
+    .replaceAll("Ã¢„Â™", "™")
+    .replace("â„¢", "™");
+
   return (
     <Col>
 <Link to={`/games/${Slug}`} className="linkto card-link">
@@ -820,7 +828,7 @@ function PlatformOverlay({ title, slug, isps4, isps5 }) {
   </div>
 
     <Card.Body>
-        <Card.Title className="card-title">{Title.replace(/ *\([^)]*\) */g, "").replaceAll("Ã¢„Â™","™").replace("â„¢","™")}</Card.Title>
+        <Card.Title className="card-title">{formattedTitle}</Card.Title>
         <Card.Text className="card-text">
             <PercentOff />{" "}
             <strike>
