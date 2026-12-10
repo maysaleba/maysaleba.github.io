@@ -1,5 +1,53 @@
 [
   {
+    "slug": "arco-switch",
+    "title": "Arco",
+    "pricePhp": 2095,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/nintendo-switch-arco-us",
+    "updatedAt": "2026-12-10"
+  },
+  {
+    "slug": "tunche-switch",
+    "title": "Tunche",
+    "pricePhp": 1950,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/nintendo-switch-tunche-asian",
+    "updatedAt": "2026-12-10"
+  },
+  {
+    "slug": "sunset-hills-switch",
+    "title": "Sunset Hills",
+    "pricePhp": 1895,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/nintendo-switch-sunset-hills-asian",
+    "updatedAt": "2026-12-10"
+  },
+  {
+    "slug": "shikhondo-blue-pieta-limited-edition-switch",
+    "title": "Shikhondo Blue Pieta Limited Edition",
+    "pricePhp": 4195,
+    "availability": "Out of Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps5-shikhondo-blue-pieta-limited-edition-asian",
+    "updatedAt": "2026-12-10"
+  },
+  {
+    "slug": "shikhondo-blue-pieta-switch",
+    "title": "Shikhondo Blue Pieta",
+    "pricePhp": 2095,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps5-shikhondo-blue-pieta-asian",
+    "updatedAt": "2026-12-10"
+  },
+  {
+    "slug": "big-helmet-heroes-switch",
+    "title": "Big Helmet Heroes",
+    "pricePhp": 1895,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/nintendo-switch-big-helmet-heroes-asian",
+    "updatedAt": "2026-12-10"
+  },
+  {
     "slug": "he-man-and-the-masters-of-the-universe-dragon-pearl-of-destruction-switch",
     "title": "He-Man and the Masters of the Universe Dragon Pearl of Destruction",
     "pricePhp": 500,
@@ -160,22 +208,6 @@
     "updatedAt": "2026-12-10"
   },
   {
-    "slug": "shikhondo-blue-pieta-limited-edition-switch",
-    "title": "Shikhondo: Blue Pieta Limited Edition",
-    "pricePhp": 700,
-    "availability": "Pre-order",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps5-shikhondo-blue-pieta-limited-edition-pre-order-downpayment",
-    "updatedAt": "2026-12-10"
-  },
-  {
-    "slug": "shikhondo-blue-pieta-switch",
-    "title": "Shikhondo: Blue Pieta",
-    "pricePhp": 500,
-    "availability": "Pre-order",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps5-shikhondo-blue-pieta-pre-order-downpayment",
-    "updatedAt": "2026-12-10"
-  },
-  {
     "slug": "the-walking-dead-streets-of-survival-deluxe-edition-switch",
     "title": "The Walking Dead Streets of Survival Deluxe Edition",
     "pricePhp": 1850,
@@ -187,7 +219,7 @@
     "slug": "danganronpa-decadence-switch",
     "title": "Danganronpa Decadence",
     "pricePhp": 2395,
-    "availability": "In Stock",
+    "availability": "Out of Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/nintendo-switch-danganronpa-decadence-us",
     "updatedAt": "2026-12-10"
   },
@@ -229,14 +261,6 @@
     "pricePhp": 500,
     "availability": "Pre-order",
     "url": "https://ecommerce.datablitz.com.ph/products/nintendo-switch-caladrius-2-dark-element-pre-order-downpayment",
-    "updatedAt": "2026-12-10"
-  },
-  {
-    "slug": "tunche-switch",
-    "title": "Tunche",
-    "pricePhp": 500,
-    "availability": "Pre-order",
-    "url": "https://ecommerce.datablitz.com.ph/products/nintendo-switch-tunche-pre-order-downpayment",
     "updatedAt": "2026-12-10"
   },
   {
@@ -605,14 +629,6 @@
     "pricePhp": 1950,
     "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/nintendo-switch-montabi-asian",
-    "updatedAt": "2026-12-10"
-  },
-  {
-    "slug": "sunset-hills-switch",
-    "title": "Sunset Hills",
-    "pricePhp": 500,
-    "availability": "Pre-order",
-    "url": "https://ecommerce.datablitz.com.ph/products/nintendo-switch-sunset-hills-pre-order-downpayment",
     "updatedAt": "2026-12-10"
   },
   {
@@ -1435,7 +1451,7 @@
     "slug": "nine-sols-switch",
     "title": "Nine Sols",
     "pricePhp": 2350,
-    "availability": "Out of Stock",
+    "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/nintendo-switch-nine-sols-eng-eu",
     "updatedAt": "2026-12-10"
   },
@@ -12411,7 +12427,7 @@
     "slug": "sega-mega-drive-classics-switch",
     "title": "Sega Mega Drive Classics",
     "pricePhp": 1395,
-    "availability": "In Stock",
+    "availability": "Out of Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/nsw-sega-mega-drive-classics-over-50-classic-games-eng-eu",
     "updatedAt": "2026-12-10"
   },
@@ -20336,6 +20352,38 @@
     "updatedAt": "2026-12-10"
   },
   {
+    "slug": "ninja-baseball-league-man-bases-loaded-limited-edition-switch-2",
+    "title": "Ninja Baseball League Man Bases Loaded Limited Edition",
+    "pricePhp": 3995,
+    "availability": "Out of Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/nintendo-switch-2-ninja-baseball-league-man-bases-loaded-limited-edition-asian",
+    "updatedAt": "2026-12-10"
+  },
+  {
+    "slug": "ninja-baseball-league-man-bases-loaded-switch-2",
+    "title": "Ninja Baseball League Man Bases Loaded",
+    "pricePhp": 2295,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/nintendo-switch-2-ninja-baseball-league-man-bases-loaded-asian",
+    "updatedAt": "2026-12-10"
+  },
+  {
+    "slug": "shikhondo-blue-pieta-limited-edition-switch-2",
+    "title": "Shikhondo Blue Pieta Limited Edition",
+    "pricePhp": 4795,
+    "availability": "Out of Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/nintendo-switch-2-shikhondo-blue-pieta-limited-edition-asian",
+    "updatedAt": "2026-12-10"
+  },
+  {
+    "slug": "shikhondo-blue-pieta-switch-2",
+    "title": "Shikhondo Blue Pieta",
+    "pricePhp": 2750,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/nintendo-switch-2-shikhondo-blue-pieta-asian",
+    "updatedAt": "2026-12-10"
+  },
+  {
     "slug": "hela-of-mice-and-magic-harmony-edition-switch-2",
     "title": "Hela Of Mice & Magic Harmony Edition",
     "pricePhp": 2350,
@@ -20589,22 +20637,6 @@
     "pricePhp": 500,
     "availability": "Pre-order",
     "url": "https://ecommerce.datablitz.com.ph/products/nintendo-switch-2-resident-evil-2-deluxe-edition-pre-order-downpayment",
-    "updatedAt": "2026-12-10"
-  },
-  {
-    "slug": "shikhondo-blue-pieta-limited-edition-switch-2",
-    "title": "Shikhondo: Blue Pieta Limited Edition",
-    "pricePhp": 700,
-    "availability": "Pre-order",
-    "url": "https://ecommerce.datablitz.com.ph/products/nintendo-switch-2-shikhondo-blue-pieta-limited-edition-pre-order",
-    "updatedAt": "2026-12-10"
-  },
-  {
-    "slug": "shikhondo-blue-pieta-switch-2",
-    "title": "Shikhondo: Blue Pieta",
-    "pricePhp": 500,
-    "availability": "Pre-order",
-    "url": "https://ecommerce.datablitz.com.ph/products/nintendo-switch-2-shikhondo-blue-pieta-pre-order-downpayment",
     "updatedAt": "2026-12-10"
   },
   {
@@ -21157,22 +21189,6 @@
     "pricePhp": 2150,
     "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/nintendo-switch-2-viractal-eng-jpn",
-    "updatedAt": "2026-12-10"
-  },
-  {
-    "slug": "ninja-baseball-league-man-bases-loaded-switch-2",
-    "title": "Ninja Baseball League Man - Bases Loaded",
-    "pricePhp": 500,
-    "availability": "Pre-order",
-    "url": "https://ecommerce.datablitz.com.ph/products/nintendo-switch-2-ninja-baseball-league-man-bases-loaded-pre-order-downpayment",
-    "updatedAt": "2026-12-10"
-  },
-  {
-    "slug": "ninja-baseball-league-man-bases-loaded-limited-edition-switch-2",
-    "title": "Ninja Baseball League Man - Bases Loaded Limited Edition",
-    "pricePhp": 500,
-    "availability": "Pre-order",
-    "url": "https://ecommerce.datablitz.com.ph/products/nintendo-switch-2-ninja-baseball-league-man-bases-loaded-limited-edition-pre-order-downpayment",
     "updatedAt": "2026-12-10"
   },
   {
@@ -25659,7 +25675,7 @@
     "slug": "naruto-x-boruto-ultimate-ninja-storm-connections-ps4-ps5",
     "title": "Naruto X Boruto Ultimate Ninja Storm Connections",
     "pricePhp": 1195,
-    "availability": "Out of Stock",
+    "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps4-naruto-x-boruto-ultimate-ninja-storm-connections-all-us-eng-fr-sp",
     "updatedAt": "2026-12-10"
   },
@@ -30451,7 +30467,7 @@
     "slug": "moving-out-2-ps4-ps5",
     "title": "Moving Out 2",
     "pricePhp": 1195,
-    "availability": "In Stock",
+    "availability": "Out of Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps4-moving-out-2-reg-2",
     "updatedAt": "2026-12-10"
   },
@@ -32747,7 +32763,7 @@
     "slug": "autobahn-police-simulator-2-ps4-ps5",
     "title": "AUTOBAHN POLICE SIMULATOR 2",
     "pricePhp": 895,
-    "availability": "Out of Stock",
+    "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps4-autobahn-police-simulator-2-reg-2",
     "updatedAt": "2026-12-10"
   },
@@ -33611,7 +33627,7 @@
     "slug": "atv-drift-and-tricks-definitive-edition-vr-ps4-ps5",
     "title": "ATV Drift & Tricks Definitive Edition VR",
     "pricePhp": 895,
-    "availability": "Out of Stock",
+    "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps4-atv-drift-tricks-definitive-edition-vr-all-eng-fr",
     "updatedAt": "2026-12-10"
   },
@@ -41435,7 +41451,7 @@
     "slug": "demons-souls-ps5",
     "title": "Demons Souls",
     "pricePhp": 2395,
-    "availability": "Out of Stock",
+    "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps5-demons-souls-us",
     "updatedAt": "2026-12-10"
   },
@@ -42146,7 +42162,7 @@
   {
     "slug": "nioh-3-ps5",
     "title": "Nioh 3",
-    "pricePhp": 2650,
+    "pricePhp": 1995,
     "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps5-nioh-3-asian",
     "updatedAt": "2026-12-10"
@@ -46051,7 +46067,7 @@
     "slug": "evil-genius-2-world-domination-ps5",
     "title": "Evil Genius 2 World Domination",
     "pricePhp": 1050,
-    "availability": "Out of Stock",
+    "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps5-evil-genius-2-world-domination-eu",
     "updatedAt": "2026-12-10"
   },
@@ -49888,14 +49904,6 @@
     "updatedAt": "2026-12-10"
   },
   {
-    "slug": "shikhondo-blue-pieta-limited-edition-ps5",
-    "title": "Shikhondo: Blue Pieta Limited Edition",
-    "pricePhp": 700,
-    "availability": "Pre-order",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps5-shikhondo-blue-pieta-limited-edition-pre-order-downpayment",
-    "updatedAt": "2026-12-10"
-  },
-  {
     "slug": "barbie-rewind-ps5",
     "title": "Barbie Rewind",
     "pricePhp": 1950,
@@ -49997,22 +50005,6 @@
     "pricePhp": 2895,
     "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps5-inkonbini-one-store-many-stories-premium-edition-us",
-    "updatedAt": "2026-12-10"
-  },
-  {
-    "slug": "order-13-ps5",
-    "title": "ORDER 13",
-    "pricePhp": 500,
-    "availability": "Pre-order",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps5-order-13-pre-order-downpayment",
-    "updatedAt": "2026-12-10"
-  },
-  {
-    "slug": "backrooms-level-x-deluxe-edition-ps5",
-    "title": "Backrooms Level X Deluxe Edition",
-    "pricePhp": 500,
-    "availability": "Pre-order",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps5-backrooms-level-x-deluxe-edition-pre-order-downpayment",
     "updatedAt": "2026-12-10"
   },
   {
@@ -51968,6 +51960,70 @@
     "updatedAt": "2026-12-10"
   },
   {
+    "slug": "citizen-sleeper-helion-collection-ps5",
+    "title": "Citizen Sleeper Helion Collection",
+    "pricePhp": 2650,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps5-citizen-sleeper-helion-collection-eng-eu",
+    "updatedAt": "2026-12-10"
+  },
+  {
+    "slug": "norco-ps5",
+    "title": "NORCO",
+    "pricePhp": 2150,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps5-norco-us",
+    "updatedAt": "2026-12-10"
+  },
+  {
+    "slug": "ninja-baseball-league-man-bases-loaded-limited-edition-ps5",
+    "title": "Ninja Baseball League Man Bases Loaded Limited Edition",
+    "pricePhp": 3995,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps5-ninja-baseball-league-man-bases-loaded-limited-edition-asian",
+    "updatedAt": "2026-12-10"
+  },
+  {
+    "slug": "ninja-baseball-league-man-bases-loaded-ps5",
+    "title": "Ninja Baseball League Man Bases Loaded",
+    "pricePhp": 2295,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps5-ninja-baseball-league-man-bases-loaded-asian",
+    "updatedAt": "2026-12-10"
+  },
+  {
+    "slug": "backrooms-level-x-deluxe-edition-ps5",
+    "title": "Backrooms Level X Deluxe Edition",
+    "pricePhp": 1650,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps5-backrooms-level-x-deluxe-edition-eng-eu",
+    "updatedAt": "2026-12-10"
+  },
+  {
+    "slug": "shikhondo-blue-pieta-limited-edition-ps5",
+    "title": "Shikhondo Blue Pieta Limited Edition",
+    "pricePhp": 4195,
+    "availability": "Out of Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps5-shikhondo-blue-pieta-limited-edition-asian",
+    "updatedAt": "2026-12-10"
+  },
+  {
+    "slug": "order-13-ps5",
+    "title": "Order 13",
+    "pricePhp": 1650,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps5-order-13-eng-eu",
+    "updatedAt": "2026-12-10"
+  },
+  {
+    "slug": "shikhondo-blue-pieta-ps5",
+    "title": "Shikhondo Blue Pieta",
+    "pricePhp": 2095,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps5-shikhondo-blue-pieta-asian",
+    "updatedAt": "2026-12-10"
+  },
+  {
     "slug": "thief-the-dark-project-remastered-ps5",
     "title": "Thief: The Dark Project Remastered",
     "pricePhp": 500,
@@ -52101,14 +52157,6 @@
     "pricePhp": 2250,
     "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps5-unicorn-academy-island-of-magic-eng-eu",
-    "updatedAt": "2026-12-10"
-  },
-  {
-    "slug": "shikhondo-blue-pieta-ps5",
-    "title": "Shikhondo: Blue Pieta",
-    "pricePhp": 500,
-    "availability": "Pre-order",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps5-shikhondo-blue-pieta-pre-order-downpayment",
     "updatedAt": "2026-12-10"
   },
   {
@@ -52461,22 +52509,6 @@
     "pricePhp": 2650,
     "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps5-house-flipper-remastered-collection-eng-eu",
-    "updatedAt": "2026-12-10"
-  },
-  {
-    "slug": "ninja-baseball-league-man-bases-loaded-limited-edition-ps5",
-    "title": "Ninja Baseball League Man - Bases Loaded Limited Edition",
-    "pricePhp": 500,
-    "availability": "Pre-order",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps5-ninja-baseball-league-man-bases-loaded-limited-edition-pre-order-downpayment",
-    "updatedAt": "2026-12-10"
-  },
-  {
-    "slug": "ninja-baseball-league-man-bases-loaded-ps5",
-    "title": "Ninja Baseball League Man - Bases Loaded",
-    "pricePhp": 500,
-    "availability": "Pre-order",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps5-ninja-baseball-league-man-bases-loaded-pre-order-downpayment",
     "updatedAt": "2026-12-10"
   },
   {
