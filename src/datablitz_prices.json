@@ -6763,7 +6763,7 @@
     "slug": "overcooked-all-you-can-eat-switch",
     "title": "Overcooked! All You Can Eat",
     "pricePhp": 1550,
-    "availability": "In Stock",
+    "availability": "Out of Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/nintendo-switch-overcooked-all-you-can-eat-us-eng-fr",
     "updatedAt": "2026-12-11"
   },
@@ -7925,14 +7925,6 @@
     "pricePhp": 1995,
     "availability": "Out of Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/nsw-daemon-x-machina-us",
-    "updatedAt": "2026-12-11"
-  },
-  {
-    "slug": "my-little-riding-champion-switch",
-    "title": "My Little Riding Champion",
-    "pricePhp": 1050,
-    "availability": "In Stock",
-    "url": "https://ecommerce.datablitz.com.ph/products/nsw-my-little-riding-champion-us-1",
     "updatedAt": "2026-12-11"
   },
   {
@@ -17232,6 +17224,14 @@
     "updatedAt": "2026-12-11"
   },
   {
+    "slug": "my-little-riding-champion-switch",
+    "title": "My Little Riding Champion",
+    "pricePhp": 1050,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/nsw-my-little-riding-champion-us",
+    "updatedAt": "2026-12-11"
+  },
+  {
     "slug": "musynx-switch",
     "title": "Musynx",
     "pricePhp": 450,
@@ -23003,7 +23003,7 @@
     "slug": "naruto-shippuden-ultimate-ninja-storm-4-road-to-boruto-ps4-ps5",
     "title": "Naruto Shippuden Ultimate Ninja Storm 4 Road to Boruto",
     "pricePhp": 995,
-    "availability": "Out of Stock",
+    "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps4-naruto-shippuden-ultimate-ninja-storm-4-road-to-boruto-all-eng-fr",
     "updatedAt": "2026-12-11"
   },
@@ -23563,7 +23563,7 @@
     "slug": "ace-combat-7-skies-unknown-vr-ps4-ps5",
     "title": "Ace Combat 7 Skies Unknown VR",
     "pricePhp": 995,
-    "availability": "In Stock",
+    "availability": "Out of Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps4-ace-combat-7-skies-unknown-vr-all-eng-fr",
     "updatedAt": "2026-12-11"
   },
@@ -25107,7 +25107,7 @@
     "slug": "stray-ps4-ps5",
     "title": "Stray",
     "pricePhp": 1250,
-    "availability": "In Stock",
+    "availability": "Out of Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps4-stray-all-us-1",
     "updatedAt": "2026-12-11"
   },
@@ -25851,7 +25851,7 @@
     "slug": "capcom-fighting-collection-2-ps4-ps5",
     "title": "Capcom Fighting Collection 2",
     "pricePhp": 1995,
-    "availability": "In Stock",
+    "availability": "Out of Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps4-capcom-fighting-collection-2-reg-3",
     "updatedAt": "2026-12-11"
   },
@@ -29621,14 +29621,6 @@
     "pricePhp": 1095,
     "availability": "Out of Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps4-megadimension-neptunia-viir-vr-all",
-    "updatedAt": "2026-12-11"
-  },
-  {
-    "slug": "vikings-wolves-of-midgard-special-edition-ps4-ps5",
-    "title": "Vikings Wolves of Midgard Special Edition",
-    "pricePhp": 995,
-    "availability": "In Stock",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps4-vikings-wolves-of-midgard-special-edition-all",
     "updatedAt": "2026-12-11"
   },
   {
@@ -37917,6 +37909,14 @@
     "pricePhp": 995,
     "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps4-worms-w-m-d-all-stars-all",
+    "updatedAt": "2026-12-11"
+  },
+  {
+    "slug": "vikings-wolves-of-midgard-special-edition-ps4-ps5",
+    "title": "Vikings Wolves Of Midgard Special Edition",
+    "pricePhp": 995,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps4-vikings-wolves-of-midgard-special-edition-all-1",
     "updatedAt": "2026-12-11"
   },
   {
