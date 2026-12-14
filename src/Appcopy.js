@@ -53,6 +53,7 @@ function ListPage({ defaults, SearchCmpProps, CardGroupProps, HelmetProps }) {
     setPlatformDropDown,
     setRegionFilter,
     setSearchQuery,
+    setPublisherFilter,
     onDropDownChange,
     onFilterChange,
     clearGenre,
@@ -82,19 +83,23 @@ useEffect(() => {
     };
 
     const s = readQP("s", "");
+    const publisher = readQP("publisher", "");
     const genre = readQP("genre", "All Genres");
     const sort = readQP("sort", "Popular");
     const price = readQP("price", "All Price Range");
     const regionIn = parseRegionList(params.get("regionIn"));
+    const regionTop3 = parseRegionList(params.get("regionTop3"));
     const regionEx = parseRegionList(params.get("regionEx"));
     const regionLegacy = (params.get("region") || "").trim().toUpperCase();
     const region = {
       include: regionIn.length ? regionIn : regionLegacy ? [regionLegacy] : [],
+      top3: regionTop3,
       exclude: regionEx,
     };
     const page = parseInt(params.get("page") || "1", 10);
 
     setSearchQuery(s);
+    setPublisherFilter(publisher);
 
     onDropDownChange(genre);
     if (genre === "All Genres") {
@@ -409,20 +414,27 @@ useEffect(() => {
   const normalizeRegionFilter = React.useCallback((input) => {
     if (typeof input === "string") {
       const code = input.trim().toUpperCase();
-      return { include: code ? [code] : [], exclude: [] };
+      return { include: code ? [code] : [], top3: [], exclude: [] };
     }
 
     const includeRaw = Array.isArray(input?.include) ? input.include : [];
+    const top3Raw = Array.isArray(input?.top3) ? input.top3 : [];
     const excludeRaw = Array.isArray(input?.exclude) ? input.exclude : [];
 
-    const include = [...new Set(includeRaw.map((x) => String(x || "").trim().toUpperCase()).filter(Boolean))];
-    const exclude = [...new Set(excludeRaw.map((x) => String(x || "").trim().toUpperCase()).filter(Boolean))]
-      .filter((code) => !include.includes(code));
+    const include = [
+      ...new Set(includeRaw.map((x) => String(x || "").trim().toUpperCase()).filter(Boolean)),
+    ];
+    const top3 = [
+      ...new Set(top3Raw.map((x) => String(x || "").trim().toUpperCase()).filter(Boolean)),
+    ].filter((code) => !include.includes(code));
+    const exclude = [
+      ...new Set(excludeRaw.map((x) => String(x || "").trim().toUpperCase()).filter(Boolean)),
+    ].filter((code) => !include.includes(code) && !top3.includes(code));
 
-    return { include, exclude };
+    return { include, top3, exclude };
   }, []);
 
-  const [regionFilter, _setRegionFilter] = useState({ include: [], exclude: [] });
+  const [regionFilter, _setRegionFilter] = useState({ include: [], top3: [], exclude: [] });
   const setRegionFilter = React.useCallback(
     (next) => {
       _setRegionFilter(normalizeRegionFilter(next));
@@ -488,7 +500,8 @@ useEffect(() => {
     onFilterChange("");
     onLatestChange("Popular");
     onLatestDrop("Popular");
-    setRegionFilter({ include: [], exclude: [] });
+    setRegionFilter({ include: [], top3: [], exclude: [] });
+    setPublisherFilter("");
     setLowFilter("");
   };
 
@@ -577,6 +590,7 @@ const SORTERS = {
   const onFilterChange = (filterGenre) => setFilterField(filterGenre);
 
   const [searchQuery, setSearchQuery] = useState(query || "");
+  const [publisherFilter, setPublisherFilter] = useState("");
   const [hydrated, setHydrated] = useState(false); // hydration flag
   const prevFilterSigRef = React.useRef(null);     // snapshot of filters post-hydration
 
@@ -653,27 +667,16 @@ const SORTERS = {
   }
 
 
-function cheapestRegionCode(review) {
-  if (!datam || !datam.PHP) return null;
+function rankedRegionCodes(review) {
+  if (!datam || !datam.PHP) return [];
 
-  // PlayStation: use new csvjsontr regional fields
   if (review.platform === "Playstation") {
-    const prices = getPsRegionalPrices(review);
-
-    let bestRegion = "";
-    let bestPrice = Infinity;
-
-    Object.entries(prices).forEach(([region, phpPrice]) => {
-      if (Number.isFinite(phpPrice) && phpPrice > 0 && phpPrice < bestPrice) {
-        bestRegion = region;
-        bestPrice = phpPrice;
-      }
-    });
-
-    return bestRegion;
+    return Object.entries(getPsRegionalPrices(review))
+      .filter(([, phpPrice]) => Number.isFinite(phpPrice) && phpPrice > 0)
+      .sort((a, b) => a[1] - b[1])
+      .map(([region]) => region);
   }
 
-  // Nintendo: keep old logic
   const regionToPhp = {};
   const toPHP = (amt, ccy) =>
     +amt * (Number(datam.PHP) / Number(datam[ccy] || 1));
@@ -688,6 +691,7 @@ function cheapestRegionCode(review) {
   putMin("US", toPHP(review.SalePrice, "USD"));
   putMin("US", toPHP(review.Price, "USD"));
   putMin("CA", toPHP(review.CanadaPrice, "CAD"));
+  putMin("CH", toPHP(review.SwitzerlandPrice, "CHF"));
   putMin("AU", toPHP(review.AustraliaPrice, "AUD"));
   putMin("BR", toPHP(review.BrazilPrice, "BRL"));
   putMin("NO", toPHP(review.NorwayPrice, "NOK"));
@@ -710,17 +714,13 @@ function cheapestRegionCode(review) {
     putMin("AR", basePhp + vat + regionality);
   }
 
-  let best = null;
-  let bestVal = Infinity;
+  return Object.entries(regionToPhp)
+    .sort((a, b) => a[1] - b[1])
+    .map(([region]) => region);
+}
 
-  for (const [code, val] of Object.entries(regionToPhp)) {
-    if (val < bestVal) {
-      bestVal = val;
-      best = code;
-    }
-  }
-
-  return best;
+function cheapestRegionCode(review) {
+  return rankedRegionCodes(review)[0] || null;
 }
 
 function normalizeGenre(genre = "") {
@@ -774,9 +774,16 @@ const routePlatformField =
         }
 
         let regionPass = true;
-        if ((regionFilter.include.length || regionFilter.exclude.length) && ratesReady) {
-          const minRegion = cheapestRegionCode(review);
+        if ((regionFilter.include.length || regionFilter.top3.length || regionFilter.exclude.length) && ratesReady) {
+          const rankedRegions = rankedRegionCodes(review);
+          const minRegion = rankedRegions[0] || null;
           if (regionFilter.include.length && !regionFilter.include.includes(minRegion)) {
+            regionPass = false;
+          }
+          if (
+            regionFilter.top3.length &&
+            !regionFilter.top3.some((code) => rankedRegions.slice(0, 3).includes(code))
+          ) {
             regionPass = false;
           }
           if (regionFilter.exclude.length && regionFilter.exclude.includes(minRegion)) {
@@ -795,6 +802,14 @@ const routePlatformField =
             saleStatus?.[review.Slug],
             cheapestRegionCode(review)
           ) === lowFilter;
+
+        const publisherTerms = publisherFilter
+          .split(",")
+          .map((publisher) => publisher.trim().toLowerCase())
+          .filter(Boolean);
+        const publisherPass =
+          publisherTerms.length === 0 ||
+          publisherTerms.includes(String(review.Publisher || "").trim().toLowerCase());
 
         return (
           `${review.Title || ""} ${review.Slug || review.slug || ""}`
@@ -819,7 +834,8 @@ const routePlatformField =
         pricePass &&
         regionPass &&
         deepSalePass &&
-        lowPass
+        lowPass &&
+        publisherPass
         );
       }),
     [
@@ -828,6 +844,8 @@ const routePlatformField =
       searchQuery,
       platformField,
       routePlatformField,
+      publisherFilter,
+
       priceRangeField,
       priceRangeLow,
       priceRangeLowExclusive,
@@ -881,7 +899,9 @@ useEffect(() => {
       filterField || "",
       latestDropDown || "Popular",
       platformField || "",
+      publisherFilter || "",
       regionFilter.include.join(",") || "",
+      regionFilter.top3.join(",") || "",
       regionFilter.exclude.join(",") || "",
       priceRangeDropDown || "All Price Range",
       lowFilter,
@@ -947,14 +967,17 @@ if (initial <= 1) {
     hadPageParamRef.current = params.has("page");
 
     const s = readQP(params, "s", "");
+    const publisher = readQP(params, "publisher", "");
     const genre = readQP(params, "genre", "All Genres");
     const sort = readQP(params, "sort", "Popular");
     const price = readQP(params, "price", "All Price Range");
     const regionIn = parseRegionList(params.get("regionIn"));
+    const regionTop3 = parseRegionList(params.get("regionTop3"));
     const regionEx = parseRegionList(params.get("regionEx"));
     const regionLegacy = (params.get("region") || "").trim().toUpperCase();
     const region = {
       include: regionIn.length ? regionIn : regionLegacy ? [regionLegacy] : [],
+      top3: regionTop3,
       exclude: regionEx,
     };
     const p = parseInt(params.get("page") || "1", 10);
@@ -962,6 +985,7 @@ if (initial <= 1) {
     initialPageRef.current = Number.isFinite(p) ? p : 1;
 
     setSearchQuery(s);
+    setPublisherFilter(publisher);
     setGenreDropDown(genre);
     setFilterField(genre === "All Genres" ? "" : genre);
 
@@ -997,13 +1021,19 @@ if (initial <= 1) {
     if (listPaths.includes(pathname)) {
       const params = new URLSearchParams();
       if (searchQuery) params.set("s", searchQuery);
+      if (publisherFilter) params.set("publisher", publisherFilter);
       if (genreDropDown) params.set("genre", genreDropDown);
       if (latestDropDown) params.set("sort", latestDropDown);
       if (priceRangeDropDown) params.set("price", priceRangeDropDown);
       if (lowFilter) params.set("low", lowFilter);
       if (regionFilter.include.length) params.set("regionIn", regionFilter.include.join(","));
+      if (regionFilter.top3.length) params.set("regionTop3", regionFilter.top3.join(","));
       if (regionFilter.exclude.length) params.set("regionEx", regionFilter.exclude.join(","));
-      if (regionFilter.include.length === 1 && regionFilter.exclude.length === 0) {
+      if (
+        regionFilter.include.length === 1 &&
+        regionFilter.top3.length === 0 &&
+        regionFilter.exclude.length === 0
+      ) {
         params.set("region", regionFilter.include[0]);
       }
       //if (page > 1) params.set("page", page);
@@ -1050,19 +1080,23 @@ const onPop = () => {
 
   const params = new URLSearchParams(window.location.search);
        const s = readQP(params, "s", "");
+       const publisher = readQP(params, "publisher", "");
        const genre = readQP(params, "genre", "All Genres");
        const sort = readQP(params, "sort", "Popular");
        const price = readQP(params, "price", "All Price Range");
        const regionIn = parseRegionList(params.get("regionIn"));
+       const regionTop3 = parseRegionList(params.get("regionTop3"));
        const regionEx = parseRegionList(params.get("regionEx"));
        const regionLegacy = (params.get("region") || "").trim().toUpperCase();
        const region = {
          include: regionIn.length ? regionIn : regionLegacy ? [regionLegacy] : [],
+         top3: regionTop3,
          exclude: regionEx,
        };
        const p = parseInt(params.get("page") || "1", 10);
  
        setSearchQuery(s);
+       setPublisherFilter(publisher);
        setGenreDropDown(genre);
        setFilterField(genre === "All Genres" ? "" : genre);
        setPriceRangeDropDown(price);
@@ -1183,8 +1217,10 @@ const onPop = () => {
     onRegionChange,
     regionFilter,
     searchQuery,
+    publisherFilter,
     page,
     setSearchQuery,
+    setPublisherFilter,
     jumpPage,
     filteredReviews,
     pageData,

@@ -258,47 +258,72 @@ const regionState = {
     : typeof regionFilter === "string" && regionFilter
     ? [regionFilter.trim().toUpperCase()]
     : [],
+  top3: Array.isArray(regionFilter?.top3)
+    ? regionFilter.top3.map((x) => String(x || "").trim().toUpperCase()).filter(Boolean)
+    : [],
   exclude: Array.isArray(regionFilter?.exclude)
     ? regionFilter.exclude.map((x) => String(x || "").trim().toUpperCase()).filter(Boolean)
     : [],
 };
 
 const includeSet = new Set(regionState.include);
+const top3Set = new Set(regionState.top3);
 const excludeSet = new Set(regionState.exclude);
 
-const applyRegionFilter = (include, exclude) => {
+const applyRegionFilter = (include, top3, exclude) => {
+  const uniqueInclude = [...new Set(include)];
+  const uniqueTop3 = [...new Set(top3)].filter((code) => !uniqueInclude.includes(code));
   onRegionChange?.({
-    include: [...new Set(include)],
-    exclude: [...new Set(exclude)].filter((code) => !include.includes(code)),
+    include: uniqueInclude,
+    top3: uniqueTop3,
+    exclude: [...new Set(exclude)].filter(
+      (code) => !uniqueInclude.includes(code) && !uniqueTop3.includes(code)
+    ),
   });
 };
 
 const cycleRegionState = (code) => {
   const included = includeSet.has(code);
+  const top3 = top3Set.has(code);
   const excluded = excludeSet.has(code);
 
-  if (!included && !excluded) {
-    applyRegionFilter([...regionState.include, code], regionState.exclude.filter((x) => x !== code));
+  if (!included && !top3 && !excluded) {
+    applyRegionFilter([...regionState.include, code], regionState.top3, regionState.exclude);
     return;
   }
 
   if (included) {
-    applyRegionFilter(regionState.include.filter((x) => x !== code), [...regionState.exclude, code]);
+    applyRegionFilter(
+      regionState.include.filter((x) => x !== code),
+      [...regionState.top3, code],
+      regionState.exclude
+    );
     return;
   }
 
-  applyRegionFilter(regionState.include.filter((x) => x !== code), regionState.exclude.filter((x) => x !== code));
+  if (top3) {
+    applyRegionFilter(
+      regionState.include,
+      regionState.top3.filter((x) => x !== code),
+      [...regionState.exclude, code]
+    );
+    return;
+  }
+
+  applyRegionFilter(regionState.include, regionState.top3, regionState.exclude.filter((x) => x !== code));
 };
 
-const clearRegions = () => applyRegionFilter([], []);
+const clearRegions = () => applyRegionFilter([], [], []);
 
 const selectedRegionCount = new Set([
   ...regionState.include,
+  ...regionState.top3,
   ...regionState.exclude,
 ]).size;
 
 const regionRowClass = (code) => {
   if (includeSet.has(code)) return "is-include";
+  if (top3Set.has(code)) return "is-top3";
   if (excludeSet.has(code)) return "is-exclude";
   return "";
 };
@@ -397,9 +422,9 @@ const AnyIcon = () => (
   <Dropdown className="m-1" autoClose="outside">
 <Dropdown.Toggle size="sm" id="dd-cheapest" className="dropdown-style no-caret w-100" title="Region">
   <span className="region-toggle-icon-wrap" aria-hidden>
-    {regionState.include.length === 1 && !regionState.exclude.length ? (
+    {regionState.include.length + regionState.top3.length === 1 && !regionState.exclude.length ? (
       <span
-        className={`${regionIconClass(regionState.include[0])} align-middle`}
+        className={`${regionIconClass(regionState.include[0] || regionState.top3[0])} align-middle`}
         style={{ display: "inline-block", width: 15, height: 15 }}
       />
     ) : (
@@ -409,7 +434,19 @@ const AnyIcon = () => (
     )}
 
     {selectedRegionCount > 0 && (
-      <span className="region-icon-badge">{selectedRegionCount}</span>
+      <span
+        className={`region-icon-badge ${
+          regionState.include.length && !regionState.top3.length && !regionState.exclude.length
+            ? "is-include"
+            : regionState.top3.length && !regionState.include.length && !regionState.exclude.length
+            ? "is-top3"
+            : regionState.exclude.length && !regionState.include.length && !regionState.top3.length
+            ? "is-exclude"
+            : ""
+        }`}
+      >
+        {selectedRegionCount}
+      </span>
     )}
   </span>
 
@@ -426,12 +463,23 @@ const AnyIcon = () => (
         </span>
       </Dropdown.Item>
 
-      {sortedCheapestOptions.map((code) => (
+      {sortedCheapestOptions.map((code) => {
+        const stateTitle = includeSet.has(code)
+          ? "Cheapest region only — click for top 3"
+          : top3Set.has(code)
+          ? "Top 3 cheapest — click to exclude"
+          : excludeSet.has(code)
+          ? "Excluded — click to clear"
+          : "Click for cheapest only";
+
+        return (
         <Dropdown.Item
           as="button"
           className={`region-filter-item ${regionRowClass(code)}`}
           key={code}
           onClick={() => cycleRegionState(code)}
+          title={stateTitle}
+          aria-label={`${REGION_LABEL[code] ?? code}: ${stateTitle}`}
         >
           <span className="d-inline-flex align-items-center">
             <span
@@ -442,7 +490,8 @@ const AnyIcon = () => (
             <span className="align-middle">{REGION_LABEL[code] ?? code}</span>
           </span>
         </Dropdown.Item>
-      ))}
+        );
+      })}
     </Dropdown.Menu>
   </Dropdown>
 </Col>

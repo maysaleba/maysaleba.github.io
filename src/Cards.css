@@ -1360,6 +1360,14 @@ label:focus,
   box-shadow: inset 3px 0 0 #198754;
 }
 
+.dropdown-item.region-filter-item.is-top3,
+.dropdown-item.region-filter-item.is-top3:hover,
+.dropdown-item.region-filter-item.is-top3:focus {
+  background: rgba(255, 159, 10, 0.2);
+  color: var(--text-main) !important;
+  box-shadow: inset 3px 0 0 #ff9f0a;
+}
+
 .dropdown-item.region-filter-item.is-exclude,
 .dropdown-item.region-filter-item.is-exclude:hover,
 .dropdown-item.region-filter-item.is-exclude:focus {
@@ -1420,7 +1428,20 @@ label:focus,
   color: var(--text-main);
 }
 
+.region-icon-badge.is-include {
+  background: #198754;
+  color: #fff;
+}
 
+.region-icon-badge.is-top3 {
+  background: #ff9f0a;
+  color: #1f1605;
+}
+
+.region-icon-badge.is-exclude {
+  background: #dc3545;
+  color: #fff;
+}
 
 .dropdown-toggle::after {
     -ms-transform: rotate(-0deg); /* IE 9 */

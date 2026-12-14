@@ -1,4 +1,4 @@
-  import React from "react";
+import React from "react";
   import Cards from "./Cards";
   import { Row } from "react-bootstrap";
   import "./Cards.css";
@@ -38,6 +38,7 @@
     onDropDownChange,
     onRegionChange,     // <-- add
     regionFilter,       // <-- add
+    publisherFilter,
     datam,
     lowFilter,
     setLowFilter,
@@ -46,6 +47,7 @@
 
     const hasActiveRegionFilter =
       (Array.isArray(regionFilter?.include) && regionFilter.include.length > 0) ||
+      (Array.isArray(regionFilter?.top3) && regionFilter.top3.length > 0) ||
       (Array.isArray(regionFilter?.exclude) && regionFilter.exclude.length > 0) ||
       typeof regionFilter === "string";
 
@@ -56,6 +58,7 @@
         priceRangeDropDown !== "All Price Range" ||
         platformDropDown !== "All Platforms" ||
         lowFilter ||
+        publisherFilter ||
         hasActiveRegionFilter
     );
 
