@@ -1,0 +1,232 @@
+import { useEffect, useRef, useState } from "react";
+import { parseRegionList, readLowFilter, readQueryParam } from "../utils/catalogQuery";
+
+function readCatalogQuery() {
+  const params = new URLSearchParams(window.location.search);
+  const regionIn = parseRegionList(params.get("regionIn"));
+  const regionLegacy = (params.get("region") || "").trim().toUpperCase();
+  const page = parseInt(params.get("page") || "1", 10);
+
+  return {
+    search: readQueryParam(params, "s", ""),
+    publisher: readQueryParam(params, "publisher", ""),
+    genre: readQueryParam(params, "genre", "All Genres"),
+    sort: readQueryParam(params, "sort", "Popular"),
+    price: readQueryParam(params, "price", "All Price Range"),
+    region: {
+      include: regionIn.length ? regionIn : regionLegacy ? [regionLegacy] : [],
+      top3: parseRegionList(params.get("regionTop3")),
+      exclude: parseRegionList(params.get("regionEx")),
+    },
+    low: readLowFilter(params),
+    page: Number.isFinite(page) ? page : 1,
+    hasPageParam: params.has("page"),
+  };
+}
+
+export default function useCatalogQuery({
+  searchQuery,
+  publisherFilter,
+  genreDropDown,
+  filterField,
+  latestDropDown,
+  platformField,
+  priceRangeDropDown,
+  priceRangeField,
+  priceRangeLow,
+  regionFilter,
+  lowFilter,
+  saleStatus,
+  filteredReviews,
+  page,
+  jumpPage,
+  setSearchQuery,
+  setPublisherFilter,
+  setGenreDropDown,
+  setFilterField,
+  setPriceRangeDropDown,
+  setRegionFilter,
+  setLowFilter,
+  onLatestChange,
+  onPriceRangeChange,
+}) {
+  const [hydrated, setHydrated] = useState(false);
+  const initialPageRef = useRef(1);
+  const initialUrlAppliedRef = useRef(false);
+  const hadPageParamRef = useRef(false);
+  const initialPageConsumedRef = useRef(false);
+  const prevFilterSigRef = useRef(null);
+  const prevPageRef = useRef(page);
+  const skipNextPageScrollRef = useRef(true);
+  const isRestoringHistoryRef = useRef(false);
+  const actionsRef = useRef({});
+
+  actionsRef.current = {
+    jumpPage,
+    setSearchQuery,
+    setPublisherFilter,
+    setGenreDropDown,
+    setFilterField,
+    setPriceRangeDropDown,
+    setRegionFilter,
+    setLowFilter,
+    onLatestChange,
+    onPriceRangeChange,
+  };
+
+  useEffect(() => {
+    const actions = actionsRef.current;
+    const query = readCatalogQuery();
+    hadPageParamRef.current = query.hasPageParam;
+    initialPageRef.current = query.page;
+
+    actions.setSearchQuery(query.search);
+    actions.setPublisherFilter(query.publisher);
+    actions.setGenreDropDown(query.genre);
+    actions.setFilterField(query.genre === "All Genres" ? "" : query.genre);
+    actions.onLatestChange(query.sort);
+    actions.setPriceRangeDropDown(query.price);
+    actions.onPriceRangeChange(query.price);
+    actions.setRegionFilter(query.region);
+    actions.setLowFilter(query.low);
+
+    if (query.page > 1) actions.jumpPage(query.page);
+    requestAnimationFrame(() => {
+      initialUrlAppliedRef.current = true;
+      setHydrated(true);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    if (skipNextPageScrollRef.current) {
+      skipNextPageScrollRef.current = false;
+      prevPageRef.current = page;
+      return;
+    }
+    if (!isRestoringHistoryRef.current && prevPageRef.current !== page) {
+      window.scrollTo({ left: 0, top: 0, behavior: "instant" });
+    }
+    prevPageRef.current = page;
+  }, [page, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const signature = [
+      searchQuery || "",
+      filterField || "",
+      latestDropDown || "Popular",
+      platformField || "",
+      publisherFilter || "",
+      regionFilter.include.join(",") || "",
+      regionFilter.top3.join(",") || "",
+      regionFilter.exclude.join(",") || "",
+      priceRangeDropDown || "All Price Range",
+      lowFilter,
+    ].join("|");
+
+    if (prevFilterSigRef.current === null) {
+      prevFilterSigRef.current = signature;
+      return;
+    }
+    if (prevFilterSigRef.current !== signature) {
+      prevFilterSigRef.current = signature;
+      jumpPage(1);
+    }
+  }, [
+    hydrated,
+    searchQuery,
+    filterField,
+    latestDropDown,
+    platformField,
+    publisherFilter,
+    regionFilter,
+    priceRangeDropDown,
+    priceRangeLow,
+    priceRangeField,
+    lowFilter,
+    jumpPage,
+  ]);
+
+  useEffect(() => {
+    if (!hydrated || initialPageConsumedRef.current) return;
+    if (lowFilter && !saleStatus) return;
+
+    const initial = initialPageRef.current || 1;
+    const max = Math.max(1, Math.ceil(filteredReviews.length / 40));
+    const target = Math.min(initial, max);
+    if (page !== target) jumpPage(target);
+
+    initialPageConsumedRef.current = true;
+    initialPageRef.current = 1;
+  }, [hydrated, filteredReviews, page, jumpPage, lowFilter, saleStatus]);
+
+  useEffect(() => {
+    if (!hydrated || !initialUrlAppliedRef.current) return;
+    const pathname = window.location.pathname;
+    if (!["/allgames", "/switch", "/switch-2", "/playstation"].includes(pathname)) return;
+
+    const params = new URLSearchParams();
+    if (searchQuery) params.set("s", searchQuery);
+    if (publisherFilter) params.set("publisher", publisherFilter);
+    if (genreDropDown) params.set("genre", genreDropDown);
+    if (latestDropDown) params.set("sort", latestDropDown);
+    if (priceRangeDropDown) params.set("price", priceRangeDropDown);
+    if (lowFilter) params.set("low", lowFilter);
+    if (regionFilter.include.length) params.set("regionIn", regionFilter.include.join(","));
+    if (regionFilter.top3.length) params.set("regionTop3", regionFilter.top3.join(","));
+    if (regionFilter.exclude.length) params.set("regionEx", regionFilter.exclude.join(","));
+    if (regionFilter.include.length === 1 && !regionFilter.top3.length && !regionFilter.exclude.length) {
+      params.set("region", regionFilter.include[0]);
+    }
+
+    const safePage = Math.max(1, Number.isFinite(page) ? page : 1);
+    if (safePage > 1 || hadPageParamRef.current) params.set("page", String(safePage));
+
+    const queryString = params.toString();
+    const newUrl = `${pathname}${queryString ? `?${queryString}` : ""}`;
+    const oldUrl = window.location.pathname + window.location.search;
+    const oldPage = new URLSearchParams(window.location.search).get("page") || "1";
+    const newPage = params.get("page") || "1";
+
+    if (oldPage !== newPage) window.history.pushState({}, "", newUrl);
+    else if (oldUrl !== newUrl) window.history.replaceState({}, "", newUrl);
+  }, [
+    hydrated,
+    searchQuery,
+    publisherFilter,
+    genreDropDown,
+    latestDropDown,
+    priceRangeDropDown,
+    regionFilter,
+    lowFilter,
+    page,
+  ]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      isRestoringHistoryRef.current = true;
+      setTimeout(() => {
+        isRestoringHistoryRef.current = false;
+      }, 1500);
+
+      const actions = actionsRef.current;
+      const query = readCatalogQuery();
+      actions.setSearchQuery(query.search);
+      actions.setPublisherFilter(query.publisher);
+      actions.setGenreDropDown(query.genre);
+      actions.setFilterField(query.genre === "All Genres" ? "" : query.genre);
+      actions.setPriceRangeDropDown(query.price);
+      actions.onPriceRangeChange(query.price);
+      actions.setRegionFilter(query.region);
+      actions.setLowFilter(query.low);
+      actions.onLatestChange(query.sort);
+      actions.jumpPage(query.page);
+    };
+
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  return hydrated;
+}

@@ -1,0 +1,609 @@
+// App.js
+import React, { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import usePagination from "./usePagination.js";
+import switchCatalog from "./csvjson.json";
+import playstationCatalog from "./csvjsontr.json";
+import "./App.css";
+import { BrowserRouter as Router, Route } from "react-router-dom";
+import NaviBar from "./NaviBar";
+import ScrollToTop from "./components/ScrollToTop";
+import styled from "styled-components";
+import Search from "./Search";
+import { Helmet } from "react-helmet";
+import { loadSaleStatus, resolveLowStatus } from "./GameCard";
+import useExchangeRates from "./hooks/useExchangeRates";
+import useCatalogQuery from "./hooks/useCatalogQuery";
+import ListPage from "./routes/ListPage";
+import { createCatalogRoutes } from "./routes/catalogRoutes";
+import { CATALOG_SORTERS, sortCatalog } from "./utils/catalogSorting";
+import { createCatalogFilterContext, matchesCatalogFilters } from "./utils/catalogFilters";
+import { formatPriceRange, normalizeRegionFilter, parsePriceRange } from "./utils/catalogFilterValues";
+import { readQueryParam } from "./utils/catalogQuery";
+import {
+  getCheapestRegionCode,
+  getDeepSaleRegionalPrices,
+  getLowestPhpPrice,
+  getRankedRegionCodes,
+} from "./utils/regionalPrices";
+
+const Flip = lazy(() => import("./Flip"));
+const GameDetailsPage = lazy(() => import("./GameDetailsPage"));
+const GiftCards = lazy(() => import("./GiftCards"));
+const FAQ = lazy(() => import("./FAQ"));
+const HomePage = lazy(() => import("./HomePage"));
+const Pasabuy = lazy(() => import("./Pasabuy"));
+
+const RouteLoadingFallback = () => (
+  <div className="route-loading" role="status">
+    Loading…
+  </div>
+);
+
+var today = new Date();
+var dd = String(today.getDate()).padStart(2, "0");
+var mm = String(today.getMonth() + 1).padStart(2, "0");
+var yyyy = today.getFullYear();
+
+today = yyyy + "-" + mm + "-" + dd;
+
+export default function Main() {
+useEffect(() => {
+  if ("scrollRestoration" in window.history) {
+    window.history.scrollRestoration = "auto";
+  }
+}, []);
+
+  const switchDeals = useMemo(() => switchCatalog.filter((review) => review.SaleStarted !== "0000-00-00"), []);
+  const playstationDeals = useMemo(() => playstationCatalog
+    .map((review) => ({
+      ...review,
+
+      platform: "Playstation",
+
+      IsPS4: Number(review.IsPS4),
+      IsPS5: Number(review.IsPS5),
+
+      platforms: [
+        Number(review.IsPS4) === 1 ? "PS4" : null,
+        Number(review.IsPS5) === 1 ? "PS5" : null,
+      ].filter(Boolean),
+
+      Image: review.Image || review.img,
+      URL: review.URL || review.url,
+      genre: review.genre || review.Genre,
+      description: review.description || "",
+
+      Price: review.trPrice || review.usPrice || "",
+      SalePrice: review.trSalePrice || review.usSalePrice || "",
+    }))
+    .filter(
+      (review) =>
+        review.ReleaseDate !== undefined &&
+        review.SaleEnds !== undefined &&
+        review.SaleStarted !== undefined &&
+        review.Publisher !== undefined &&
+        review.genre !== undefined
+    ), []);
+
+  // ---------------- helper to decode '+' → space ----------------
+
+const DEEP_SALE_THRESHOLD = 0.65;
+
+  const { search } = window.location;
+  const _params0 = new URLSearchParams(search);
+  const query = readQueryParam(_params0, "s", "");
+
+
+  const [darkMode, setDarkMode] = useState(() => localStorage.getItem("theme") === "dark");
+  const { rates: datam, makeswitch } = useExchangeRates();
+  const isDeepSale = React.useCallback((review) => {
+    const prices = review._deepSalePrices || getDeepSaleRegionalPrices(review, datam);
+    if (prices.length < 2) return false;
+
+    const cheapest = prices[0].php;
+    return prices.length === 2
+      ? cheapest <= prices[1].php * DEEP_SALE_THRESHOLD
+      : cheapest <= prices[2].php * DEEP_SALE_THRESHOLD;
+  }, [datam]);
+
+useEffect(() => {
+  document.documentElement.classList.toggle("dark-mode", darkMode);
+  localStorage.setItem("theme", darkMode ? "dark" : "light");
+}, [darkMode]);
+  const [priceRangeField, setPriceRangeField] = useState(99999);
+  const [priceRangeLow, setPriceRangeLow] = useState(0);
+  const [priceRangeLowExclusive, setPriceRangeLowExclusive] = useState(false);
+  const [priceRangeDropDown, setPriceRangeDropDown] = useState("All Price Range");
+  const [platformField, setPlatformField] = useState("");
+  const [filterField, setFilterField] = useState("");
+  const [regionFilter, _setRegionFilter] = useState({ include: [], top3: [], exclude: [] });
+  const setRegionFilter = React.useCallback((next) => {
+    _setRegionFilter(normalizeRegionFilter(next));
+  }, []);
+  const [genreDropDown, setGenreDropDown] = useState("All Genres");
+  const [platformDropDown, setPlatformDropDown] = useState("All Platforms");
+  const [latestField, setLatestField] = useState([]);
+  const [latestDropDown, setLatestDropDown] = useState("Popular");
+
+  const [originalData, setOriginalData] = useState([]);
+
+  const pricedOriginalData = useMemo(
+    () =>
+      originalData.map((review) => {
+        const rankedRegions = getRankedRegionCodes(review, datam);
+        return {
+          ...review,
+          _lowestPHP: getLowestPhpPrice(review, datam),
+          _rankedRegions: rankedRegions,
+          _cheapestRegion: rankedRegions[0] || null,
+          _deepSalePrices: getDeepSaleRegionalPrices(review, datam),
+        };
+      }),
+    [originalData, datam]
+  );
+
+  const [lowFilter, setLowFilter] = useState("");
+  const [saleStatus, setSaleStatus] = useState(null);
+
+  useEffect(() => {
+    loadSaleStatus().then(setSaleStatus);
+  }, []);
+
+  useEffect(() => {
+    const sortedSwitch = sortCatalog(switchDeals, "Popularity", "int", false);
+    const sortedPlaystation = sortCatalog(playstationDeals, "Popularity", "int", false);
+    const reviews = sortedPlaystation.concat(sortedSwitch);
+    setOriginalData(reviews);
+    setLatestField(reviews);
+  }, [playstationDeals, switchDeals]);
+
+  // Re-apply current sort when data or FX rates are ready.
+useEffect(() => {
+  if (!pricedOriginalData.length) return;
+
+  const sortFn = CATALOG_SORTERS[latestDropDown] || CATALOG_SORTERS["Popular"];
+  setLatestField([...pricedOriginalData].sort(sortFn));
+}, [pricedOriginalData, latestDropDown, datam]);
+  const onPriceRangeDrop = (dropDownValue) => setPriceRangeDropDown(dropDownValue);
+  const onPlatformDrop = (dropDownValue) => setPlatformDropDown(dropDownValue);
+  const onLatestDrop = (dropDownValue) => setLatestDropDown(dropDownValue);
+  const onDropDownChange = (dropDownValue) => setGenreDropDown(dropDownValue);
+
+  const clearPriceRange = () => {
+    setPriceRangeLow(0);
+    setPriceRangeLowExclusive(false);
+    setPriceRangeField(99999);
+  };
+
+  const clearFilter = () => {
+    clearPriceRange();
+    clearSearchChange();
+    onDropDownChange("All Genres");
+    onPriceRangeDrop("All Price Range");
+    onPlatformChange("");
+    onPlatformDrop("All Platforms");
+    onFilterChange("");
+    onLatestChange("Popular");
+    onLatestDrop("Popular");
+    setRegionFilter({ include: [], top3: [], exclude: [] });
+    setPublisherFilter("");
+    setLowFilter("");
+  };
+
+  const clearGenre = () => setFilterField("");
+
+  // Price parsing is provided by utils/catalogFilterValues.js.
+  const onPriceRangeChange = (label) => {
+    const [min, max, exclusive] = parsePriceRange(label);
+    setPriceRangeLow(min);
+    setPriceRangeLowExclusive(exclusive);
+    setPriceRangeField(max);
+  };
+
+  const onPriceRangeBoundsChange = (min, max) => {
+    const label = formatPriceRange(min, max);
+    setPriceRangeLow(min);
+    setPriceRangeLowExclusive(min > 0);
+    setPriceRangeField(max);
+    setPriceRangeDropDown(min === 0 && !Number.isFinite(max) ? "All Price Range" : label);
+  };
+
+  // Sorting
+  const onLatestChange = (label) => {
+    const sortFn = CATALOG_SORTERS[label] || CATALOG_SORTERS["Popular"];
+    setLatestField([...pricedOriginalData].sort(sortFn));
+    setLatestDropDown(label);
+  };
+
+  const onPlatformChange = (filterPlatform) => setPlatformField(filterPlatform);
+  const onRegionChange = (region) => setRegionFilter(region);
+  const onFilterChange = (filterGenre) => setFilterField(filterGenre);
+
+  const [searchQuery, setSearchQuery] = useState(query || "");
+  const [publisherFilter, setPublisherFilter] = useState("");
+
+  const clearSearchChange = () => setSearchQuery("");
+
+
+  const currentPath = window.location.pathname;
+
+const routePlatformField =
+  currentPath === "/switch"
+    ? "Switch"
+    : currentPath === "/switch-2"
+    ? "Switch 2"
+    : currentPath === "/playstation"
+    ? "Playstation"
+    : platformField;
+
+  // ---------- FILTERING + PAGINATION ----------
+  let filteredReviews = useMemo(() => {
+    const filterContext = createCatalogFilterContext({
+      filterField,
+      searchQuery,
+      publisherFilter,
+      routePlatformField,
+      priceRangeDropDown,
+      priceRangeField,
+      priceRangeLow,
+      priceRangeLowExclusive,
+      regionFilter,
+      latestDropDown,
+      lowFilter,
+      rates: datam,
+      saleStatus,
+    });
+    const filterHelpers = {
+      getLowestPhpPrice,
+      getRankedRegionCodes,
+      getCheapestRegionCode,
+      resolveLowStatus,
+      isDeepSale,
+    };
+
+    return latestField.filter((review) =>
+      matchesCatalogFilters(review, filterContext, filterHelpers)
+    );
+  }, [
+      latestField,
+      filterField,
+      searchQuery,
+      routePlatformField,
+      publisherFilter,
+      priceRangeField,
+      priceRangeLow,
+      priceRangeLowExclusive,
+      priceRangeDropDown,
+      datam,
+      regionFilter,
+      lowFilter,
+      saleStatus,
+      latestDropDown,
+      isDeepSale,
+    ]);
+
+  let { pageData, page, maxPage, jumpPage } = usePagination(filteredReviews, 40);
+
+  useCatalogQuery({
+    searchQuery,
+    publisherFilter,
+    genreDropDown,
+    filterField,
+    latestDropDown,
+    platformField,
+    priceRangeDropDown,
+    priceRangeField,
+    priceRangeLow,
+    regionFilter,
+    lowFilter,
+    saleStatus,
+    filteredReviews,
+    page,
+    jumpPage,
+    setSearchQuery,
+    setPublisherFilter,
+    setGenreDropDown,
+    setFilterField,
+    setPriceRangeDropDown,
+    setRegionFilter,
+    setLowFilter,
+    onLatestChange,
+    onPriceRangeChange,
+  });
+
+  // ---------- BACKGROUND ----------
+  const mostPopularGame = sortCatalog(
+    [...switchCatalog].filter((game) => game.Image && Number.isFinite(Number(game.Popularity))),
+    "Popularity",
+    "int",
+    false
+  )[0];
+
+  const BackgroundContainer = styled.div`
+  --blur-radius: 20px;
+  position: absolute;
+  width: 100%;
+  height: 60vh;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+
+  background: var(--hero-bg);
+
+  z-index: -1;
+
+  &:after {
+    --color-background--rgb: var(--hero-gradient-rgb);
+
+    content: "";
+    position: absolute;
+    height: 50%;
+    left: 0;
+    right: 0;
+    bottom: 0;
+
+    background: linear-gradient(
+      0deg,
+      rgba(var(--color-background--rgb), 1) 0,
+      rgba(var(--color-background--rgb), 0.987) 8.1%,
+      rgba(var(--color-background--rgb), 0.951) 15.5%,
+      rgba(var(--color-background--rgb), 0.896) 22.5%,
+      rgba(var(--color-background--rgb), 0.825) 29%,
+      rgba(var(--color-background--rgb), 0.741) 35.3%,
+      rgba(var(--color-background--rgb), 0.648) 41.2%,
+      rgba(var(--color-background--rgb), 0.55) 47.1%,
+      rgba(var(--color-background--rgb), 0.45) 52.9%,
+      rgba(var(--color-background--rgb), 0.352) 58.8%,
+      rgba(var(--color-background--rgb), 0.259) 64.7%,
+      rgba(var(--color-background--rgb), 0.175) 71%,
+      rgba(var(--color-background--rgb), 0.104) 77.5%,
+      rgba(var(--color-background--rgb), 0.049) 84.5%,
+      rgba(var(--color-background--rgb), 0.013) 91.9%,
+      rgba(var(--color-background--rgb), 0)
+    );
+  }
+`;
+
+  const Background = styled.div`
+    --blur-radius: 20px;
+    background-image: url(${mostPopularGame?.Image || switchCatalog[0]?.Image || ""});
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    margin: calc(var(--blur-radius) * -1) calc(var(--blur-radius) * -1);
+    background-size: cover;
+    background-position: 50%;
+    mix-blend-mode: var(--hero-blend);
+    filter: blur(var(--blur-radius));
+  `;
+
+  // ---- props for child components (Search + CardGroup) ----
+  const SearchCmpProps = {
+    onPlatformChange,
+    onPlatformDrop,
+    clearPriceRange,
+    onPriceRangeDrop,
+    searchQuery,
+    setSearchQuery,
+    clearGenre,
+    onDropDownChange,
+    onRegionChange,
+  };
+
+  const GameGridProps = {
+    clearPriceRange,
+    priceRangeDropDown,
+    priceRangeLow,
+    priceRangeField,
+    onPriceRangeDrop,
+    onPriceRangeChange,
+    onPriceRangeBoundsChange,
+    clearGenre,
+    onPlatformDrop,
+    onPlatformChange,
+    platformDropDown,
+    onLatestDrop,
+    onLatestChange,
+    latestDropDown,
+    clearFilter,
+    genreDropDown,
+    onDropDownChange,
+    onFilterChange,
+    clearSearchChange,
+    onRegionChange,
+    regionFilter,
+    searchQuery,
+    publisherFilter,
+    page,
+    setSearchQuery,
+    setPublisherFilter,
+    jumpPage,
+    filteredReviews,
+    pageData,
+    maxPage,
+    datam,
+    lowFilter,
+    setLowFilter,
+    // for ListPage init defaults
+    setPlatformField,
+    setPlatformDropDown,
+    setRegionFilter,
+  };
+
+  // ---- route table (defaults + Helmet text per route) ----
+  const ROUTES = createCatalogRoutes({
+    switchGameCount: switchCatalog.length,
+    playstationGameCount: playstationDeals.length,
+  });
+
+  return (
+    <Router>
+      <ScrollToTop />
+      <NaviBar
+  onPlatformDrop={onPlatformDrop}
+  clearFilter={clearFilter}
+  clearSearchChange={clearSearchChange}
+  searchQuery={searchQuery}
+  setSearchQuery={setSearchQuery}
+  darkMode={darkMode}
+  setDarkMode={setDarkMode}
+/>
+
+      <BackgroundContainer>
+        <Background />
+      </BackgroundContainer>
+
+      {/* Home */}
+      <Route
+        path="/"
+        exact
+        render={() => (
+          <div>
+            <Search {...SearchCmpProps} />
+            <Suspense fallback={<RouteLoadingFallback />}>
+              <HomePage
+                filteredReviews={filteredReviews}
+                pageData={pageData}
+                reviewsps={latestField.filter((review) => review.platform === "Playstation")}
+                datam={datam}
+              />
+            </Suspense>
+            <Helmet>
+              <meta charSet="utf-8" />
+              <title>{`May Sale Ba? - Nintendo Switch and PlayStation deals in the Philippines`}</title>
+              <meta
+                name="description"
+                content="Track the latest Nintendo Switch and PlayStation deals in the Philippines with price comparisons in PHP."
+              />
+              <link rel="canonical" href="https://maysaleba.com/" />
+              <meta name="robots" content="index,follow" />
+            </Helmet>
+          </div>
+        )}
+      />
+
+      {/* List routes */}
+      {ROUTES.map((r) => (
+        <Route
+          key={r.path}
+          path={r.path}
+          exact
+          render={() => (
+            <ListPage
+              defaults={r.defaults}
+              SearchCmpProps={SearchCmpProps}
+              GameGridProps={GameGridProps}
+              HelmetProps={r.helmet}
+            />
+          )}
+        />
+      ))}
+
+      {/* Detail page */}
+      <Route
+        path="/games/:games"
+        exact
+        render={({ match }) => (
+          <div>
+            <Suspense fallback={<RouteLoadingFallback />}>
+              <GameDetailsPage makeswitch={makeswitch} datam={datam} match={match} />
+            </Suspense>
+          </div>
+        )}
+      />
+
+      {/* Gift Cards */}
+      <Route
+        path="/giftcards"
+        render={() => (
+          <div>
+            <Suspense fallback={< RouteLoadingFallback />}>
+              <GiftCards searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
+            </Suspense>
+            <Helmet>
+              <meta charSet="utf-8" />
+              <title>Gift Cards and Digital Store Help | May Sale Ba?</title>
+              <meta
+                name="description"
+                content="Learn about gift card options and digital purchase guidance for Nintendo Switch and PlayStation deals in the Philippines."
+              />
+              <link rel="canonical" href="https://maysaleba.com/giftcards" />
+              <meta name="robots" content="index,follow" />
+            </Helmet>
+          </div>
+        )}
+      />
+
+      {/* FAQ */}
+      <Route
+        path="/faq"
+        render={() => (
+          <div>
+            <Suspense fallback={<RouteLoadingFallback />}>
+              <FAQ searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
+            </Suspense>
+            <Helmet>
+              <meta charSet="utf-8" />
+              <title>FAQ - Nintendo and PlayStation Deal Questions | May Sale Ba?</title>
+              <meta
+                name="description"
+                content="Find answers about Nintendo Switch, PlayStation deals, buying tips, and regional pricing in the Philippines."
+              />
+              <link rel="canonical" href="https://maysaleba.com/faq" />
+              <meta name="robots" content="index,follow" />
+            </Helmet>
+          </div>
+        )}
+      />
+
+      {/* Pasabuy */}
+      <Route
+        path="/pasabuy"
+        render={() => (
+          <div>
+            <Suspense fallback={<RouteLoadingFallback />}>
+              <Pasabuy searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
+            </Suspense>
+            <Helmet>
+              <meta charSet="utf-8" />
+              <title>Pasabuy Guide for Nintendo and PlayStation Purchases | May Sale Ba?</title>
+              <meta
+                name="description"
+                content="Learn how Pasabuy works for Nintendo Switch and PlayStation purchases in the Philippines and other regions."
+              />
+              <link rel="canonical" href="https://maysaleba.com/pasabuy" />
+              <meta name="robots" content="index,follow" />
+            </Helmet>
+          </div>
+        )}
+      />
+<Route
+  path="/flip"
+  exact
+  render={() => (
+    <div>
+      <Suspense fallback={<RouteLoadingFallback />}>
+        <Flip />
+      </Suspense>
+      <Helmet>
+        <title>Coin Flip Game | May Sale Ba?</title>
+        <meta
+          name="description"
+          content="Try a simple coin flip game while browsing Nintendo and PlayStation deals in the Philippines."
+        />
+        <link rel="canonical" href="https://maysaleba.com/flip" />
+        <meta name="robots" content="index,follow" />
+      </Helmet>
+    </div>
+  )}
+/>
+
+    </Router>
+
+
+  );
+}

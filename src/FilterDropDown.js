@@ -139,7 +139,10 @@ const platformIcon = (platform) => {
 
   const [priceMenuOpen, setPriceMenuOpen] = useState(false);
   const sliderUpperValue = Number.isFinite(priceRangeField) ? Math.min(priceRangeField, 2501) : 2501;
-  const committedSliderValue = [Math.min(priceRangeLow || 0, sliderUpperValue), sliderUpperValue];
+  const committedSliderValue = useMemo(
+    () => [Math.min(priceRangeLow || 0, sliderUpperValue), sliderUpperValue],
+    [priceRangeLow, sliderUpperValue]
+  );
   const [draftSliderValue, setDraftSliderValue] = useState(committedSliderValue);
   const [draftMinInput, setDraftMinInput] = useState(String(committedSliderValue[0]));
   const [draftMaxInput, setDraftMaxInput] = useState(
@@ -150,7 +153,7 @@ const platformIcon = (platform) => {
     setDraftSliderValue(committedSliderValue);
     setDraftMinInput(String(committedSliderValue[0]));
     setDraftMaxInput(committedSliderValue[1] === 2501 ? "" : String(committedSliderValue[1]));
-  }, [priceRangeLow, priceRangeField]);
+  }, [committedSliderValue]);
 
   const sliderValue = draftSliderValue;
   const commitSliderValue = (nextValue) => {

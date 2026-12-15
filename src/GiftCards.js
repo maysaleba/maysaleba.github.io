@@ -1,10 +1,7 @@
 import React from "react";
-import { Card, Row, Col } from "react-bootstrap";
-import { List, Paper, Grid, Box, TableHead, TableRow, Table, TableBody, TableCell, TableContainer, Button, Modal } from "@mui/material";
-import styled from "styled-components";
-import download from "./download.gif";
+import { Card } from "react-bootstrap";
+import { Paper, TableHead, TableRow, Table, TableBody, TableCell, TableContainer } from "@mui/material";
 import CardGiftcardIcon from '@mui/icons-material/CardGiftcard';
-import mark from "./flags/mark.png";
 import xmark from "./flags/xmark.png";
 import enebalogo from "./flags/eneba.png";
 
@@ -46,152 +43,152 @@ const GiftCards = ({searchQuery, setSearchQuery}) => {
       "Argentina",
       "arregion-logo",
       
-      <img src={xmark} />,
+      <img src={xmark} alt="Not supported" />,
     
     ),
     createData(
       "Australia",
       "auregion-logo",
  
-      <img src={enebalogo} style={{ width: "17px" }} />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
 
     ),
     createData(
       "Brazil",
       "brregion-logo",
  
-      <img src={enebalogo} style={{ width: "17px" }} />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
     
     ),
     createData(
       "Canada",
       "caregion-logo",
     
-      <img src={enebalogo} style={{ width: "17px" }} />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
     
     ),
     createData(
       "Chile",
       "clregion-logo",
       
-      <img src={xmark} />,
+      <img src={xmark} alt="Not supported" />,
       
     ),
     createData(
       "Colombia",
       "coregion-logo",
       
-      <img src={xmark} />,
+      <img src={xmark} alt="Not supported" />,
      
     ),
     createData(
       "Denmark",
       "deregion-logo",
     
-      <img src={enebalogo} style={{ width: "17px" }} />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
       
     ),
     createData(
       "Europe",
       "euregion-logo",
      
-      <img src={enebalogo} style={{ width: "17px" }} />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
      
     ),
     createData(
       "Hong Kong",
       "hkregion-logo",
       
-      <img src={enebalogo} style={{ width: "17px" }} />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
      
     ),
     createData(
       "Japan",
       "jpregion-logo",
       
-      <img src={enebalogo} style={{ width: "17px" }} />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
      
     ),
     createData(
       "Mexico",
       "mxregion-logo",
      
-      <img src={enebalogo} style={{ width: "17px" }} />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
       
     ),
     createData(
       "New Zealand",
       "nzregion-logo",
      
-      <img src={xmark} />,
+      <img src={xmark} alt="Not supported" />,
       
     ),
     createData(
       "Norway",
       "noregion-logo",
      
-      <img src={enebalogo} style={{ width: "17px" }} />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
       
     ),
     createData(
       "Peru",
       "peregion-logo",
     
-      <img src={xmark} />,
+      <img src={xmark} alt="Not supported" />,
    
     ),
     createData(
       "Philippines",
       "phregion-logo",
-      <img src={enebalogo} style={{ width: "17px" }} />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
     ),
     createData(
       "Poland",
       "plregion-logo",
      
-      <img src={enebalogo} style={{ width: "17px" }} />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
      
     ),
     createData(
       "South Africa",
       "zaregion-logo",
     
-      <img src={xmark} />,
+      <img src={xmark} alt="Not supported" />,
      
     ),
     createData(
       "South Korea",
       "krregion-logo",
      
-      <img src={xmark} />,
+      <img src={xmark} alt="Not supported" />,
     
     ),
     createData(
       "Sweden",
       "seregion-logo",
      
-      <img src={enebalogo} style={{ width: "17px" }} />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
      
     ),
     createData(
       "Switzerland",
       "chregion-logo",
     
-      <img src={enebalogo} style={{ width: "17px" }} />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
     
     ),
     createData(
       "United Kingdom",
       "gbregion-logo",
       
-      <img src={enebalogo} style={{ width: "17px" }} />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
       
     ),
     createData(
       "United States",
       "usregion-logo",
       
-      <img src={enebalogo} style={{ width: "17px" }} />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
       
     ),
   ];

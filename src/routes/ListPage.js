@@ -1,0 +1,103 @@
+import React, { useEffect, useLayoutEffect, useRef } from "react";
+import { Helmet } from "react-helmet";
+import { useLocation } from "react-router-dom";
+import GameGrid from "../GameGrid";
+import Search from "../Search";
+import { parseRegionList, readLowFilter, readQueryParam } from "../utils/catalogQuery";
+
+export default function ListPage({ defaults, SearchCmpProps, GameGridProps, HelmetProps }) {
+  const location = useLocation();
+  const {
+    setPlatformField,
+    setPlatformDropDown,
+    setRegionFilter,
+    setSearchQuery,
+    setPublisherFilter,
+    onDropDownChange,
+    onFilterChange,
+    clearGenre,
+    onLatestChange,
+    onLatestDrop,
+    onPriceRangeDrop,
+    onPriceRangeChange,
+    onRegionChange,
+    setLowFilter,
+    jumpPage,
+  } = GameGridProps;
+
+  const actionsRef = useRef({});
+  actionsRef.current = {
+    setSearchQuery,
+    setPublisherFilter,
+    onDropDownChange,
+    onFilterChange,
+    clearGenre,
+    onLatestChange,
+    onLatestDrop,
+    onPriceRangeDrop,
+    onPriceRangeChange,
+    onRegionChange,
+    setRegionFilter,
+    setLowFilter,
+    jumpPage,
+  };
+
+  useLayoutEffect(() => {
+    if (defaults?.platform !== undefined) {
+      setPlatformField(defaults.platform);
+      setPlatformDropDown(defaults.platformLabel ?? (defaults.platform || "All Platforms"));
+    }
+  }, [defaults?.platform, defaults?.platformLabel, location.pathname, setPlatformDropDown, setPlatformField]);
+
+  useEffect(() => {
+    const actions = actionsRef.current;
+    const params = new URLSearchParams(location.search);
+    const search = readQueryParam(params, "s", "");
+    const publisher = readQueryParam(params, "publisher", "");
+    const genre = readQueryParam(params, "genre", "All Genres");
+    const sort = readQueryParam(params, "sort", "Popular");
+    const price = readQueryParam(params, "price", "All Price Range");
+    const regionIn = parseRegionList(params.get("regionIn"));
+    const regionTop3 = parseRegionList(params.get("regionTop3"));
+    const regionEx = parseRegionList(params.get("regionEx"));
+    const regionLegacy = (params.get("region") || "").trim().toUpperCase();
+    const page = parseInt(params.get("page") || "1", 10);
+
+    actions.setSearchQuery(search);
+    actions.setPublisherFilter(publisher);
+    actions.onDropDownChange(genre);
+    if (genre === "All Genres") actions.clearGenre();
+    else actions.onFilterChange(genre);
+
+    actions.onLatestChange(sort);
+    actions.onLatestDrop(sort);
+    actions.onPriceRangeDrop(price);
+    actions.onPriceRangeChange(price);
+
+    const region = {
+      include: regionIn.length ? regionIn : regionLegacy ? [regionLegacy] : [],
+      top3: regionTop3,
+      exclude: regionEx,
+    };
+    actions.onRegionChange(region);
+    actions.setRegionFilter(region);
+    actions.setLowFilter(readLowFilter(params));
+    actions.jumpPage(Number.isFinite(page) ? page : 1);
+  }, [location.search]);
+
+  return (
+    <>
+      <Search {...SearchCmpProps} />
+      <GameGrid {...GameGridProps} />
+      {HelmetProps && (
+        <Helmet>
+          <meta charSet="utf-8" />
+          <title>{HelmetProps.title}</title>
+          <meta name="description" content={HelmetProps.description} />
+          <link rel="canonical" href={HelmetProps.canonical} />
+          <meta name="robots" content="index,follow" />
+        </Helmet>
+      )}
+    </>
+  );
+}

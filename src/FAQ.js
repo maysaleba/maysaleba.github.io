@@ -1,10 +1,8 @@
 import React from "react";
 import { Card } from "react-bootstrap";
 import { Paper, Grid, Box, TableHead, TableRow, Table, TableBody, TableCell, TableContainer, Button, Modal } from "@mui/material";
-import styled from "styled-components";
 import InfoIcon from "@mui/icons-material/Info";
 import LinkIcon from "@mui/icons-material/Link";
-import download from "./download.gif";
 import mark from "./flags/mark.png";
 import xmark from "./flags/xmark.png";
 import enebalogo from "./flags/eneba.png";
@@ -85,6 +83,7 @@ const EnebaStep = ({ src }) => {
         <img
           src={src}
           width="100%"
+          alt="Eneba purchase guide step"
           style={{ borderRadius: "10px" }}
         />
       </Button>
@@ -107,6 +106,7 @@ const EnebaStep = ({ src }) => {
           <img
             src={src}
             width="100%"
+            alt="Eneba purchase guide step"
             style={{ borderRadius: "10px" }}
           />
         </Box>
@@ -150,7 +150,6 @@ const About = () => {
         Switzerland: "https://www.eneba.com/nintendo-nintendo-eshop-card-20-chf-key-switzerland?af_id=maysaleba&currency=PHP&region=global",
         Poland: "https://www.eneba.com/nintendo-nintendo-eshop-card-70-pln-key-poland?af_id=maysaleba&currency=PHP&region=global",
         "Korea": "",
-        "United States": "https://www.eneba.com/nintendo-nintendo-eshop-card-5-usd-key-united-states?af_id=maysaleba&currency=PHP&region=global",
         Japan: "https://www.eneba.com/nintendo-nintendo-eshop-card-500-jpy-key-japan?af_id=maysaleba&currency=PHP&region=global",
         Denmark: "https://www.eneba.com/nintendo-nintendo-eshop-card-150-dkk-key-denmark?af_id=maysaleba&currency=PHP&region=global",
         Sweden: "https://www.eneba.com/nintendo-nintendo-eshop-card-150-sek-key-sweden?af_id=maysaleba&currency=PHP&region=global",
@@ -169,177 +168,177 @@ const About = () => {
     createData(
       "Argentina",
       "arregion-logo",
-      <img src={xmark} />,
-      <img src={xmark} />,
-      <img src={mark} />
+      <img src={xmark} alt="Not supported" />,
+      <img src={xmark} alt="Not supported" />,
+      <img src={mark} alt="Supported" />
     ),
     createData(
       "Australia",
       "auregion-logo",
-      <img src={xmark} />,
-      <img src={enebalogo} style={{ width: "17px" }} />,
-      <img src={xmark} />
+      <img src={xmark} alt="Not supported" />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
+      <img src={xmark} alt="Not supported" />
     ),
     createData(
       "Brazil",
       "brregion-logo",
-      <img src={xmark} />,
-      <img src={enebalogo} style={{ width: "17px" }} />,
-      <img src={xmark} />
+      <img src={xmark} alt="Not supported" />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
+      <img src={xmark} alt="Not supported" />
     ),
     createData(
       "Canada",
       "caregion-logo",
-      <img src={xmark} />,
-      <img src={enebalogo} style={{ width: "17px" }} />,
-      <img src={xmark} />
+      <img src={xmark} alt="Not supported" />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
+      <img src={xmark} alt="Not supported" />
     ),
     createData(
       "Chile",
       "clregion-logo",
-      <img src={xmark} />,
-      <img src={xmark} />,
-      <img src={xmark} />
+      <img src={xmark} alt="Not supported" />,
+      <img src={xmark} alt="Not supported" />,
+      <img src={xmark} alt="Not supported" />
     ),
     createData(
       "Colombia",
       "coregion-logo",
-      <img src={xmark} />,
-      <img src={xmark} />,
-      <img src={xmark} />
+      <img src={xmark} alt="Not supported" />,
+      <img src={xmark} alt="Not supported" />,
+      <img src={xmark} alt="Not supported" />
     ),
     createData(
       "Denmark",
       "deregion-logo",
-      <img src={xmark} />,
-      <img src={enebalogo} style={{ width: "17px" }} />,
-      <img src={xmark} />
+      <img src={xmark} alt="Not supported" />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
+      <img src={xmark} alt="Not supported" />
     ),
     createData(
       "Europe",
       "euregion-logo",
-      <img src={xmark} />,
-      <img src={enebalogo} style={{ width: "17px" }} />,
-      <img src={xmark} />
+      <img src={xmark} alt="Not supported" />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
+      <img src={xmark} alt="Not supported" />
     ),
     createData(
       "Hong Kong",
       "hkregion-logo",
-      <img src={xmark} />,
-      <img src={enebalogo} style={{ width: "17px" }} />,
-      <img src={xmark} />
+      <img src={xmark} alt="Not supported" />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
+      <img src={xmark} alt="Not supported" />
     ),
     createData(
       "Japan",
       "jpregion-logo",
-      <img src={xmark} />,
-      <img src={enebalogo} style={{ width: "17px" }} />,
-      <img src={xmark} />
+      <img src={xmark} alt="Not supported" />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
+      <img src={xmark} alt="Not supported" />
     ),
     createData(
       "Malaysia",
       "myregion-logo",
-      <img src={xmark} />,
-      <img src={xmark} />,
-      <img src={xmark} />
+      <img src={xmark} alt="Not supported" />,
+      <img src={xmark} alt="Not supported" />,
+      <img src={xmark} alt="Not supported" />
     ),
     createData(
       "Mexico",
       "mxregion-logo",
-      <img src={xmark} />,
-      <img src={enebalogo} style={{ width: "17px" }} />,
-      <img src={xmark} />
+      <img src={xmark} alt="Not supported" />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
+      <img src={xmark} alt="Not supported" />
     ),
     createData(
       "New Zealand",
       "nzregion-logo",
-      <img src={xmark} />,
-      <img src={xmark} />,
-      <img src={xmark} />
+      <img src={xmark} alt="Not supported" />,
+      <img src={xmark} alt="Not supported" />,
+      <img src={xmark} alt="Not supported" />
     ),
     createData(
       "Norway",
       "noregion-logo",
-      <img src={xmark} />,
-      <img src={enebalogo} style={{ width: "17px" }} />,
-      <img src={xmark} />
+      <img src={xmark} alt="Not supported" />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
+      <img src={xmark} alt="Not supported" />
     ),
     createData(
       "Peru",
       "peregion-logo",
-      <img src={xmark} />,
-      <img src={xmark} />,
-      <img src={xmark} />
+      <img src={xmark} alt="Not supported" />,
+      <img src={xmark} alt="Not supported" />,
+      <img src={xmark} alt="Not supported" />
     ),
     createData(
       "Philippines",
       "phregion-logo",
-      <img src={mark} />,
-      <img src={enebalogo} style={{ width: "17px" }} />,
-      <img src={xmark} />
+      <img src={mark} alt="Supported" />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
+      <img src={xmark} alt="Not supported" />
     ),
     createData(
       "Poland",
       "plregion-logo",
-      <img src={xmark} />,
-      <img src={enebalogo} style={{ width: "17px" }} />,
-      <img src={xmark} />
+      <img src={xmark} alt="Not supported" />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
+      <img src={xmark} alt="Not supported" />
     ),
      createData(
       "Singapore",
       "sgregion-logo",
-      <img src={xmark} />,
-      <img src={xmark} />,
-      <img src={xmark} />
+      <img src={xmark} alt="Not supported" />,
+      <img src={xmark} alt="Not supported" />,
+      <img src={xmark} alt="Not supported" />
     ),
     createData(
       "South Africa",
       "zaregion-logo",
-      <img src={xmark} />,
-      <img src={xmark} />,
-      <img src={xmark} />
+      <img src={xmark} alt="Not supported" />,
+      <img src={xmark} alt="Not supported" />,
+      <img src={xmark} alt="Not supported" />
     ),
     createData(
       "South Korea",
       "krregion-logo",
-      <img src={xmark} />,
-      <img src={xmark} />,
-      <img src={xmark} />
+      <img src={xmark} alt="Not supported" />,
+      <img src={xmark} alt="Not supported" />,
+      <img src={xmark} alt="Not supported" />
     ),
     createData(
       "Sweden",
       "seregion-logo",
-      <img src={xmark} />,
-      <img src={enebalogo} style={{ width: "17px" }} />,
-      <img src={xmark} />
+      <img src={xmark} alt="Not supported" />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
+      <img src={xmark} alt="Not supported" />
     ),
     createData(
       "Switzerland",
       "chregion-logo",
-      <img src={xmark} />,
-      <img src={enebalogo} style={{ width: "17px" }} />,
-      <img src={xmark} />
+      <img src={xmark} alt="Not supported" />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
+      <img src={xmark} alt="Not supported" />
     ),
     createData(
       "Thailand",
       "thregion-logo",
-      <img src={xmark} />,
-      <img src={xmark} />,
-      <img src={xmark} />
+      <img src={xmark} alt="Not supported" />,
+      <img src={xmark} alt="Not supported" />,
+      <img src={xmark} alt="Not supported" />
     ),
     createData(
       "United Kingdom",
       "gbregion-logo",
-      <img src={xmark} />,
-      <img src={enebalogo} style={{ width: "17px" }} />,
-      <img src={xmark} />
+      <img src={xmark} alt="Not supported" />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
+      <img src={xmark} alt="Not supported" />
     ),
     createData(
       "United States",
       "usregion-logo",
-      <img src={xmark} />,
-      <img src={enebalogo} style={{ width: "17px" }} />,
-      <img src={xmark} />
+      <img src={xmark} alt="Not supported" />,
+      <img src={enebalogo} alt="Available on Eneba" style={{ width: "17px" }} />,
+      <img src={xmark} alt="Not supported" />
     ),
   ];
 
@@ -681,7 +680,7 @@ const About = () => {
                         transform: "scale(1.35)",
                       }}
                     />
-                    <img src={mark} style={{ position: "relative", width: "100%", height: "auto" }} />
+                    <img src={mark} alt="Supported" style={{ position: "relative", width: "100%", height: "auto" }} />
                   </span>
                 </span>
               </a>
@@ -1088,7 +1087,7 @@ const About = () => {
                                   transform: "scale(1.35)",
                                 }}
                               />
-                              <img src={mark} style={{ position: "relative", width: "100%", height: "auto" }} />
+                              <img src={mark} alt="Supported" style={{ position: "relative", width: "100%", height: "auto" }} />
                             </span>
                           </span>
                         </a>

@@ -1,5 +1,5 @@
 import React from "react";
-  import Cards from "./Cards";
+  import GameCard from "./GameCard";
   import { Row } from "react-bootstrap";
   import "./Cards.css";
   import FilterDropDown from "./FilterDropDown";
@@ -8,7 +8,7 @@ import React from "react";
   import Paper from '@mui/material/Paper';
   import useMediaQuery from '@mui/material/useMediaQuery';
 
-  const CardGroup = ({  
+  const GameGrid = ({  
     clearPriceRange,
     priceRangeDropDown,
     onPriceRangeDrop,
@@ -102,7 +102,7 @@ import React from "react";
                   <Row xs={2} sm={3} md={4} className="g-3">
                     {pageData().map((review, key) => (
                       <div key={key}>
-                        <Cards
+                        <GameCard
                           datam={datam}
                           Score={review.SCORE}
                           Title={review.Title}
@@ -202,4 +202,4 @@ import React from "react";
       )
   };
 
-  export default CardGroup;
+  export default GameGrid;

@@ -1,12 +1,12 @@
 import React from "react";
-import Cards from "./Cards";
+import GameCard from "./GameCard";
 import { Row } from "react-bootstrap";
 import "./Cards.css";
 import Paper from "@mui/material/Paper";
 import reviewssw from "./csvjson.json";
 import { Link } from "react-router-dom";
 
-const MainPage = ({ filteredReviews, pageData, reviewsps, datam  }) => {
+const HomePage = ({ filteredReviews, pageData, reviewsps, datam  }) => {
   // Legacy date calculations were removed because they are no longer needed.
 
   // var lastd = new Date(d.setDate(d.getDate() ));
@@ -97,7 +97,7 @@ function sortJson(element, prop, propType, asc) {
         <Row xs={2} sm={3} md={4} className="g-3">
           {topSwitchDiscounts.slice(0, 12).map((review, key) => (
             <div key={key}>
-             <Cards  
+             <GameCard  
                                           datam={datam}
                                           Score={review.SCORE}
                                           Title={review.Title}
@@ -159,7 +159,7 @@ function sortJson(element, prop, propType, asc) {
         <Row xs={2} sm={3} md={4} className="g-3">
           {newSwitchDiscounts.slice(0, 12).map((review, key) => (
             <div key={key}>
-              <Cards  
+              <GameCard  
                                           datam={datam}
                                           Score={review.SCORE}
                                           Title={review.Title}
@@ -229,7 +229,7 @@ function sortJson(element, prop, propType, asc) {
         <Row xs={2} sm={3} md={4} className="g-3">
           {topPSDiscounts.slice(0, 12).map((review, key) => (
             <div key={key}>
-              <Cards
+              <GameCard
                 datam={datam}
                 Score={review.SCORE}
                 Title={review.Title}
@@ -284,7 +284,7 @@ function sortJson(element, prop, propType, asc) {
         <Row xs={2} sm={3} md={4} className="g-3">
           {newPSDiscounts.slice(0, 12).map((review, key) => (
             <div key={key}>
-              <Cards
+              <GameCard
                 datam={datam}
                 Score={review.SCORE}
                 Title={review.Title}
@@ -334,4 +334,4 @@ function sortJson(element, prop, propType, asc) {
   );
 };
 
-export default MainPage;
+export default HomePage;
