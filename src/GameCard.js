@@ -761,10 +761,7 @@ function PlatformOverlay({ title, slug, isps4, isps5 }) {
 
   return (
     <Col>
-<Link
-  to={{ pathname: `/games/${Slug}`, state: { scrollToTop: true } }}
-  className="linkto card-link"
->
+<Link to={`/games/${Slug}`} className="linkto card-link">
 <Card className={`border-0 ${Slug.includes("switch-2") ? "switch2-card" : ""}`}>
 
     {Slug.includes("switch-2") && (

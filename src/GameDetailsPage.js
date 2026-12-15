@@ -1,4 +1,4 @@
-import React, { useLayoutEffect } from "react";
+import React from "react";
 import switchCatalog from "./csvjson.json";
 import playstationCatalog from "./csvjsontr.json";
 import { Card } from "react-bootstrap";
@@ -56,25 +56,6 @@ today = yyyy + "-" + mm + "-" + dd;
 const games = [...switchCatalog, ...playstationCatalog];
 
 const GameDetailsPage = ({ makeswitch, datam, search, setSearch, match }) => {
-  useLayoutEffect(() => {
-    const previousRestoration = window.history.scrollRestoration;
-    window.history.scrollRestoration = "manual";
-
-    const scrollToTop = () => window.scrollTo(0, 0);
-    scrollToTop();
-
-    const frame = window.requestAnimationFrame(scrollToTop);
-    const shortTimer = window.setTimeout(scrollToTop, 50);
-    const imageTimer = window.setTimeout(scrollToTop, 300);
-
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.clearTimeout(shortTimer);
-      window.clearTimeout(imageTimer);
-      window.history.scrollRestoration = previousRestoration;
-    };
-  }, [match.params.games]);
-
   var usdExchange = JSON.stringify(datam.PHP) / JSON.stringify(datam.USD);
   var arsExchange = JSON.stringify(datam.PHP) / JSON.stringify(datam.ARS);
   var audExchange = JSON.stringify(datam.PHP) / JSON.stringify(datam.AUD);
@@ -781,7 +762,11 @@ const GameDetailsPage = ({ makeswitch, datam, search, setSearch, match }) => {
     }
   }
 
-  return <HasMatch />;
+  return (
+    <div className={`game-details-page`}>
+      <HasMatch />
+    </div>
+  );
 };
 
 export default GameDetailsPage;
