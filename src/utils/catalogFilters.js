@@ -97,7 +97,7 @@ export function matchesCatalogFilters(review, context, helpers) {
   }
 
   const hasRegionFilter =
-    regionFilter.include.length || regionFilter.top3.length || regionFilter.exclude.length;
+    regionFilter.include.length || regionFilter.available.length || regionFilter.exclude.length;
   if (hasRegionFilter && ratesReady) {
     const rankedRegions =
       review._rankedRegions ?? helpers.getRankedRegionCodes(review, rates);
@@ -105,8 +105,8 @@ export function matchesCatalogFilters(review, context, helpers) {
 
     if (regionFilter.include.length && !regionFilter.include.includes(cheapestRegion)) return false;
     if (
-      regionFilter.top3.length &&
-      !regionFilter.top3.some((code) => rankedRegions.slice(0, 3).includes(code))
+      regionFilter.available.length &&
+      !regionFilter.available.some((code) => rankedRegions.includes(code))
     ) return false;
     if (regionFilter.exclude.length && regionFilter.exclude.includes(cheapestRegion)) return false;
   }

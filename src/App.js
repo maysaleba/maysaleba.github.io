@@ -116,7 +116,7 @@ useEffect(() => {
   const [priceRangeDropDown, setPriceRangeDropDown] = useState("All Price Range");
   const [platformField, setPlatformField] = useState("");
   const [filterField, setFilterField] = useState("");
-  const [regionFilter, _setRegionFilter] = useState({ include: [], top3: [], exclude: [] });
+  const [regionFilter, _setRegionFilter] = useState({ include: [], available: [], exclude: [] });
   const setRegionFilter = React.useCallback((next) => {
     _setRegionFilter(normalizeRegionFilter(next));
   }, []);
@@ -185,7 +185,7 @@ useEffect(() => {
     onFilterChange("");
     onLatestChange("Popular");
     onLatestDrop("Popular");
-    setRegionFilter({ include: [], top3: [], exclude: [] });
+    setRegionFilter({ include: [], available: [], exclude: [] });
     setPublisherFilter("");
     setLowFilter("");
   };

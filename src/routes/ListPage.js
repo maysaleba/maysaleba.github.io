@@ -58,9 +58,9 @@ export default function ListPage({ defaults, SearchCmpProps, GameGridProps, Helm
     const sort = readQueryParam(params, "sort", "Popular");
     const price = readQueryParam(params, "price", "All Price Range");
     const regionIn = parseRegionList(params.get("regionIn"));
-    const regionTop3 = parseRegionList(params.get("regionTop3"));
     const regionEx = parseRegionList(params.get("regionEx"));
     const regionLegacy = (params.get("region") || "").trim().toUpperCase();
+    const regionAv = parseRegionList(params.get("regionAv") || params.get("regionTop3"));
     const page = parseInt(params.get("page") || "1", 10);
 
     actions.setSearchQuery(search);
@@ -76,7 +76,7 @@ export default function ListPage({ defaults, SearchCmpProps, GameGridProps, Helm
 
     const region = {
       include: regionIn.length ? regionIn : regionLegacy ? [regionLegacy] : [],
-      top3: regionTop3,
+      available: regionAv,
       exclude: regionEx,
     };
     actions.onRegionChange(region);

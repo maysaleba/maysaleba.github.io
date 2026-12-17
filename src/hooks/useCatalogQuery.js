@@ -15,7 +15,7 @@ function readCatalogQuery() {
     price: readQueryParam(params, "price", "All Price Range"),
     region: {
       include: regionIn.length ? regionIn : regionLegacy ? [regionLegacy] : [],
-      top3: parseRegionList(params.get("regionTop3")),
+      available: parseRegionList(params.get("regionAv") || params.get("regionTop3")),
       exclude: parseRegionList(params.get("regionEx")),
     },
     low: readLowFilter(params),
@@ -119,7 +119,7 @@ export default function useCatalogQuery({
       platformField || "",
       publisherFilter || "",
       regionFilter.include.join(",") || "",
-      regionFilter.top3.join(",") || "",
+      regionFilter.available.join(",") || "",
       regionFilter.exclude.join(",") || "",
       priceRangeDropDown || "All Price Range",
       lowFilter,
@@ -174,9 +174,9 @@ export default function useCatalogQuery({
     if (priceRangeDropDown) params.set("price", priceRangeDropDown);
     if (lowFilter) params.set("low", lowFilter);
     if (regionFilter.include.length) params.set("regionIn", regionFilter.include.join(","));
-    if (regionFilter.top3.length) params.set("regionTop3", regionFilter.top3.join(","));
+    if (regionFilter.available.length) params.set("regionAv", regionFilter.available.join(","));
     if (regionFilter.exclude.length) params.set("regionEx", regionFilter.exclude.join(","));
-    if (regionFilter.include.length === 1 && !regionFilter.top3.length && !regionFilter.exclude.length) {
+    if (regionFilter.include.length === 1 && !regionFilter.available.length && !regionFilter.exclude.length) {
       params.set("region", regionFilter.include[0]);
     }
 

@@ -23,7 +23,7 @@ export const PRICE_MAP = {
 export function normalizeRegionFilter(input) {
   if (typeof input === "string") {
     const code = input.trim().toUpperCase();
-    return { include: code ? [code] : [], top3: [], exclude: [] };
+    return { include: code ? [code] : [], available: [], exclude: [] };
   }
 
   const normalize = (values) => [
@@ -35,12 +35,14 @@ export function normalizeRegionFilter(input) {
   ];
 
   const include = normalize(input?.include);
-  const top3 = normalize(input?.top3).filter((code) => !include.includes(code));
+  const available = normalize(input?.available ?? input?.top3).filter(
+    (code) => !include.includes(code)
+  );
   const exclude = normalize(input?.exclude).filter(
-    (code) => !include.includes(code) && !top3.includes(code)
+    (code) => !include.includes(code) && !available.includes(code)
   );
 
-  return { include, top3, exclude };
+  return { include, available, exclude };
 }
 
 export function parsePriceRange(label) {

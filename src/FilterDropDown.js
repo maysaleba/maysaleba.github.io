@@ -261,8 +261,8 @@ const regionState = {
     : typeof regionFilter === "string" && regionFilter
     ? [regionFilter.trim().toUpperCase()]
     : [],
-  top3: Array.isArray(regionFilter?.top3)
-    ? regionFilter.top3.map((x) => String(x || "").trim().toUpperCase()).filter(Boolean)
+  available: Array.isArray(regionFilter?.available)
+    ? regionFilter.available.map((x) => String(x || "").trim().toUpperCase()).filter(Boolean)
     : [],
   exclude: Array.isArray(regionFilter?.exclude)
     ? regionFilter.exclude.map((x) => String(x || "").trim().toUpperCase()).filter(Boolean)
@@ -270,63 +270,63 @@ const regionState = {
 };
 
 const includeSet = new Set(regionState.include);
-const top3Set = new Set(regionState.top3);
+const availableSet = new Set(regionState.available);
 const excludeSet = new Set(regionState.exclude);
 
-const applyRegionFilter = (include, top3, exclude) => {
+const applyRegionFilter = (include, available, exclude) => {
   const uniqueInclude = [...new Set(include)];
-  const uniqueTop3 = [...new Set(top3)].filter((code) => !uniqueInclude.includes(code));
+  const uniqueAvailable = [...new Set(available)].filter((code) => !uniqueInclude.includes(code));
   onRegionChange?.({
     include: uniqueInclude,
-    top3: uniqueTop3,
+    available: uniqueAvailable,
     exclude: [...new Set(exclude)].filter(
-      (code) => !uniqueInclude.includes(code) && !uniqueTop3.includes(code)
+      (code) => !uniqueInclude.includes(code) && !uniqueAvailable.includes(code)
     ),
   });
 };
 
 const cycleRegionState = (code) => {
   const included = includeSet.has(code);
-  const top3 = top3Set.has(code);
+  const available = availableSet.has(code);
   const excluded = excludeSet.has(code);
 
-  if (!included && !top3 && !excluded) {
-    applyRegionFilter([...regionState.include, code], regionState.top3, regionState.exclude);
+  if (!included && !available && !excluded) {
+    applyRegionFilter([...regionState.include, code], regionState.available, regionState.exclude);
     return;
   }
 
   if (included) {
     applyRegionFilter(
       regionState.include.filter((x) => x !== code),
-      [...regionState.top3, code],
+      [...regionState.available, code],
       regionState.exclude
     );
     return;
   }
 
-  if (top3) {
+  if (available) {
     applyRegionFilter(
       regionState.include,
-      regionState.top3.filter((x) => x !== code),
+      regionState.available.filter((x) => x !== code),
       [...regionState.exclude, code]
     );
     return;
   }
 
-  applyRegionFilter(regionState.include, regionState.top3, regionState.exclude.filter((x) => x !== code));
+  applyRegionFilter(regionState.include, regionState.available, regionState.exclude.filter((x) => x !== code));
 };
 
 const clearRegions = () => applyRegionFilter([], [], []);
 
 const selectedRegionCount = new Set([
   ...regionState.include,
-  ...regionState.top3,
+  ...regionState.available,
   ...regionState.exclude,
 ]).size;
 
 const regionRowClass = (code) => {
   if (includeSet.has(code)) return "is-include";
-  if (top3Set.has(code)) return "is-top3";
+  if (availableSet.has(code)) return "is-top3";
   if (excludeSet.has(code)) return "is-exclude";
   return "";
 };
@@ -425,9 +425,9 @@ const AnyIcon = () => (
   <Dropdown className="m-1" autoClose="outside">
 <Dropdown.Toggle size="sm" id="dd-cheapest" className="dropdown-style no-caret w-100" title="Region">
   <span className="region-toggle-icon-wrap" aria-hidden>
-    {regionState.include.length + regionState.top3.length === 1 && !regionState.exclude.length ? (
+    {regionState.include.length + regionState.available.length === 1 && !regionState.exclude.length ? (
       <span
-        className={`${regionIconClass(regionState.include[0] || regionState.top3[0])} align-middle`}
+        className={`${regionIconClass(regionState.include[0] || regionState.available[0])} align-middle`}
         style={{ display: "inline-block", width: 15, height: 15 }}
       />
     ) : (
@@ -439,11 +439,11 @@ const AnyIcon = () => (
     {selectedRegionCount > 0 && (
       <span
         className={`region-icon-badge ${
-          regionState.include.length && !regionState.top3.length && !regionState.exclude.length
+          regionState.include.length && !regionState.available.length && !regionState.exclude.length
             ? "is-include"
-            : regionState.top3.length && !regionState.include.length && !regionState.exclude.length
+            : regionState.available.length && !regionState.include.length && !regionState.exclude.length
             ? "is-top3"
-            : regionState.exclude.length && !regionState.include.length && !regionState.top3.length
+            : regionState.exclude.length && !regionState.include.length && !regionState.available.length
             ? "is-exclude"
             : ""
         }`}
@@ -468,9 +468,9 @@ const AnyIcon = () => (
 
       {sortedCheapestOptions.map((code) => {
         const stateTitle = includeSet.has(code)
-          ? "Cheapest region only — click for top 3"
-          : top3Set.has(code)
-          ? "Top 3 cheapest — click to exclude"
+          ? "Cheapest region only — click for available region"
+          : availableSet.has(code)
+          ? "Available in this region — click to exclude"
           : excludeSet.has(code)
           ? "Excluded — click to clear"
           : "Click for cheapest only";
