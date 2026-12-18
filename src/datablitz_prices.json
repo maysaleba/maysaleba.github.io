@@ -1,10 +1,26 @@
 [
   {
+    "slug": "changeable-guardian-estique-switch",
+    "title": "Changeable Guardian Estique",
+    "pricePhp": 2095,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/nintendo-switch-changeable-guardian-estique-asian",
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "slug": "online-12-months-individual-membership-switch",
+    "title": "Online 12 Months Individual Membership",
+    "pricePhp": 1450,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/nintendo-switch-online-12-months-individual-membership-sea",
+    "updatedAt": "2026-12-18"
+  },
+  {
     "slug": "farlands-switch",
     "title": "Farlands",
-    "pricePhp": 500,
-    "availability": "Pre-order",
-    "url": "https://ecommerce.datablitz.com.ph/products/nintendo-switch-farlands-pre-order-downpayment",
+    "pricePhp": 2095,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/nintendo-switch-farlands-eng-eu",
     "updatedAt": "2026-12-18"
   },
   {
@@ -2115,7 +2131,7 @@
     "slug": "snk-vs-capcom-svc-chaos-switch",
     "title": "SNK VS Capcom SVC Chaos",
     "pricePhp": 1495,
-    "availability": "In Stock",
+    "availability": "Out of Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/nintendo-switch-snk-vs-capcom-svc-chaos-us",
     "updatedAt": "2026-12-18"
   },
@@ -8107,7 +8123,7 @@
     "slug": "metal-gear-solid-master-collection-vol-1-switch",
     "title": "Metal Gear Solid: Master Collection Vol. 1",
     "pricePhp": 2195,
-    "availability": "In Stock",
+    "availability": "Out of Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/nsw-metal-gear-solid-master-collection-vol-1-asian",
     "updatedAt": "2026-12-18"
   },
@@ -9970,7 +9986,7 @@
   {
     "slug": "pokemon-shining-pearl-switch",
     "title": "Pokemon Shining Pearl",
-    "pricePhp": 2495,
+    "pricePhp": 2595,
     "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/nsw-pokemon-shining-pearl-us",
     "updatedAt": "2026-12-18"
@@ -10803,7 +10819,7 @@
     "slug": "mantis-burn-racing-switch",
     "title": "Mantis Burn Racing",
     "pricePhp": 995,
-    "availability": "In Stock",
+    "availability": "Out of Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/nsw-mantis-burn-racing-jap-eng-ver",
     "updatedAt": "2026-12-18"
   },
@@ -20368,6 +20384,14 @@
     "updatedAt": "2026-12-18"
   },
   {
+    "slug": "world-table-games-and-games-collection-60-switch-2",
+    "title": "World Table Games & Games Collection 60+",
+    "pricePhp": 1495,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/nintendo-switch-2-world-table-games-games-collection-60-asian",
+    "updatedAt": "2026-12-18"
+  },
+  {
     "slug": "yeah-you-want-those-games-right-so-here-you-go-now-lets-see-you-clear-them-1-2-and-extreme-switch-2",
     "title": "Yeah You Want Those Games Right? So Here You Go Now Lets See You Clear Them 1+2 & Extreme",
     "pricePhp": 1150,
@@ -20763,7 +20787,7 @@
     "slug": "call-of-duty-modern-warfare-4-switch-2",
     "title": "Call Of Duty Modern Warfare 4",
     "pricePhp": 4495,
-    "availability": "Out of Stock",
+    "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/nintendo-switch-2-call-of-duty-modern-warfare-4-us",
     "updatedAt": "2026-12-18"
   },
@@ -23755,7 +23779,7 @@
     "slug": "batman-arkham-collection-ps4-ps5",
     "title": "Batman Arkham Collection",
     "pricePhp": 1250,
-    "availability": "In Stock",
+    "availability": "Out of Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps4-batman-arkham-collection-reg-2",
     "updatedAt": "2026-12-18"
   },
@@ -23792,19 +23816,19 @@
     "updatedAt": "2026-12-18"
   },
   {
-    "slug": "plants-vs-zombies-garden-warfare-2-all-playstation-hits-ps4-ps5",
-    "title": "Plants Vs Zombies Garden Warfare 2 All Playstation Hits",
-    "pricePhp": 995,
-    "availability": "Out of Stock",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps4-plants-vs-zombies-garden-warfare-2-all-playstation-hits",
-    "updatedAt": "2026-12-18"
-  },
-  {
     "slug": "resident-evil-6-ps4-ps5",
     "title": "Resident Evil 6",
     "pricePhp": 995,
     "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps4-resident-evil-6-reg-3",
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "slug": "plants-vs-zombies-garden-warfare-2-all-playstation-hits-ps4-ps5",
+    "title": "Plants Vs Zombies Garden Warfare 2 All Playstation Hits",
+    "pricePhp": 995,
+    "availability": "Out of Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps4-plants-vs-zombies-garden-warfare-2-all-playstation-hits",
     "updatedAt": "2026-12-18"
   },
   {
@@ -24016,19 +24040,19 @@
     "updatedAt": "2026-12-18"
   },
   {
-    "slug": "gang-beasts-ps4-ps5",
-    "title": "Gang Beasts",
-    "pricePhp": 995,
-    "availability": "In Stock",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps4-gang-beasts-all",
-    "updatedAt": "2026-12-18"
-  },
-  {
     "slug": "resident-evil-5-ps4-ps5",
     "title": "Resident Evil 5",
     "pricePhp": 995,
     "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps4-resident-evil-5-reg-3",
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "slug": "gang-beasts-ps4-ps5",
+    "title": "Gang Beasts",
+    "pricePhp": 995,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps4-gang-beasts-all",
     "updatedAt": "2026-12-18"
   },
   {
@@ -24792,6 +24816,14 @@
     "updatedAt": "2026-12-18"
   },
   {
+    "slug": "until-dawn-playstation-hits-ps4-ps5",
+    "title": "Until Dawn PlayStation Hits",
+    "pricePhp": 995,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps4-until-dawn-playstation-hits-1",
+    "updatedAt": "2026-12-18"
+  },
+  {
     "slug": "dragon-ball-xenoverse-2-ps4-ps5",
     "title": "Dragonball Xenoverse 2",
     "pricePhp": 995,
@@ -24813,14 +24845,6 @@
     "pricePhp": 650,
     "availability": "Out of Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps4-zero-time-dilemma-all",
-    "updatedAt": "2026-12-18"
-  },
-  {
-    "slug": "until-dawn-playstation-hits-ps4-ps5",
-    "title": "Until Dawn PlayStation Hits",
-    "pricePhp": 995,
-    "availability": "In Stock",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps4-until-dawn-playstation-hits-1",
     "updatedAt": "2026-12-18"
   },
   {
@@ -24968,6 +24992,14 @@
     "updatedAt": "2026-12-18"
   },
   {
+    "slug": "god-of-war-3-remastered-ps4-ps5",
+    "title": "God of War 3 Remastered",
+    "pricePhp": 995,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps4-god-of-war-3-remastered-all",
+    "updatedAt": "2026-12-18"
+  },
+  {
     "slug": "mud-runner-american-wilds-a-spintires-game-ps4-ps5",
     "title": "Mud Runner American Wilds A Spintires Game",
     "pricePhp": 995,
@@ -25029,14 +25061,6 @@
     "pricePhp": 995,
     "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps4-uncharted-4-a-thiefs-end-playstation-hits-1",
-    "updatedAt": "2026-12-18"
-  },
-  {
-    "slug": "god-of-war-3-remastered-ps4-ps5",
-    "title": "God of War 3 Remastered",
-    "pricePhp": 995,
-    "availability": "In Stock",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps4-god-of-war-3-remastered-all",
     "updatedAt": "2026-12-18"
   },
   {
@@ -25984,6 +26008,14 @@
     "updatedAt": "2026-12-18"
   },
   {
+    "slug": "final-fantasy-i-vi-pixel-remaster-collection-anniversary-edition-ps4-ps5",
+    "title": "Final Fantasy I-VI Pixel Remaster Collection Anniversary Edition",
+    "pricePhp": 3295,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps4-final-fantasy-i-vi-pixel-remaster-collection-anniversary-edition-all-us-eng-fr",
+    "updatedAt": "2026-12-18"
+  },
+  {
     "slug": "yakuza-6-the-song-of-life-reg-2-playstation-hits-ps4-ps5",
     "title": "Yakuza 6 The Song of Life Reg.2 Playstation Hits",
     "pricePhp": 1095,
@@ -26101,14 +26133,6 @@
     "pricePhp": 450,
     "availability": "Out of Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps4-deus-ex-mankind-divided-day-one-edition-all-eng-sp",
-    "updatedAt": "2026-12-18"
-  },
-  {
-    "slug": "final-fantasy-i-vi-pixel-remaster-collection-anniversary-edition-ps4-ps5",
-    "title": "Final Fantasy I-VI Pixel Remaster Collection Anniversary Edition",
-    "pricePhp": 3295,
-    "availability": "In Stock",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps4-final-fantasy-i-vi-pixel-remaster-collection-anniversary-edition-all-us-eng-fr",
     "updatedAt": "2026-12-18"
   },
   {
@@ -27696,6 +27720,14 @@
     "updatedAt": "2026-12-18"
   },
   {
+    "slug": "mad-max-reg-2-playstation-hits-ps4-ps5",
+    "title": "Mad Max Reg.2 Playstation Hits",
+    "pricePhp": 995,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps4-mad-max-reg-2-eng-eu-playstation-hits",
+    "updatedAt": "2026-12-18"
+  },
+  {
     "slug": "mechwarrior-5-mercenaries-ps4-ps5",
     "title": "MECHWARRIOR 5 MERCENARIES",
     "pricePhp": 1195,
@@ -27981,14 +28013,6 @@
     "pricePhp": 2395,
     "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps4-pathfinder-wrath-of-the-righteous-limited-edition-reg-3",
-    "updatedAt": "2026-12-18"
-  },
-  {
-    "slug": "mad-max-reg-2-playstation-hits-ps4-ps5",
-    "title": "Mad Max Reg.2 Playstation Hits",
-    "pricePhp": 995,
-    "availability": "In Stock",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps4-mad-max-reg-2-eng-eu-playstation-hits",
     "updatedAt": "2026-12-18"
   },
   {
@@ -29008,6 +29032,14 @@
     "updatedAt": "2026-12-18"
   },
   {
+    "slug": "bluey-the-videogame-ps4-ps5",
+    "title": "Bluey The Videogame",
+    "pricePhp": 1295,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps4-bluey-the-videogame-all-us-eng-fr-sp",
+    "updatedAt": "2026-12-18"
+  },
+  {
     "slug": "little-nightmares-i-and-ii-ps4-ps5",
     "title": "Little Nightmares I & II",
     "pricePhp": 1795,
@@ -29453,14 +29485,6 @@
     "pricePhp": 2399,
     "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps4-yakuza-kiwami-3-dark-ties-reg-3",
-    "updatedAt": "2026-12-18"
-  },
-  {
-    "slug": "bluey-the-videogame-ps4-ps5",
-    "title": "Bluey The Videogame",
-    "pricePhp": 1295,
-    "availability": "In Stock",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps4-bluey-the-videogame-all-us-eng-fr-sp",
     "updatedAt": "2026-12-18"
   },
   {
@@ -38299,7 +38323,7 @@
     "slug": "gundam-breaker-3-break-edition-ps4-ps5",
     "title": "GUNDAM BREAKER 3 BREAK EDITION",
     "pricePhp": 1295,
-    "availability": "Out of Stock",
+    "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps4-gundam-breaker-3-break-edition-reg-3-eng-ver",
     "updatedAt": "2026-12-18"
   },
@@ -41040,6 +41064,14 @@
     "updatedAt": "2026-12-18"
   },
   {
+    "slug": "nba-2k27-ps5",
+    "title": "NBA 2K27",
+    "pricePhp": 2050,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps5-nba-2k27-asian",
+    "updatedAt": "2026-12-18"
+  },
+  {
     "slug": "elden-ring-ps5",
     "title": "Elden Ring",
     "pricePhp": 2095,
@@ -41053,14 +41085,6 @@
     "pricePhp": 3259,
     "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps5-marvels-wolverine-asian",
-    "updatedAt": "2026-12-18"
-  },
-  {
-    "slug": "nba-2k27-ps5",
-    "title": "NBA 2K27",
-    "pricePhp": 2050,
-    "availability": "In Stock",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps5-nba-2k27-asian",
     "updatedAt": "2026-12-18"
   },
   {
@@ -41288,19 +41312,19 @@
     "updatedAt": "2026-12-18"
   },
   {
-    "slug": "overcooked-all-you-can-eat-ps5",
-    "title": "Overcooked! All You Can Eat",
-    "pricePhp": 1195,
-    "availability": "In Stock",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps5-overcooked-all-you-can-eat-us",
-    "updatedAt": "2026-12-18"
-  },
-  {
     "slug": "assassins-creed-black-flag-resynced-ps5",
     "title": "Assassins Creed Black Flag Resynced",
     "pricePhp": 3495,
     "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps5-assassins-creed-black-flag-resynced",
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "slug": "overcooked-all-you-can-eat-ps5",
+    "title": "Overcooked! All You Can Eat",
+    "pricePhp": 1195,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps5-overcooked-all-you-can-eat-us",
     "updatedAt": "2026-12-18"
   },
   {
@@ -41424,19 +41448,19 @@
     "updatedAt": "2026-12-18"
   },
   {
-    "slug": "marvel-guardians-of-the-galaxy-ps5",
-    "title": "Marvel Guardians Of The Galaxy",
-    "pricePhp": 1150,
-    "availability": "In Stock",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps5-marvel-guardians-of-the-galaxy-asian",
-    "updatedAt": "2026-12-18"
-  },
-  {
     "slug": "dragon-ball-sparking-zero-ps5",
     "title": "Dragon Ball Sparking Zero",
     "pricePhp": 2595,
     "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps5-dragon-ball-sparking-zero-asian",
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "slug": "marvel-guardians-of-the-galaxy-ps5",
+    "title": "Marvel Guardians Of The Galaxy",
+    "pricePhp": 1150,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps5-marvel-guardians-of-the-galaxy-asian",
     "updatedAt": "2026-12-18"
   },
   {
@@ -41912,19 +41936,19 @@
     "updatedAt": "2026-12-18"
   },
   {
-    "slug": "forspoken-ps5",
-    "title": "Forspoken",
-    "pricePhp": 1450,
-    "availability": "In Stock",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps5-forspoken-asian",
-    "updatedAt": "2026-12-18"
-  },
-  {
     "slug": "resident-evil-village-gold-edition-ps5",
     "title": "Resident Evil Village Gold Edition",
     "pricePhp": 1995,
     "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps5-resident-evil-village-gold-edition-asian",
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "slug": "forspoken-ps5",
+    "title": "Forspoken",
+    "pricePhp": 1450,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps5-forspoken-asian",
     "updatedAt": "2026-12-18"
   },
   {
@@ -42368,6 +42392,14 @@
     "updatedAt": "2026-12-18"
   },
   {
+    "slug": "persona-4-revival-ps5",
+    "title": "Persona 4 Revival",
+    "pricePhp": 500,
+    "availability": "Pre-order",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps5-persona-4-revival-pre-order-downpayment-1",
+    "updatedAt": "2026-12-18"
+  },
+  {
     "slug": "ghost-of-yotei-collectors-edition-ps5",
     "title": "Ghost of Yotei Collectors Edition",
     "pricePhp": 12920,
@@ -42453,14 +42485,6 @@
     "pricePhp": 3250,
     "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps5-control-resonant",
-    "updatedAt": "2026-12-18"
-  },
-  {
-    "slug": "persona-4-revival-ps5",
-    "title": "Persona 4 Revival",
-    "pricePhp": 500,
-    "availability": "Pre-order",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps5-persona-4-revival-pre-order-downpayment-1",
     "updatedAt": "2026-12-18"
   },
   {
@@ -43096,6 +43120,14 @@
     "updatedAt": "2026-12-18"
   },
   {
+    "slug": "tomb-raider-legacy-of-atlantis-collector-edition-ps5",
+    "title": "Tomb Raider Legacy Of Atlantis Collector Edition",
+    "pricePhp": 2000,
+    "availability": "Pre-order",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps5-tomb-raider-legacy-of-atlantis-collector-edition-pre-order-downpayment",
+    "updatedAt": "2026-12-18"
+  },
+  {
     "slug": "ghost-of-yotei-complete-edition-ps5",
     "title": "Ghost of Yotei Complete Edition",
     "pricePhp": 3259,
@@ -43189,6 +43221,14 @@
     "pricePhp": 1095,
     "availability": "Out of Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps5-madden-nfl-22-us",
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "slug": "stranger-than-heaven-ps5",
+    "title": "Stranger Than Heaven",
+    "pricePhp": 500,
+    "availability": "Pre-order",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps5-stranger-than-heaven-pre-order",
     "updatedAt": "2026-12-18"
   },
   {
@@ -43344,14 +43384,6 @@
     "updatedAt": "2026-12-18"
   },
   {
-    "slug": "stranger-than-heaven-ps5",
-    "title": "Stranger Than Heaven",
-    "pricePhp": 500,
-    "availability": "Pre-order",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps5-stranger-than-heaven-pre-order",
-    "updatedAt": "2026-12-18"
-  },
-  {
     "slug": "mlb-the-show-26-ps5",
     "title": "MLB The Show 26",
     "pricePhp": 3495,
@@ -43437,14 +43469,6 @@
     "pricePhp": 1950,
     "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps5-cris-tales-us-eng-fr",
-    "updatedAt": "2026-12-18"
-  },
-  {
-    "slug": "tomb-raider-legacy-of-atlantis-collector-edition-ps5",
-    "title": "Tomb Raider Legacy Of Atlantis Collector Edition",
-    "pricePhp": 2000,
-    "availability": "Pre-order",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps5-tomb-raider-legacy-of-atlantis-collector-edition-pre-order-downpayment",
     "updatedAt": "2026-12-18"
   },
   {
@@ -43560,6 +43584,14 @@
     "updatedAt": "2026-12-18"
   },
   {
+    "slug": "star-wars-zero-company-ps5",
+    "title": "Star Wars Zero Company",
+    "pricePhp": 3395,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps5-star-wars-zero-company-asian",
+    "updatedAt": "2026-12-18"
+  },
+  {
     "slug": "avatar-frontiers-of-pandora-from-the-ashes-edition-ps5",
     "title": "Avatar Frontiers of Pandora from the Ashes Edition",
     "pricePhp": 1595,
@@ -43637,14 +43669,6 @@
     "pricePhp": 1295,
     "availability": "Out of Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps5-life-is-strange-true-colors-asian",
-    "updatedAt": "2026-12-18"
-  },
-  {
-    "slug": "star-wars-zero-company-ps5",
-    "title": "Star Wars Zero Company",
-    "pricePhp": 3395,
-    "availability": "In Stock",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps5-star-wars-zero-company-asian",
     "updatedAt": "2026-12-18"
   },
   {
@@ -44056,6 +44080,14 @@
     "updatedAt": "2026-12-18"
   },
   {
+    "slug": "red-dead-redemption-ps5",
+    "title": "Red Dead Redemption",
+    "pricePhp": 2150,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps5-red-dead-redemption",
+    "updatedAt": "2026-12-18"
+  },
+  {
     "slug": "ride-6-day-one-edition-ps5",
     "title": "Ride 6 Day One Edition",
     "pricePhp": 2995,
@@ -44168,14 +44200,6 @@
     "updatedAt": "2026-12-18"
   },
   {
-    "slug": "red-dead-redemption-ps5",
-    "title": "Red Dead Redemption",
-    "pricePhp": 2150,
-    "availability": "In Stock",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps5-red-dead-redemption",
-    "updatedAt": "2026-12-18"
-  },
-  {
     "slug": "directive-8020-deluxe-edition-ps5",
     "title": "Directive 8020 Deluxe Edition",
     "pricePhp": 2995,
@@ -44253,6 +44277,14 @@
     "pricePhp": 1495,
     "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps5-sd-gundam-battle-alliance-asian",
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "slug": "super-bomberman-r2-ps5",
+    "title": "Super Bomberman R2",
+    "pricePhp": 1195,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps5-super-bomberman-r2-asian",
     "updatedAt": "2026-12-18"
   },
   {
@@ -44376,14 +44408,6 @@
     "updatedAt": "2026-12-18"
   },
   {
-    "slug": "super-bomberman-r2-ps5",
-    "title": "Super Bomberman R2",
-    "pricePhp": 1195,
-    "availability": "In Stock",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps5-super-bomberman-r2-asian",
-    "updatedAt": "2026-12-18"
-  },
-  {
     "slug": "lords-of-the-fallen-deluxe-edition-ps5",
     "title": "Lords of the Fallen Deluxe Edition",
     "pricePhp": 3350,
@@ -44453,6 +44477,14 @@
     "pricePhp": 695,
     "availability": "Out of Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps5-mlb-the-show-21-asian",
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "slug": "atelier-karia-the-night-kingdom-and-the-guide-of-memories-ps5",
+    "title": "Atelier Karia: The Night Kingdom & the Guide of Memories",
+    "pricePhp": 500,
+    "availability": "Pre-order",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps5-atelier-karia-the-night-kingdom-the-guide-of-memories-pre-order-downpayment",
     "updatedAt": "2026-12-18"
   },
   {
@@ -44669,14 +44701,6 @@
     "pricePhp": 13495,
     "availability": "Out of Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps5-final-fantasy-resonance-collector-edition-asian",
-    "updatedAt": "2026-12-18"
-  },
-  {
-    "slug": "atelier-karia-the-night-kingdom-and-the-guide-of-memories-ps5",
-    "title": "Atelier Karia: The Night Kingdom & the Guide of Memories",
-    "pricePhp": 500,
-    "availability": "Pre-order",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps5-atelier-karia-the-night-kingdom-the-guide-of-memories-pre-order-downpayment",
     "updatedAt": "2026-12-18"
   },
   {
@@ -45477,6 +45501,14 @@
     "pricePhp": 1095,
     "availability": "Out of Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps5-destruction-allstars-us",
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "slug": "tomb-raider-legacy-of-atlantis-ps5",
+    "title": "Tomb Raider Legacy Of Atlantis",
+    "pricePhp": 500,
+    "availability": "Pre-order",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps5-tomb-raider-legacy-of-atlantis-pre-order-downpayment",
     "updatedAt": "2026-12-18"
   },
   {
@@ -46925,14 +46957,6 @@
     "pricePhp": 1550,
     "availability": "Out of Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps5-godfall-deluxe-edition-eu",
-    "updatedAt": "2026-12-18"
-  },
-  {
-    "slug": "tomb-raider-legacy-of-atlantis-ps5",
-    "title": "Tomb Raider Legacy Of Atlantis",
-    "pricePhp": 500,
-    "availability": "Pre-order",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps5-tomb-raider-legacy-of-atlantis-pre-order-downpayment",
     "updatedAt": "2026-12-18"
   },
   {
@@ -50184,6 +50208,22 @@
     "updatedAt": "2026-12-18"
   },
   {
+    "slug": "kemco-rpg-selection-vol-10-ps5",
+    "title": "Kemco RPG Selection Vol.10",
+    "pricePhp": 1750,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps5-kemco-rpg-selection-vol-10-asian",
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "slug": "kemco-rpg-selection-vol-9-ps5",
+    "title": "Kemco RPG Selection Vol.9",
+    "pricePhp": 1750,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps5-kemco-rpg-selection-vol-9-asian",
+    "updatedAt": "2026-12-18"
+  },
+  {
     "slug": "backrooms-level-x-deluxe-edition-ps5",
     "title": "Backrooms Level X Deluxe Edition",
     "pricePhp": 1650,
@@ -52264,11 +52304,35 @@
     "updatedAt": "2026-12-18"
   },
   {
-    "slug": "farlands-ps5",
-    "title": "Farlands",
+    "slug": "metro-2039-collector-edition-ps5",
+    "title": "METRO 2039 Collector Edition",
+    "pricePhp": 2500,
+    "availability": "Pre-order",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps5-metro-2039-collector-edition-pre-order-downpayment",
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "slug": "metro-2039-deluxe-edition-ps5",
+    "title": "METRO 2039 Deluxe Edition",
+    "pricePhp": 700,
+    "availability": "Pre-order",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps5-metro-2039-deluxe-edition-pre-order-downpayment",
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "slug": "metro-2039-ps5",
+    "title": "METRO 2039",
     "pricePhp": 500,
     "availability": "Pre-order",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps5-farlands-pre-order-downpayment",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps5-metro-2039-pre-order-downpayment",
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "slug": "farlands-ps5",
+    "title": "Farlands",
+    "pricePhp": 2150,
+    "availability": "In Stock",
+    "url": "https://ecommerce.datablitz.com.ph/products/ps5-farlands-eng-eu",
     "updatedAt": "2026-12-18"
   },
   {
@@ -52285,22 +52349,6 @@
     "pricePhp": 1895,
     "availability": "In Stock",
     "url": "https://ecommerce.datablitz.com.ph/products/ps5-no-umbrellas-allowed-asian",
-    "updatedAt": "2026-12-18"
-  },
-  {
-    "slug": "kemco-rpg-selection-vol-10-ps5",
-    "title": "Kemco RPG Selection Vol.10",
-    "pricePhp": 1750,
-    "availability": "In Stock",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps5-kemco-rpg-selection-vol-10-asian",
-    "updatedAt": "2026-12-18"
-  },
-  {
-    "slug": "kemco-rpg-selection-vol-9-ps5",
-    "title": "Kemco RPG Selection Vol.9",
-    "pricePhp": 1750,
-    "availability": "In Stock",
-    "url": "https://ecommerce.datablitz.com.ph/products/ps5-kemco-rpg-selection-vol-9-asian",
     "updatedAt": "2026-12-18"
   },
   {
