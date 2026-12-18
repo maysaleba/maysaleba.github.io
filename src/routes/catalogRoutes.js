@@ -1,6 +1,15 @@
 export function createCatalogRoutes({ switchGameCount, playstationGameCount }) {
   return [
     {
+      path: "/steam",
+      defaults: { platform: "Steam", platformLabel: "Steam", region: "" },
+      helmet: {
+        title: "Steam | May Sale Ba?",
+        description: "Search Steam game discounts and compare sale prices in Philippine pesos.",
+        canonical: "https://maysaleba.com/steam",
+      },
+    },
+    {
       path: "/allgames",
       defaults: { platform: "", platformLabel: "All Platforms", region: "" },
       helmet: {

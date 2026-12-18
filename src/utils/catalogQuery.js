@@ -17,3 +17,10 @@ export function readLowFilter(params) {
   const value = params.get("low");
   return LOW_FILTER_VALUES.includes(value) ? value : "";
 }
+
+export const DECK_RATINGS = ["Verified", "Playable", "Unsupported", "Unknown"];
+
+export function readDeckFilter(params) {
+  const requested = params.get("deck")?.toLowerCase();
+  return DECK_RATINGS.find(rating => rating.toLowerCase() === requested) || "";
+}

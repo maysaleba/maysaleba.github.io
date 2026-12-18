@@ -57,12 +57,9 @@ const StyledInputBase = styled(InputBase)(({ theme }) => ({
 const SearchAppBar = props => {
 const {history, onPlatformDrop, onPlatformChange, onPriceRangeDrop, clearPriceRange, searchQuery, setSearchQuery, clearGenre, onDropDownChange, onRegionChange} = props;
 const [searchText, setSearchText] = React.useState(searchQuery || "");
-return (
-	 <Box sx={{ flexGrow: 1 }}>
-	 	<Search sx={{width: {xs: '92vw', md: '50vw', lg: '30vw'}, margin: 'auto', marginBottom: '20px'}}>
-	 	<form 
-    style={{display: 'flex'}}
-onSubmit={(e) => {
+return <SearchField searchText={searchText} setSearchText={setSearchText}
+  onClear={() => { setSearchText(""); setSearchQuery(""); }}
+  onSubmit={(e) => {
   e.preventDefault();
 
   const value = searchText.trim();
@@ -81,7 +78,11 @@ onSubmit={(e) => {
   onRegionChange?.("");
   setSearchQuery(value);
 
-  if (path === "/playstation") {
+  if (path === "/steam") {
+    history.push(`/steam?${params.toString()}`);
+    onPlatformChange("Steam");
+    onPlatformDrop("Steam");
+  } else if (path === "/playstation") {
     history.push(`/playstation?${params.toString()}`);
     onPlatformChange("Playstation");
     onPlatformDrop("Playstation");
@@ -99,24 +100,27 @@ onSubmit={(e) => {
     onPlatformDrop("All Platforms");
   }
 }}
+/>;
+};
 
-
-    >	
+export function SearchField({ searchText, setSearchText, onClear, onSubmit, placeholder = "May Sale Ba...?" }) {
+return (
+	 <Box sx={{ flexGrow: 1 }}>
+	 	<Search sx={{width: {xs: '92vw', md: '50vw', lg: '30vw'}, margin: 'auto', marginBottom: '20px'}}>
+      <form style={{ display: "flex" }} onSubmit={onSubmit}>
             <StyledInputBase
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               autoComplete="off"
-              placeholder="May Sale Ba...?"
+              placeholder={placeholder}
               id="s"
             />
 
 {searchText && (
   <IconButton
     type="button"
-    onClick={() => {
-      setSearchText("");
-      setSearchQuery("");
-    }}
+    aria-label="Clear search"
+    onClick={onClear}
     sx={{
       position: "absolute",
       right: "42px",

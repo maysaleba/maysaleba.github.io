@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { parseRegionList, readLowFilter, readQueryParam } from "../utils/catalogQuery";
+import { parseRegionList, readDeckFilter, readLowFilter, readQueryParam } from "../utils/catalogQuery";
 
 function readCatalogQuery() {
   const params = new URLSearchParams(window.location.search);
@@ -18,6 +18,7 @@ function readCatalogQuery() {
       available: parseRegionList(params.get("regionAv") || params.get("regionTop3")),
       exclude: parseRegionList(params.get("regionEx")),
     },
+    deck: window.location.pathname === "/steam" ? readDeckFilter(params) : "",
     low: readLowFilter(params),
     page: Number.isFinite(page) ? page : 1,
     hasPageParam: params.has("page"),
@@ -35,6 +36,7 @@ export default function useCatalogQuery({
   priceRangeField,
   priceRangeLow,
   regionFilter,
+  deckFilter,
   lowFilter,
   saleStatus,
   filteredReviews,
@@ -46,6 +48,7 @@ export default function useCatalogQuery({
   setFilterField,
   setPriceRangeDropDown,
   setRegionFilter,
+  setDeckFilter,
   setLowFilter,
   onLatestChange,
   onPriceRangeChange,
@@ -69,6 +72,7 @@ export default function useCatalogQuery({
     setFilterField,
     setPriceRangeDropDown,
     setRegionFilter,
+    setDeckFilter,
     setLowFilter,
     onLatestChange,
     onPriceRangeChange,
@@ -88,6 +92,7 @@ export default function useCatalogQuery({
     actions.setPriceRangeDropDown(query.price);
     actions.onPriceRangeChange(query.price);
     actions.setRegionFilter(query.region);
+    actions.setDeckFilter(query.deck);
     actions.setLowFilter(query.low);
 
     if (query.page > 1) actions.jumpPage(query.page);
@@ -122,6 +127,7 @@ export default function useCatalogQuery({
       regionFilter.available.join(",") || "",
       regionFilter.exclude.join(",") || "",
       priceRangeDropDown || "All Price Range",
+      deckFilter,
       lowFilter,
     ].join("|");
 
@@ -144,6 +150,7 @@ export default function useCatalogQuery({
     priceRangeDropDown,
     priceRangeLow,
     priceRangeField,
+    deckFilter,
     lowFilter,
     jumpPage,
   ]);
@@ -164,7 +171,7 @@ export default function useCatalogQuery({
   useEffect(() => {
     if (!hydrated || !initialUrlAppliedRef.current) return;
     const pathname = window.location.pathname;
-    if (!["/allgames", "/switch", "/switch-2", "/playstation"].includes(pathname)) return;
+    if (!["/allgames", "/switch", "/switch-2", "/playstation", "/steam"].includes(pathname)) return;
 
     const params = new URLSearchParams();
     if (searchQuery) params.set("s", searchQuery);
@@ -172,6 +179,7 @@ export default function useCatalogQuery({
     if (genreDropDown) params.set("genre", genreDropDown);
     if (latestDropDown) params.set("sort", latestDropDown);
     if (priceRangeDropDown) params.set("price", priceRangeDropDown);
+    if (pathname === "/steam" && deckFilter) params.set("deck", deckFilter.toLowerCase());
     if (lowFilter) params.set("low", lowFilter);
     if (regionFilter.include.length) params.set("regionIn", regionFilter.include.join(","));
     if (regionFilter.available.length) params.set("regionAv", regionFilter.available.join(","));
@@ -199,6 +207,7 @@ export default function useCatalogQuery({
     latestDropDown,
     priceRangeDropDown,
     regionFilter,
+    deckFilter,
     lowFilter,
     page,
   ]);
@@ -219,6 +228,7 @@ export default function useCatalogQuery({
       actions.setPriceRangeDropDown(query.price);
       actions.onPriceRangeChange(query.price);
       actions.setRegionFilter(query.region);
+      actions.setDeckFilter(query.deck);
       actions.setLowFilter(query.low);
       actions.onLatestChange(query.sort);
       actions.jumpPage(query.page);

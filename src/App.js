@@ -1,10 +1,11 @@
 // App.js
 import React, { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import usePagination from "./usePagination.js";
+import { useSteamCatalog } from "./utils/steamCatalog";
 import switchCatalog from "./csvjson.json";
 import playstationCatalog from "./csvjsontr.json";
 import "./App.css";
-import { BrowserRouter as Router, Route } from "react-router-dom";
+import { BrowserRouter as Router, Route, useLocation } from "react-router-dom";
 import NaviBar from "./NaviBar";
 import ScrollToTop from "./components/ScrollToTop";
 import styled from "styled-components";
@@ -31,6 +32,8 @@ const GameDetailsPage = lazy(() => import("./GameDetailsPage"));
 const GiftCards = lazy(() => import("./GiftCards"));
 const FAQ = lazy(() => import("./FAQ"));
 const HomePage = lazy(() => import("./HomePage"));
+const SteamDetailsPage = lazy(() => import("./SteamDetailsPage"));
+
 const Pasabuy = lazy(() => import("./Pasabuy"));
 
 const RouteLoadingFallback = () => (
@@ -46,7 +49,107 @@ var yyyy = today.getFullYear();
 
 today = yyyy + "-" + mm + "-" + dd;
 
+const BackgroundContainer = styled.div`
+  --blur-radius: 20px;
+  position: absolute;
+  width: 100%;
+  height: 60vh;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+
+  background: var(--hero-bg);
+
+  z-index: -1;
+
+  &:after {
+    --color-background--rgb: var(--hero-gradient-rgb);
+
+    content: "";
+    position: absolute;
+    height: 50%;
+    left: 0;
+    right: 0;
+    bottom: 0;
+
+    background: linear-gradient(
+      0deg,
+      rgba(var(--color-background--rgb), 1) 0,
+      rgba(var(--color-background--rgb), 0.987) 8.1%,
+      rgba(var(--color-background--rgb), 0.951) 15.5%,
+      rgba(var(--color-background--rgb), 0.896) 22.5%,
+      rgba(var(--color-background--rgb), 0.825) 29%,
+      rgba(var(--color-background--rgb), 0.741) 35.3%,
+      rgba(var(--color-background--rgb), 0.648) 41.2%,
+      rgba(var(--color-background--rgb), 0.55) 47.1%,
+      rgba(var(--color-background--rgb), 0.45) 52.9%,
+      rgba(var(--color-background--rgb), 0.352) 58.8%,
+      rgba(var(--color-background--rgb), 0.259) 64.7%,
+      rgba(var(--color-background--rgb), 0.175) 71%,
+      rgba(var(--color-background--rgb), 0.104) 77.5%,
+      rgba(var(--color-background--rgb), 0.049) 84.5%,
+      rgba(var(--color-background--rgb), 0.013) 91.9%,
+      rgba(var(--color-background--rgb), 0)
+    );
+  }
+`;
+
+const Background = styled.div`
+    --blur-radius: 20px;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    margin: calc(var(--blur-radius) * -1) calc(var(--blur-radius) * -1);
+    background-size: cover;
+    background-position: 50%;
+    mix-blend-mode: var(--hero-blend);
+    filter: blur(var(--blur-radius));
+  `;
+
+function popularCover(games) {
+  let best;
+  for (const game of games) {
+    if (!game.Image || !Number.isFinite(Number(game.Popularity))) continue;
+    if (!best || Number(game.Popularity) > Number(best.Popularity)) best = game;
+  }
+  return best?.Image;
+}
+
+const switchCover = popularCover(switchCatalog) || switchCatalog[0]?.Image;
+
+
+function CatalogBackground({ playstationDeals, steamCover }) {
+  const { pathname } = useLocation();
+  const playstationCover = useMemo(() => popularCover(playstationDeals), [playstationDeals]);
+  const covers = { "/steam": steamCover, "/playstation": playstationCover };
+  const image = covers[pathname.replace(/\/$/, "").toLowerCase()] || switchCover;
+
+  return (
+    <BackgroundContainer aria-hidden="true">
+      <Background className="catalog-background" style={{ backgroundImage: `url("${image}")` }} />
+    </BackgroundContainer>
+  );
+}
+
 export default function Main() {
+  return <Router><CatalogLoader /></Router>;
+}
+
+function CatalogLoader() {
+  const { pathname, search } = useLocation();
+  const active = pathname.replace(/\/$/, "").toLowerCase() === "/steam";
+  const { rows, loading, error, retry, partial } = useSteamCatalog(active, search);
+  if (loading) return <RouteLoadingFallback />;
+  if (error) return <div role="alert">Steam games could not load. <button onClick={retry}>Retry</button></div>;
+  return <CatalogApp steamCatalog={rows} partial={partial} />;
+}
+
+function CatalogApp({ steamCatalog, partial }) {
+  const steamCover = useMemo(() => popularCover(steamCatalog), [steamCatalog]);
 useEffect(() => {
   if ("scrollRestoration" in window.history) {
     window.history.scrollRestoration = "auto";
@@ -142,6 +245,7 @@ useEffect(() => {
     [originalData, datam]
   );
 
+  const [deckFilter, setDeckFilter] = useState("");
   const [lowFilter, setLowFilter] = useState("");
   const [saleStatus, setSaleStatus] = useState(null);
 
@@ -180,13 +284,16 @@ useEffect(() => {
     clearSearchChange();
     onDropDownChange("All Genres");
     onPriceRangeDrop("All Price Range");
-    onPlatformChange("");
-    onPlatformDrop("All Platforms");
+    if (window.location.pathname !== "/steam") {
+      onPlatformChange("");
+      onPlatformDrop("All Platforms");
+    }
     onFilterChange("");
     onLatestChange("Popular");
     onLatestDrop("Popular");
     setRegionFilter({ include: [], available: [], exclude: [] });
     setPublisherFilter("");
+    setDeckFilter("");
     setLowFilter("");
   };
 
@@ -225,10 +332,12 @@ useEffect(() => {
   const clearSearchChange = () => setSearchQuery("");
 
 
-  const currentPath = window.location.pathname;
+  const currentPath = window.location.pathname.replace(/\/$/, "").toLowerCase();
 
 const routePlatformField =
-  currentPath === "/switch"
+  currentPath === "/steam"
+    ? "Steam"
+    : currentPath === "/switch"
     ? "Switch"
     : currentPath === "/switch-2"
     ? "Switch 2"
@@ -237,6 +346,10 @@ const routePlatformField =
     : platformField;
 
   // ---------- FILTERING + PAGINATION ----------
+  const sortedSteam = useMemo(() => [...steamCatalog].sort(
+    CATALOG_SORTERS[latestDropDown] || CATALOG_SORTERS.Popular
+  ), [steamCatalog, latestDropDown]);
+
   let filteredReviews = useMemo(() => {
     const filterContext = createCatalogFilterContext({
       filterField,
@@ -249,6 +362,7 @@ const routePlatformField =
       priceRangeLowExclusive,
       regionFilter,
       latestDropDown,
+      deckFilter,
       lowFilter,
       rates: datam,
       saleStatus,
@@ -261,10 +375,12 @@ const routePlatformField =
       isDeepSale,
     };
 
-    return latestField.filter((review) =>
+    const catalog = routePlatformField === "Steam" ? sortedSteam : latestField;
+    return catalog.filter((review) =>
       matchesCatalogFilters(review, filterContext, filterHelpers)
     );
   }, [
+      sortedSteam,
       latestField,
       filterField,
       searchQuery,
@@ -276,6 +392,7 @@ const routePlatformField =
       priceRangeDropDown,
       datam,
       regionFilter,
+      deckFilter,
       lowFilter,
       saleStatus,
       latestDropDown,
@@ -295,6 +412,7 @@ const routePlatformField =
     priceRangeField,
     priceRangeLow,
     regionFilter,
+    deckFilter,
     lowFilter,
     saleStatus,
     filteredReviews,
@@ -306,80 +424,11 @@ const routePlatformField =
     setFilterField,
     setPriceRangeDropDown,
     setRegionFilter,
+    setDeckFilter,
     setLowFilter,
     onLatestChange,
     onPriceRangeChange,
   });
-
-  // ---------- BACKGROUND ----------
-  const mostPopularGame = sortCatalog(
-    [...switchCatalog].filter((game) => game.Image && Number.isFinite(Number(game.Popularity))),
-    "Popularity",
-    "int",
-    false
-  )[0];
-
-  const BackgroundContainer = styled.div`
-  --blur-radius: 20px;
-  position: absolute;
-  width: 100%;
-  height: 60vh;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  overflow: hidden;
-
-  background: var(--hero-bg);
-
-  z-index: -1;
-
-  &:after {
-    --color-background--rgb: var(--hero-gradient-rgb);
-
-    content: "";
-    position: absolute;
-    height: 50%;
-    left: 0;
-    right: 0;
-    bottom: 0;
-
-    background: linear-gradient(
-      0deg,
-      rgba(var(--color-background--rgb), 1) 0,
-      rgba(var(--color-background--rgb), 0.987) 8.1%,
-      rgba(var(--color-background--rgb), 0.951) 15.5%,
-      rgba(var(--color-background--rgb), 0.896) 22.5%,
-      rgba(var(--color-background--rgb), 0.825) 29%,
-      rgba(var(--color-background--rgb), 0.741) 35.3%,
-      rgba(var(--color-background--rgb), 0.648) 41.2%,
-      rgba(var(--color-background--rgb), 0.55) 47.1%,
-      rgba(var(--color-background--rgb), 0.45) 52.9%,
-      rgba(var(--color-background--rgb), 0.352) 58.8%,
-      rgba(var(--color-background--rgb), 0.259) 64.7%,
-      rgba(var(--color-background--rgb), 0.175) 71%,
-      rgba(var(--color-background--rgb), 0.104) 77.5%,
-      rgba(var(--color-background--rgb), 0.049) 84.5%,
-      rgba(var(--color-background--rgb), 0.013) 91.9%,
-      rgba(var(--color-background--rgb), 0)
-    );
-  }
-`;
-
-  const Background = styled.div`
-    --blur-radius: 20px;
-    background-image: url(${mostPopularGame?.Image || switchCatalog[0]?.Image || ""});
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    margin: calc(var(--blur-radius) * -1) calc(var(--blur-radius) * -1);
-    background-size: cover;
-    background-position: 50%;
-    mix-blend-mode: var(--hero-blend);
-    filter: blur(var(--blur-radius));
-  `;
 
   // ---- props for child components (Search + CardGroup) ----
   const SearchCmpProps = {
@@ -395,6 +444,8 @@ const routePlatformField =
   };
 
   const GameGridProps = {
+    waitingForSteam: partial && Boolean(searchQuery || publisherFilter || deckFilter || lowFilter ||
+      filterField || latestDropDown !== "Popular" || priceRangeDropDown !== "All Price Range"),
     clearPriceRange,
     priceRangeDropDown,
     priceRangeLow,
@@ -426,7 +477,9 @@ const routePlatformField =
     pageData,
     maxPage,
     datam,
+    deckFilter,
     lowFilter,
+    setDeckFilter,
     setLowFilter,
     // for ListPage init defaults
     setPlatformField,
@@ -441,7 +494,7 @@ const routePlatformField =
   });
 
   return (
-    <Router>
+    <>
       <ScrollToTop />
       <NaviBar
   onPlatformDrop={onPlatformDrop}
@@ -453,9 +506,13 @@ const routePlatformField =
   setDarkMode={setDarkMode}
 />
 
-      <BackgroundContainer>
-        <Background />
-      </BackgroundContainer>
+      <CatalogBackground steamCover={steamCover} playstationDeals={playstationDeals} />
+
+      <Route exact path="/steam/games/:appid">
+        <Suspense fallback={<RouteLoadingFallback />}>
+          <SteamDetailsPage />
+        </Suspense>
+      </Route>
 
       {/* Home */}
       <Route
@@ -602,7 +659,7 @@ const routePlatformField =
   )}
 />
 
-    </Router>
+    </>
 
 
   );

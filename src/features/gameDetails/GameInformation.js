@@ -3,6 +3,7 @@ import { Card, Col, Row } from "react-bootstrap";
 import { formatGameDate } from "./dateFormatting";
 
 function PlatformLabels({ game }) {
+  if (game.platform === "Steam") return <span className="platform-pill">Steam</span>;
   if (game.Slug?.includes("-switch-2")) return <span className="platform-pill">Nintendo Switch 2</span>;
   if (game.Slug?.includes("-switch")) return <span className="platform-pill">Nintendo Switch</span>;
 
@@ -25,12 +26,18 @@ export default function GameInformation({ game }) {
             <Col className="game-info-col"><span className="game-info-label">Publisher:</span> {game.Publisher}</Col>
           )}
           {game.ReleaseDate !== "0000-00-00" && formatGameDate(game.ReleaseDate) !== "Nov 30, 1899" && (
-            <Col className="game-info-col"><span className="game-info-label">Release Date:</span> {formatGameDate(game.ReleaseDate)}</Col>
+            <Col className="game-info-col"><span className="game-info-label">Release Date:</span> {game.platform === "Steam" ? game.ReleaseDate : formatGameDate(game.ReleaseDate)}</Col>
           )}
         </Row>
         <Row xs={1} sm={2}>
           <Col className="game-info-col"><span className="game-info-label">Platform: </span><PlatformLabels game={game} /></Col>
-          <Col className="game-info-col"><span className="game-info-label">Sale Started: </span>{formatGameDate(game.SaleStarted)}</Col>
+          {game.platform === "Steam" ? (
+            <Col className="game-info-col"><span className="game-info-label">Steam reviews: </span>
+              {game.review_count ? `${game.review_percent}% positive (${game.review_count.toLocaleString("en-PH")})` : "No reviews"}
+            </Col>
+          ) : (
+            <Col className="game-info-col"><span className="game-info-label">Sale Started: </span>{formatGameDate(game.SaleStarted)}</Col>
+          )}
         </Row>
         <Row xs={1} sm={2}>
           <Col className="game-info-col"><span className="game-info-label">Genre:</span> {(game.genre || game.Genre || "").replaceAll(",", ", ")}</Col>

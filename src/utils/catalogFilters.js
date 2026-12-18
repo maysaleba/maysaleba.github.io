@@ -19,6 +19,7 @@ export function createCatalogFilterContext({
   priceRangeLowExclusive,
   regionFilter,
   latestDropDown,
+  deckFilter,
   lowFilter,
   rates,
   saleStatus,
@@ -45,6 +46,7 @@ export function createCatalogFilterContext({
     priceRangeLowExclusive,
     regionFilter,
     latestDropDown,
+    deckFilter,
     lowFilter,
     rates,
     saleStatus,
@@ -64,13 +66,14 @@ export function matchesCatalogFilters(review, context, helpers) {
     priceRangeLowExclusive,
     regionFilter,
     latestDropDown,
+    deckFilter,
     lowFilter,
     rates,
     saleStatus,
     ratesReady,
   } = context;
 
-  if (!normalizeSearchText(`${review.Title || ""} ${review.Slug || review.slug || ""}`).includes(searchText)) {
+  if (searchText && !normalizeSearchText(`${review.Title || ""} ${review.Slug || review.slug || ""}`).includes(searchText)) {
     return false;
   }
 
@@ -88,7 +91,8 @@ export function matchesCatalogFilters(review, context, helpers) {
     if (!publisherTerms.includes(publisher)) return false;
   }
 
-  if (priceRangeDropDown !== "All Price Range" && ratesReady) {
+  const isSteam = review.platform === "Steam";
+  if (priceRangeDropDown !== "All Price Range" && (ratesReady || isSteam)) {
     const lowPhp = review._lowestPHP ?? helpers.getLowestPhpPrice(review, rates);
     const inRange =
       lowPhp <= priceRangeField &&
@@ -98,7 +102,7 @@ export function matchesCatalogFilters(review, context, helpers) {
 
   const hasRegionFilter =
     regionFilter.include.length || regionFilter.available.length || regionFilter.exclude.length;
-  if (hasRegionFilter && ratesReady) {
+  if (hasRegionFilter && ratesReady && !isSteam) {
     const rankedRegions =
       review._rankedRegions ?? helpers.getRankedRegionCodes(review, rates);
     const cheapestRegion = review._cheapestRegion ?? rankedRegions[0] ?? null;
@@ -109,6 +113,11 @@ export function matchesCatalogFilters(review, context, helpers) {
       !regionFilter.available.some((code) => rankedRegions.includes(code))
     ) return false;
     if (regionFilter.exclude.length && regionFilter.exclude.includes(cheapestRegion)) return false;
+  }
+
+  if (isSteam) {
+    if (deckFilter && (review.steam_deck_status || "Unknown") !== deckFilter) return false;
+    return !lowFilter || review.low_status === lowFilter;
   }
 
   if (latestDropDown === "Best Deals" && ratesReady && !helpers.isDeepSale(review)) {

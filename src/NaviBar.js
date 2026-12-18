@@ -70,6 +70,14 @@ const itemsList = [
     },
   },
   {
+    text: "Steam",
+    icon: <Icon icon="bi:steam" width="24" />,
+    onClick: () => {
+      setOpen(false);
+      history.push("/steam");
+    },
+  },
+  {
     text: "Gift Cards",
     icon: <CardGiftcardIcon />,
     onClick: () => {
@@ -184,6 +192,9 @@ const itemsList = [
             >
               Playstation
             </Box>
+            </Link>
+            <Link className="logocolortext" to="/steam">
+              <Box sx={{ marginRight: 2 }}>Steam</Box>
             </Link>
             <Link className="logocolortext" to="/giftcards">
             

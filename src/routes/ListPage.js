@@ -3,7 +3,7 @@ import { Helmet } from "react-helmet";
 import { useLocation } from "react-router-dom";
 import GameGrid from "../GameGrid";
 import Search from "../Search";
-import { parseRegionList, readLowFilter, readQueryParam } from "../utils/catalogQuery";
+import { parseRegionList, readDeckFilter, readLowFilter, readQueryParam } from "../utils/catalogQuery";
 
 export default function ListPage({ defaults, SearchCmpProps, GameGridProps, HelmetProps }) {
   const location = useLocation();
@@ -21,6 +21,7 @@ export default function ListPage({ defaults, SearchCmpProps, GameGridProps, Helm
     onPriceRangeDrop,
     onPriceRangeChange,
     onRegionChange,
+    setDeckFilter,
     setLowFilter,
     jumpPage,
   } = GameGridProps;
@@ -38,6 +39,7 @@ export default function ListPage({ defaults, SearchCmpProps, GameGridProps, Helm
     onPriceRangeChange,
     onRegionChange,
     setRegionFilter,
+    setDeckFilter,
     setLowFilter,
     jumpPage,
   };
@@ -74,7 +76,9 @@ export default function ListPage({ defaults, SearchCmpProps, GameGridProps, Helm
     actions.onPriceRangeDrop(price);
     actions.onPriceRangeChange(price);
 
-    const region = {
+    const isSteam = defaults.platform === "Steam";
+    actions.setDeckFilter(isSteam ? readDeckFilter(params) : "");
+    const region = isSteam ? { include: [], available: [], exclude: [] } : {
       include: regionIn.length ? regionIn : regionLegacy ? [regionLegacy] : [],
       available: regionAv,
       exclude: regionEx,
@@ -83,7 +87,7 @@ export default function ListPage({ defaults, SearchCmpProps, GameGridProps, Helm
     actions.setRegionFilter(region);
     actions.setLowFilter(readLowFilter(params));
     actions.jumpPage(Number.isFinite(page) ? page : 1);
-  }, [location.search]);
+  }, [location.search, defaults.platform]);
 
   return (
     <>

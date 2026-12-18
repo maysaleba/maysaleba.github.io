@@ -29,15 +29,19 @@ export function sortCatalog(element, property, propertyType, ascending) {
 
 export const CATALOG_SORTERS = {
   Popular: (a, b) => b.Popularity - a.Popularity,
-  "Top Rated": (a, b) => b.SCORE - a.SCORE,
-  "New Discounts": (a, b) =>
-    new Date(b.SaleStarted) - new Date(a.SaleStarted) || b.SCORE - a.SCORE,
+  "Top Rated": (a, b) => a.platform === "Steam" && b.platform === "Steam"
+    ? (a.steam_rank ?? Number.MAX_SAFE_INTEGER) - (b.steam_rank ?? Number.MAX_SAFE_INTEGER)
+    : b.SCORE - a.SCORE,
+  "New Discounts": (a, b) => a.platform === "Steam" && b.platform === "Steam"
+    ? b.detectedAt - a.detectedAt || b.newDiscountScore - a.newDiscountScore || b.Popularity - a.Popularity
+    : new Date(b.SaleStarted) - new Date(a.SaleStarted) || b.SCORE - a.SCORE,
   "Latest Release": (a, b) =>
     new Date(b.ReleaseDate) - new Date(a.ReleaseDate),
   "Price ↓": (a, b) => a._lowestPHP - b._lowestPHP,
   "Price ↑": (a, b) => b._lowestPHP - a._lowestPHP,
-  "Best Deals": (a, b) =>
-    (b.Popularity || 0) - (a.Popularity || 0) ||
+  "Best Deals": (a, b) => a.platform === "Steam" && b.platform === "Steam"
+    ? b.bestDealScore - a.bestDealScore || b.Popularity - a.Popularity
+    : (b.Popularity || 0) - (a.Popularity || 0) ||
     (b.SCORE || 0) - (a.SCORE || 0) ||
     new Date(b.ReleaseDate) - new Date(a.ReleaseDate),
 };

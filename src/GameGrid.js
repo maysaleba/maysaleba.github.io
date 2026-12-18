@@ -1,4 +1,6 @@
 import React from "react";
+  import SteamGameCard from "./SteamGameCard";
+  import { useSaleClock } from "./SteamSaleEnd";
   import GameCard from "./GameCard";
   import { Row } from "react-bootstrap";
   import "./Cards.css";
@@ -27,6 +29,7 @@ import React from "react";
     page, 
     setSearchQuery, 
     filtered, 
+    waitingForSteam,
     filteredReviews, 
     pageData, 
     maxPage, 
@@ -40,9 +43,13 @@ import React from "react";
     regionFilter,       // <-- add
     publisherFilter,
     datam,
+    deckFilter,
     lowFilter,
+    setDeckFilter,
     setLowFilter,
   }) => {
+    const isSteam = platformDropDown === "Steam";
+    const now = useSaleClock(isSteam);
     const isMobilePagination = useMediaQuery('(max-width:575.98px)');
 
     const hasActiveRegionFilter =
@@ -57,6 +64,7 @@ import React from "react";
         latestDropDown !== "Popular" ||
         priceRangeDropDown !== "All Price Range" ||
         platformDropDown !== "All Platforms" ||
+        deckFilter ||
         lowFilter ||
         publisherFilter ||
         hasActiveRegionFilter
@@ -92,15 +100,21 @@ import React from "react";
               onDropDownChange={onDropDownChange}
               onRegionChange={onRegionChange}    // <-- add
               regionFilter={regionFilter}        // <-- add
+              deckFilter={deckFilter}
+              setDeckFilter={setDeckFilter}
               lowFilter={lowFilter}
               setLowFilter={setLowFilter}
             />
           </div>
        
-              {filteredReviews.length > 0 ? (
+              {waitingForSteam ? (
+                <div role="status">Loading all Steam games?</div>
+              ) : filteredReviews.length > 0 ? (
                 <>
-                  <Row xs={2} sm={3} md={4} className="g-3">
-                    {pageData().map((review, key) => (
+                  <Row xs={2} sm={3} md={4} lg={isSteam ? 5 : 4} className={isSteam ? "g-3 steam-grid" : "g-3"}>
+                    {pageData().map((review, key) => review.platform === "Steam" ? (
+                      <div key={review.appid}><SteamGameCard game={review} now={now} lazy={key >= 5} /></div>
+                    ) : (
                       <div key={key}>
                         <GameCard
                           datam={datam}

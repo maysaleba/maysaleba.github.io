@@ -1,0 +1,197 @@
+.steam-previews {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 8px 0 12px;
+  scrollbar-width: thin;
+}
+
+.steam-previews button {
+  flex: 1 0 76px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  cursor: pointer;
+  opacity: .72;
+}
+
+.steam-previews button:hover,
+.steam-previews button:focus-visible,
+.steam-previews button[aria-pressed="true"] {
+  opacity: 1;
+  outline: 2px solid var(--button-bg);
+  outline-offset: -2px;
+}
+
+.steam-previews img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.steam-details .carousel,
+.steam-viewer .carousel {
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.steam-zoom {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  cursor: zoom-in;
+}
+
+.steam-viewer {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(88vw, 960px);
+  outline: none;
+}
+
+.steam-viewer img {
+  max-height: 80vh;
+  max-height: 80dvh;
+  object-fit: contain;
+}
+
+.steam-viewer-close {
+  position: absolute;
+  z-index: 3;
+  top: 8px;
+  right: 8px;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  color: white;
+  background: #000b;
+}
+
+.steam-details .game-cover-card {
+  width: 39%;
+  max-width: 180px;
+}
+
+.steam-grid .card-img-wrapper,
+.steam-details .card-img-wrapper-in {
+  padding-top: 0;
+  aspect-ratio: 2 / 3;
+}
+
+.steam-grid .card-img-foreground {
+  height: 100%;
+  object-fit: contain;
+}
+
+.steam-badges {
+  float: left;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.steam-platform {
+  /* bi:steam draws the circle and leaves the symbol transparent. */
+  color: #000;
+  background: radial-gradient(circle closest-side, #fff calc(100% - 1px), #000 calc(100% - 1px));
+  border-radius: 50%;
+}
+
+.steam-details .phregion-logo {
+  margin-left: 10px;
+  white-space: nowrap;
+}
+
+@media (max-width: 350px) {
+  .steam-details .content-container {
+    padding-inline: .625rem;
+  }
+}
+
+.steam-deck-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #121820;
+  box-shadow: 0 1px 4px #0008;
+}
+
+.steam-cover-art {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.steam-screenshot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  background: var(--surface-bg, #18212b);
+}
+
+.steam-screenshot img,
+.steam-screenshot-error {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+}
+
+.steam-screenshot-error {
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+}
+
+.steam-screenshot .steam-cover-spinner {
+  position: absolute;
+  pointer-events: none;
+}
+
+.steam-previews .steam-cover-spinner {
+  width: 16px;
+  height: 16px;
+  border-width: 2px;
+}
+
+.steam-screenshot img,
+.steam-cover-art img {
+  transition: opacity 240ms ease-out;
+}
+
+.steam-screenshot[aria-busy="true"] img,
+.steam-cover-art[aria-busy="true"] img {
+  opacity: 0;
+}
+
+.steam-cover-spinner {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 3px solid rgba(128, 145, 160, .28);
+  border-top-color: #4596d2;
+  opacity: 0;
+  animation: steam-cover-reveal 120ms 150ms forwards, steam-cover-spin .85s linear infinite;
+}
+
+@keyframes steam-cover-reveal {
+  to { opacity: 1; }
+}
+
+@keyframes steam-cover-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .steam-screenshot img,
+  .steam-cover-art img { transition: none; }
+  .steam-cover-spinner { animation: none; opacity: 1; }
+}

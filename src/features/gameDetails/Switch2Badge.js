@@ -3,10 +3,17 @@ import React from "react";
 export default function Switch2Badge({ className }) {
   return (
     <div className={className}>
+      <Switch2Icon />
+    </div>
+  );
+}
+
+export function Switch2Icon({ compact = false }) {
+  return (
       <svg
-        width="34"
-        height="24"
-        viewBox="0 0 30 20"
+        width={compact ? 22 : 34}
+        height={compact ? 14 : 24}
+        viewBox={compact ? "4 4 22 12" : "0 0 30 20"}
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         role="presentation"
@@ -19,6 +26,5 @@ export default function Switch2Badge({ className }) {
           fill="currentColor"
         />
       </svg>
-    </div>
   );
 }

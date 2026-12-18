@@ -68,3 +68,21 @@ This section has moved here: [https://facebook.github.io/create-react-app/docs/d
 ### `npm run build` fails to minify
 
 This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+
+## Steam website data
+
+The website consumes compressed JSON from the independent steam-catalog project.
+Production defaults to /steam-catalog/steam-data on the website domain. For
+a different host set the GitHub Actions repository variable REACT_APP_STEAM_DATA_URL
+to the published directory including /steam-data before building. Other origins
+must permit cross-origin GET requests. Deploy the React app once after changing
+that setting. Subsequent data-only updates are published by steam-catalog.
+
+For local development put steam-catalog next to the website and run its
+buildWebsite.py. Restart npm start after installing the new src/setupProxy.js.
+The development server serves only the generated files from the sibling
+output/steam-data directory. Alternatively set REACT_APP_STEAM_DATA_URL in
+.env.local to test a published snapshot. No data files belong in public/steam-data.
+
+The grid reads first.json.gz and catalog.json.gz. Details use App ID modulo
+512. Keep the bucket count and preview size in sync with steam-catalog.

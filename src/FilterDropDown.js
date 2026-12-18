@@ -1,9 +1,38 @@
+import { Switch2Icon } from "./features/gameDetails/Switch2Badge";
 import React, { useEffect, useMemo, useState } from "react";
 import { Container, Dropdown, Row, Col } from "react-bootstrap";
+import { deckIcons } from "./SteamBadges";
+import { DECK_RATINGS } from "./utils/catalogQuery";
 import Slider from "@mui/material/Slider";
 import { withRouter } from "react-router-dom";
 import "./Cards.css";
 import { Icon } from "@iconify/react";
+
+function DeckFilter({ value, onChange }) {
+  const label = `Steam Deck compatibility: ${value || "All games"}`;
+  const icon = rating => rating
+    ? <img src={deckIcons[rating]} width="18" height="18" alt="" />
+    : <Icon icon="simple-icons:steamdeck" width="18" aria-hidden="true" />;
+
+  return (
+    <Dropdown className="m-1">
+      <Dropdown.Toggle size="sm" id="dd-deck" className="dropdown-style no-caret w-100"
+        title={label} aria-label={label}>
+        {icon(value)}
+      </Dropdown.Toggle>
+      <Dropdown.Menu align="end" className="dropdown-style" style={{ zIndex: 2000 }}>
+        {["", ...DECK_RATINGS].map(rating => (
+          <Dropdown.Item as="button" key={rating} active={value === rating}
+            onClick={() => onChange(rating)}>
+            <span className="d-inline-flex align-items-center gap-2">
+              {icon(rating)}{rating || "All games"}
+            </span>
+          </Dropdown.Item>
+        ))}
+      </Dropdown.Menu>
+    </Dropdown>
+  );
+}
 
 const FilterDropDown = (props) => {
   const {
@@ -26,11 +55,14 @@ const FilterDropDown = (props) => {
     onDropDownChange,
     onRegionChange,
     regionFilter,
+    deckFilter = "",
     lowFilter,
+    setDeckFilter,
     setLowFilter,
   } = props;
 
 
+  const isSteam = platformDropDown === "Steam";
   const isPS = (platformDropDown || "").toLowerCase() === "playstation";
 
   const LOW_OPTIONS = [
@@ -42,31 +74,6 @@ const FilterDropDown = (props) => {
   const currentLow = LOW_OPTIONS.find((o) => o.value === (lowFilter || "")) || LOW_OPTIONS[0];
 
   // ---------- helpers ----------
-
-const Switch2Icon = () => (
-  <span
-    style={{
-      position: "relative",
-      display: "inline-flex",
-      alignItems: "center",
-    }}
-  >
-    <Icon icon="mdi:nintendo-switch" width="18" />
-
-    <span
-      style={{
-        position: "absolute",
-        right: "-5px",
-        top: "-5px",
-        fontSize: "9px",
-        fontWeight: "bold",
-        lineHeight: 1,
-      }}
-    >
-      2
-    </span>
-  </span>
-);
 
 const platformIcon = (platform) => {
   const iconStyle = {
@@ -87,10 +94,12 @@ const platformIcon = (platform) => {
     case "Switch 2":
       return (
         <span style={iconStyle}>
-          <Switch2Icon />
+          <Switch2Icon compact />
         </span>
       );
 
+    case "Steam":
+      return <span style={iconStyle}><Icon icon="bi:steam" width="18" /></span>;
     case "Playstation":
       return (
         <span style={iconStyle}>
@@ -111,6 +120,9 @@ const platformIcon = (platform) => {
     if (route) {
       const params = new URLSearchParams(history.location.search);
       params.delete("page");
+      if (isSteam || value === "Steam") {
+        ["deck", "region", "regionIn", "regionAv", "regionEx", "regionTop3"].forEach(key => params.delete(key));
+      }
       const query = params.toString();
       history.push(query ? `${route}?${query}` : route);
     }
@@ -184,6 +196,7 @@ const platformIcon = (platform) => {
       { label: "All Platforms", value: "", route: "/allgames" },
       { label: "Switch", value: "Switch", route: "/switch" },
       { label: "Switch 2", value: "Switch 2", route: "/switch-2" },
+      { label: "Steam", value: "Steam", route: "/steam" },
       { label: "Playstation", value: "Playstation", route: "/playstation" },
     ],
     []
@@ -420,8 +433,11 @@ const AnyIcon = () => (
     </Col>
 
 
-{/* Cheapest Region */}
+{/* Steam Deck compatibility or cheapest region */}
 <Col xs={2} md={2} className="col-style order-2">
+  {isSteam ? (
+    <DeckFilter value={deckFilter} onChange={setDeckFilter} />
+  ) : (
   <Dropdown className="m-1" autoClose="outside">
 <Dropdown.Toggle size="sm" id="dd-cheapest" className="dropdown-style no-caret w-100" title="Region">
   <span className="region-toggle-icon-wrap" aria-hidden>
@@ -497,6 +513,7 @@ const AnyIcon = () => (
       })}
     </Dropdown.Menu>
   </Dropdown>
+  )}
 </Col>
 
 
@@ -562,7 +579,7 @@ const AnyIcon = () => (
               onChangeCommitted={(_, value) => commitSliderValue(value)}
               valueLabelDisplay="auto"
               valueLabelFormat={(value) => value === 2501 ? "2.5K+" : `P${value.toLocaleString()}`}
-              aria-label="Price range"
+              getAriaLabel={index => index === 0 ? "Minimum price" : "Maximum price"}
             />
             <div className="price-slider-scale" aria-hidden="true">
               <span>P0</span>

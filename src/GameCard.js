@@ -1,15 +1,10 @@
+import DealCard from "./DealCard";
 import React, { useEffect, useState } from "react";
-import { Badge, Card, Col } from "react-bootstrap";
+import { Badge, Col } from "react-bootstrap";
 import "./Cards.css";
 import { Link } from "react-router-dom";
-import { LazyLoadImage } from "react-lazy-load-image-component";
-import "react-lazy-load-image-component/src/effects/blur.css";
-import noimage from "./noimage.jpg";
-import { CircularProgressbar, buildStyles } from 'react-circular-progressbar';
 import { Box } from "@mui/material";
-import 'react-circular-progressbar/dist/styles.css';
 import { Icon } from "@iconify/react";
-import Switch2Badge from "./features/gameDetails/Switch2Badge";
 import { parseTurkeyPrice } from "./utils/regionalPrices";
 
 // import download from "./download.gif";
@@ -32,11 +27,6 @@ export const loadSaleStatus = () => {
     ).then((parts) => Object.assign({}, ...parts));
   }
   return saleStatusPromise;
-};
-
-const LOW_TAGS = {
-  new_low: { label: "New Low", bg: "", className: "low-tag-new" },
-  matches_low: { label: "Matches Low", bg: "", className: "low-tag-subtle" },
 };
 
 const EXCLUDED_NINTENDO_PRICE_KEYS = [
@@ -187,46 +177,6 @@ function DaysLeft(props) {
     </Badge>
   );
 }
-
-  function OpenScore(score) {
-    const hasScore = score.hasScore;
-    if (hasScore === "-1" || hasScore === "" || hasScore === "0") {
-      return null;
-    }
-    return (
-<>
-
-
-      <div className="d-flex justify-content-left float-end opencritic-container2">
-    
-        <CircularProgressbar
-        className="score-text"
-        value={Score}
-        text={Score}
-        background
-        backgroundPadding={6}
-        styles={buildStyles({
-          backgroundColor: "rgba(0%, 0%, 0%, 0.5)",
-          textColor: "#fff",
-          pathColor: Score <= 49 ? "#80b06a" : (Score <= 74 ? "#ffcc33" : "#fc430a"),
-          textSize: "35px",
-          trailColor: Score <= 49 ? "#80b06a60" : (Score <= 74 ? "#ffcc3360" : "#fc430a60"),
-        })}
-      />
-      </div>
-
-
-</>
-    );
-  }
-
-  function PercentOff(props) {
-    return (
-      <Badge pill bg="danger">
-        {"-" + Discount}
-      </Badge>
-    );
-  }
 
 function getPsCheapest() {
   if (!datam?.PHP) return null;
@@ -712,7 +662,6 @@ else if (PlusPrice === 202020) {
   const lowStatus = saleStatus && Slug
     ? resolveLowStatus(saleStatus[Slug], cheapestCountry())
     : null;
-  const lowTag = LOW_TAGS[lowStatus];
 
 function PlatformOverlay({ title, slug, isps4, isps5 }) {
   if (!slug) {
@@ -762,48 +711,16 @@ function PlatformOverlay({ title, slug, isps4, isps5 }) {
   return (
     <Col>
 <Link to={`/games/${Slug}`} className="linkto card-link">
-<Card className={`border-0 ${Slug.includes("switch-2") ? "switch2-card" : ""}`}>
-
-    {Slug.includes("switch-2") && (
-       <Switch2Badge className="platform-top-badge-outside" />
-    )}
- <div className={`card-img-wrapper ${Slug.includes("switch-2") ? "no-border-radius" : ""}`}>
-    {/* Blurred background */}
-    <img
-      src={Image}
-      alt=""
-      className="card-img-background"
-      onError={(event) => {
-        event.target.src = noimage;
-        event.onerror = null;
-      }}
-    />
-
-    {/* Foreground image */}
-    <LazyLoadImage
-      effect="opacity"
-      key={Image}
-      className="card-img-foreground"
-      src={Image}
-      onError={(event) => {
-        event.target.src = noimage;
-        event.onerror = null;
-      }}
-      visibleByDefault={Image}
-    />
-
-    <Card.ImgOverlay>
-      <PlatformBadge hasBadge={Platform} esrbrating={ESRBRating} slug={Slug}/>
-      <OpenScore hasScore={Score} />
-    </Card.ImgOverlay>
-
-    <PlatformOverlay slug={Slug} isps4={IsPS4} isps5={IsPS5} title={Title}/>
-  </div>
-
-    <Card.Body>
-        <Card.Title className="card-title">{formattedTitle}</Card.Title>
-        <Card.Text className="card-text">
-            <PercentOff />{" "}
+  <DealCard
+    lowStatus={lowStatus}
+    image={Image}
+    title={formattedTitle}
+    score={Score}
+    discount={Discount}
+    switch2={Slug.includes("switch-2")}
+    badge={<PlatformBadge hasBadge={Platform} esrbrating={ESRBRating} slug={Slug} />}
+    overlay={<PlatformOverlay slug={Slug} isps4={IsPS4} isps5={IsPS5} title={Title} />}
+  >
             <strike>
                 <PesoPrice psorsw="ogprice" saleprice={Price} esrbrating={ESRBRating} platform={Platform}/>
             </strike>{" "}
@@ -831,11 +748,8 @@ function PlatformOverlay({ title, slug, isps4, isps5 }) {
                 philippinesprice={PhilippinesPrice}
             />{" "}
             <PesoPlusPrice psorsw={Platform} pesoplus={PlusPrice}  esrbrating={ESRBRating}/>{" "}
-            <DaysLeft isExpired={SaleEnds} platform={Platform} />{" "}
-            {lowTag && <Badge bg={lowTag.bg} className={lowTag.className}>{lowTag.label}</Badge>}
-        </Card.Text>
-    </Card.Body>
-</Card>
+            <DaysLeft isExpired={SaleEnds} platform={Platform} />
+  </DealCard>
       </Link>
     </Col>
   );

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 
-const LIST_PATHS = ["/allgames", "/switch", "/switch-2", "/playstation"];
+const LIST_PATHS = ["/allgames", "/switch", "/switch-2", "/playstation", "/steam"];
 
 export default function ScrollToTop() {
   const location = useLocation();
