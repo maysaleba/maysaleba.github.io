@@ -1,8 +1,6 @@
 import React from "react";
 import { Badge, Card } from "react-bootstrap";
-import { LazyLoadImage } from "react-lazy-load-image-component";
-import "react-lazy-load-image-component/src/effects/blur.css";
-import noimage from "./noimage.jpg";
+import CoverImage from "./CoverImage";
 import { CircularProgressbar, buildStyles } from 'react-circular-progressbar';
 import 'react-circular-progressbar/dist/styles.css';
 import Switch2Badge from "./features/gameDetails/Switch2Badge";
@@ -13,24 +11,13 @@ const LOW_TAGS = {
   matches_low: { label: "Matches Low", bg: "", className: "low-tag-subtle" },
 };
 
-export default function DealCard({ cover, image, fallbackImage, title, score, scoreLabel, badge, overlay, discount, switch2, lowStatus, children }) {
+export default function DealCard({ image, onImageError, lazy, title, score, scoreLabel, badge, overlay, discount, switch2, lowStatus, children }) {
   const lowTag = LOW_TAGS[lowStatus];
-  function handleFallback(event) {
-    const img = event.currentTarget;
-    const current = img.getAttribute("src");
-    if (current === noimage) return;
-    img.src = fallbackImage && current === image ? fallbackImage : noimage;
-  }
-
   return (
     <Card className={`border-0 ${switch2 ? "switch2-card" : ""}`}>
       {switch2 && <Switch2Badge className="platform-top-badge-outside" />}
       <div className={`card-img-wrapper ${switch2 ? "no-border-radius" : ""}`}>
-        {cover || <>
-          <img src={image} alt="" className="card-img-background" onError={handleFallback} />
-          <LazyLoadImage effect="opacity" key={image} alt="" className="card-img-foreground"
-            src={image} onError={handleFallback} visibleByDefault={Boolean(image)} />
-        </>}
+        <CoverImage image={image} onImageError={onImageError} lazy={lazy} />
         <Card.ImgOverlay>
           {badge}
           {Number(score) > 0 && (

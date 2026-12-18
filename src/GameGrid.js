@@ -1,3 +1,4 @@
+import RouteLoadingFallback from "./components/RouteLoadingFallback";
 import React from "react";
   import SteamGameCard from "./SteamGameCard";
   import { useSaleClock } from "./SteamSaleEnd";
@@ -108,7 +109,7 @@ import React from "react";
           </div>
        
               {waitingForSteam ? (
-                <div role="status">Loading all Steam games?</div>
+                <RouteLoadingFallback label="Loading all Steam games" />
               ) : filteredReviews.length > 0 ? (
                 <>
                   <Row xs={2} sm={3} md={4} lg={isSteam ? 5 : 4} className={isSteam ? "g-3 steam-grid" : "g-3"}>

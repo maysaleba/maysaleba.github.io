@@ -46,14 +46,14 @@ test("Steam uses the shared catalog filters and card links", () => {
   const cover = card.querySelector(".card-img-foreground");
   expect(cover.src).toBe("https://images.weserv.nl/?url=https%3A%2F%2Fexample.com%2F1%2Flibrary_600x900_2x.jpg&w=240");
   expect(card.querySelector(".card-img-background").src).toBe(cover.src);
-  expect(card.querySelector(".steam-cover-spinner")).toBeTruthy();
+  expect(card.querySelector(".loading-spinner")).toBeTruthy();
   Simulate.error(cover);
   expect(card.querySelector(".card-img-foreground").src).toBe("https://example.com/1/library_600x900_2x.jpg");
   Simulate.error(card.querySelector(".card-img-foreground"));
   expect(card.querySelector(".card-img-foreground").src).toBe("https://example.com/1/library_600x900.jpg");
-  expect(card.querySelector(".steam-cover-spinner")).toBeTruthy();
+  expect(card.querySelector(".loading-spinner")).toBeTruthy();
   Simulate.load(card.querySelector(".card-img-foreground"));
-  expect(card.querySelector(".steam-cover-spinner")).toBeNull();
+  expect(card.querySelector(".loading-spinner")).toBeNull();
   expect(card.querySelector(".card-title").textContent).toBe("One");
   expect(card.querySelector(".badge.bg-danger").textContent).toBe("-70%");
   expect(card.querySelector(".phregion-logo").textContent).toBe("₱91");
@@ -96,7 +96,7 @@ test("clicking a Steam card opens its details and purchase link", () => {
   const screenshot = root.querySelector(".carousel img");
   expect(screenshot.src).toBe("https://images.weserv.nl/?url=screen.600x338.jpg&w=600&output=webp&q=75");
   expect(root.querySelector(".steam-previews img").src).toContain("&w=160&");
-  const spinner = img => img.parentElement.querySelector(".steam-cover-spinner");
+  const spinner = img => img.parentElement.querySelector(".loading-spinner");
   const thumb = root.querySelector(".steam-previews img");
   expect(spinner(thumb)).toBeTruthy();
   Simulate.load(thumb);
@@ -147,9 +147,9 @@ test("the detail background follows Steam navigation without a reload", () => {
   expect(cover().src).toBe("https://example.com/1/library_600x900.jpg");
   expect(background()).toContain(cover().src);
   Simulate.load(cover());
-  expect(root.querySelector(".steam-cover-art .steam-cover-spinner")).toBeNull();
+  expect(root.querySelector(".game-cover-art .loading-spinner")).toBeNull();
   Simulate.click(root.querySelector("#next-game"), { button: 0 });
-  expect(root.querySelector(".steam-cover-art .steam-cover-spinner")).toBeTruthy();
+  expect(root.querySelector(".game-cover-art .loading-spinner")).toBeTruthy();
   expect(cover().src).toContain("%2F2%2Fcover.jpg&w=240");
   expect(background()).toContain(cover().src);
   ReactDOM.unmountComponentAtNode(root);
@@ -230,4 +230,17 @@ test("Steam New Discounts ranks by detection time before weighting games in the 
   expect(rows[1].newDiscountScore).toBeCloseTo(20 + 30 * rows[1].reviewConfidence + 10 + 5);
   expect(rows.sort(sort).map(g => g.steam_rank)).toEqual([51, 101, 1, 80]);
   expect(sort({ SaleStarted: older, SCORE: 90 }, { SaleStarted: older, SCORE: 95 })).toBe(5);
+});
+
+test("Steam details show an accessible spinner without visible loading text", () => {
+  useSteamGame.mockReturnValue({ loading: true });
+  const root = document.createElement("div");
+  ReactDOM.render(
+    <MemoryRouter initialEntries={["/steam/games/1"]}>
+      <Route path="/steam/games/:appid"><SteamDetailsPage /></Route>
+    </MemoryRouter>, root
+  );
+  expect(root.querySelector('[role="status"][aria-label="Loading game"] .loading-spinner')).toBeTruthy();
+  expect(root.textContent).toBe("");
+  ReactDOM.unmountComponentAtNode(root);
 });

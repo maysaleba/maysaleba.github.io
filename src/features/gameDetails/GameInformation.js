@@ -31,11 +31,7 @@ export default function GameInformation({ game }) {
         </Row>
         <Row xs={1} sm={2}>
           <Col className="game-info-col"><span className="game-info-label">Platform: </span><PlatformLabels game={game} /></Col>
-          {game.platform === "Steam" ? (
-            <Col className="game-info-col"><span className="game-info-label">Steam reviews: </span>
-              {game.review_count ? `${game.review_percent}% positive (${game.review_count.toLocaleString("en-PH")})` : "No reviews"}
-            </Col>
-          ) : (
+          {game.platform !== "Steam" && (
             <Col className="game-info-col"><span className="game-info-label">Sale Started: </span>{formatGameDate(game.SaleStarted)}</Col>
           )}
         </Row>

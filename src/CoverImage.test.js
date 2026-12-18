@@ -1,0 +1,24 @@
+import React from "react";
+import ReactDOM from "react-dom";
+import { Simulate } from "react-dom/test-utils";
+import CoverImage from "./CoverImage";
+import noimage from "./noimage.jpg";
+
+test("console covers keep the spinner until the fallback loads and reset on navigation", () => {
+  const root = document.createElement("div");
+  const render = image => ReactDOM.render(<CoverImage image={image} />, root);
+  const cover = () => root.querySelector(".card-img-foreground");
+  const spinner = () => root.querySelector(".loading-spinner");
+  render("missing.jpg");
+  expect(spinner()).toBeTruthy();
+  Simulate.error(cover());
+  expect(cover().getAttribute("src")).toBe(noimage);
+  expect(spinner()).toBeTruthy();
+  Simulate.load(cover());
+  expect(spinner()).toBeNull();
+  render("next.jpg");
+  expect(spinner()).toBeTruthy();
+  Simulate.load(cover());
+  expect(spinner()).toBeNull();
+  ReactDOM.unmountComponentAtNode(root);
+});

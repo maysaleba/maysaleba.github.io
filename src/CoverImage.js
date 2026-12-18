@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import noimage from "./noimage.jpg";
-import "./Steam.css";
+import "./components/LoadingSpinner.css";
 
-export default function SteamCoverImage({ image, onImageError, lazy }) {
+export default function CoverImage({ image, onImageError, lazy }) {
   const [loaded, setLoaded] = useState(null);
   const [failed, setFailed] = useState(null);
   const src = !image || failed === image ? noimage : image;
@@ -16,11 +16,11 @@ export default function SteamCoverImage({ image, onImageError, lazy }) {
   }
 
   return (
-    <div className="steam-cover-art" aria-busy={!ready}>
+    <div className="game-cover-art" aria-busy={!ready}>
       <img loading={loading} src={src} alt="" className="card-img-background" />
       <img loading={loading} src={src} alt="" className="card-img-foreground"
         onLoad={() => setLoaded(src)} onError={handleError} />
-      {!ready && <span className="steam-cover-spinner" aria-hidden="true" />}
+      {!ready && <span className="loading-spinner" aria-hidden="true" />}
     </div>
   );
 }

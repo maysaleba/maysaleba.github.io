@@ -123,13 +123,6 @@
   box-shadow: 0 1px 4px #0008;
 }
 
-.steam-cover-art {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-}
-
 .steam-screenshot {
   position: relative;
   display: grid;
@@ -151,47 +144,13 @@
   font-size: 12px;
 }
 
-.steam-screenshot .steam-cover-spinner {
+.steam-screenshot .loading-spinner {
   position: absolute;
   pointer-events: none;
 }
 
-.steam-previews .steam-cover-spinner {
+.steam-previews .loading-spinner {
   width: 16px;
   height: 16px;
   border-width: 2px;
-}
-
-.steam-screenshot img,
-.steam-cover-art img {
-  transition: opacity 240ms ease-out;
-}
-
-.steam-screenshot[aria-busy="true"] img,
-.steam-cover-art[aria-busy="true"] img {
-  opacity: 0;
-}
-
-.steam-cover-spinner {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  border: 3px solid rgba(128, 145, 160, .28);
-  border-top-color: #4596d2;
-  opacity: 0;
-  animation: steam-cover-reveal 120ms 150ms forwards, steam-cover-spin .85s linear infinite;
-}
-
-@keyframes steam-cover-reveal {
-  to { opacity: 1; }
-}
-
-@keyframes steam-cover-spin {
-  to { transform: rotate(360deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .steam-screenshot img,
-  .steam-cover-art img { transition: none; }
-  .steam-cover-spinner { animation: none; opacity: 1; }
 }

@@ -1,7 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import SteamBadges from "./SteamBadges";
-import SteamCoverImage from "./SteamCoverImage";
 import DealCard from "./DealCard";
 import SteamSaleEnd from "./SteamSaleEnd";
 import { formatSteamPrice } from "./utils/steamPrice";
@@ -14,7 +13,7 @@ export default function SteamGameCard({ game, now, lazy }) {
     <Link className="linkto card-link" to={`/steam/games/${game.appid}`}>
       <DealCard
         lowStatus={game.low_status}
-        cover={<SteamCoverImage image={image} onImageError={onImageError} lazy={lazy} />}
+        image={image} onImageError={onImageError} lazy={lazy}
         title={game.title}
         discount={`${game.discount}%`}
         score={game.review_percent}

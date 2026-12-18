@@ -1,3 +1,4 @@
+import RouteLoadingFallback from "./components/RouteLoadingFallback";
 import SteamSaleEnd, { useSaleClock } from "./SteamSaleEnd";
 import React from "react";
 import { Redirect, useParams } from "react-router-dom";
@@ -33,7 +34,7 @@ function ScreenshotImage({ src, width, alt, className }) {
           src={failed ? small : proxy} onLoad={() => setStatus("ready")}
           onError={() => failed ? setStatus("unavailable") : setFailed(true)} />
       )}
-      {status === "loading" && <span className="steam-cover-spinner" aria-hidden="true" />}
+      {status === "loading" && <span className="loading-spinner" aria-hidden="true" />}
     </span>
   );
 }
@@ -72,7 +73,7 @@ function SteamScreenshots({ images, title }) {
 
   return (
     <>
-      <Card.Header className="content-header">SCREENSHOTS</Card.Header>
+      <Card.Header className="content-header mb-3">SCREENSHOTS</Card.Header>
       {gallery(false)}
       {images.length > 1 && (
         <div className="steam-previews" role="group" aria-label="Screenshot previews" ref={strip}>
@@ -107,7 +108,7 @@ export default function SteamDetailsPage() {
   const { appid } = useParams();
   const { item, loading, error, retry } = useSteamGame(appid);
   const { image, onImageError } = useSteamCover(item?.image_url);
-  if (loading) return <div className="route-loading" role="status">Loading game?</div>;
+  if (loading) return <RouteLoadingFallback label="Loading game" />;
   if (error) return <div role="alert">Steam game could not load. <button onClick={retry}>Retry</button></div>;
   if (!item) return <Redirect to="/steam" />;
 

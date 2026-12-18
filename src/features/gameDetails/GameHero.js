@@ -1,9 +1,8 @@
-import SteamCoverImage from "../../SteamCoverImage";
+import CoverImage from "../../CoverImage";
 import SteamBadges from "../../SteamBadges";
 import React from "react";
 import { Card, Col } from "react-bootstrap";
 import { Box } from "@mui/material";
-import noimage from "../../noimage.jpg";
 import PlatformOverlay from "./PlatformOverlay";
 import Switch2Badge from "./Switch2Badge";
 
@@ -42,9 +41,6 @@ function PlatformBadge({ platform, esrbRating, deckStatus }) {
 
 export default function GameHero({ game, onImageError }) {
   const isSwitch2 = game.Slug.includes("switch-2");
-  const handleImageError = onImageError || ((event) => {
-    if (event.currentTarget.getAttribute("src") !== noimage) event.currentTarget.src = noimage;
-  });
 
   return (
     <div className="m-3 p-auto game-cover-wrapper">
@@ -52,12 +48,7 @@ export default function GameHero({ game, onImageError }) {
         <Card className="border-0 game-cover-card">
           {isSwitch2 && <Switch2Badge className="platform-top-badge-outside-in" />}
           <div className={isSwitch2 ? "card-img-wrapper-sw2 no-border-radius" : "card-img-wrapper-in "}>
-            {game.platform === "Steam" ? (
-              <SteamCoverImage image={game.Image} onImageError={onImageError} />
-            ) : <>
-              <img src={game.Image} alt="" className="card-img-background" onError={handleImageError} />
-              <img src={game.Image} alt="" className="card-img-foreground" onError={handleImageError} />
-            </>}
+            <CoverImage image={game.Image} onImageError={onImageError} />
             {game.platform === "Steam" ? <div className="additional-overlay">PC</div> :
               <PlatformOverlay title={game.Title} slug={game.Slug} isps4={Number(game.IsPS4)} isps5={Number(game.IsPS5)} />}
           </div>

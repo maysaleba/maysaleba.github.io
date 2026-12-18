@@ -1,3 +1,4 @@
+import RouteLoadingFallback from "./components/RouteLoadingFallback";
 // App.js
 import React, { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import usePagination from "./usePagination.js";
@@ -35,12 +36,6 @@ const HomePage = lazy(() => import("./HomePage"));
 const SteamDetailsPage = lazy(() => import("./SteamDetailsPage"));
 
 const Pasabuy = lazy(() => import("./Pasabuy"));
-
-const RouteLoadingFallback = () => (
-  <div className="route-loading" role="status">
-    Loading…
-  </div>
-);
 
 var today = new Date();
 var dd = String(today.getDate()).padStart(2, "0");
@@ -578,7 +573,7 @@ const routePlatformField =
         path="/giftcards"
         render={() => (
           <div>
-            <Suspense fallback={< RouteLoadingFallback />}>
+            <Suspense fallback={<RouteLoadingFallback />}>
               <GiftCards searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
             </Suspense>
             <Helmet>

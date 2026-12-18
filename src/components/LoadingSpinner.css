@@ -1,0 +1,43 @@
+.loading-spinner {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 3px solid rgba(128, 145, 160, .28);
+  border-top-color: #4596d2;
+  opacity: 0;
+  animation: spinner-reveal 120ms 150ms forwards, spinner-spin .85s linear infinite;
+}
+
+@keyframes spinner-reveal {
+  to { opacity: 1; }
+}
+
+@keyframes spinner-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-spinner { animation: none; opacity: 1; }
+}
+
+.game-cover-art {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.steam-screenshot img,
+.game-cover-art img {
+  transition: opacity 240ms ease-out;
+}
+
+.steam-screenshot[aria-busy="true"] img,
+.game-cover-art[aria-busy="true"] img {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .steam-screenshot img,
+  .game-cover-art img { transition: none; }
+}
