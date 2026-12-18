@@ -50,8 +50,8 @@ export function toSteamCard(game, index, rows) {
     Publisher: game.publisher,
     genre: (game.genres || []).join(","),
     steam_rank: game.steam_rank,
-    // Shared Popular sorting and background selection use higher scores first.
-    Popularity: -(game.steam_rank ?? Number.MAX_SAFE_INTEGER),
+    // Positive GA ranks sort ahead of the native fallback in the descending sorter.
+    Popularity: game.popular_rank > 0 ? 1 / game.popular_rank : -(game.steam_rank ?? Number.MAX_SAFE_INTEGER),
     SCORE: game.review_percent || 0,
     reviewConfidence,
     bestDealScore,
