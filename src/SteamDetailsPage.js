@@ -159,7 +159,7 @@ export default function SteamDetailsPage() {
                       <div className="price-container-in">
                         <a href={game.URL} target="_blank" rel="noopener noreferrer"
                           aria-label={`View ${game.Title} on Steam for ${price}`}
-                          className="price stretched-link text-reset text-decoration-none p-0">
+                          className="price stretched-link text-reset text-decoration-none p-0 fw-bold">
                           {price}
                           {original && <del className="ml-2 badge badge-danger">{original}</del>}
                         </a>
@@ -177,10 +177,10 @@ export default function SteamDetailsPage() {
           </table>
         </div>
         <GameLengthBadge game={game} />
-        <GameInformation game={game} />
         {item.screenshots?.length > 0 && (
           <SteamScreenshots key={appid} images={item.screenshots} title={game.Title} />
         )}
+        <GameInformation game={game} />
         <Card.Header className="content-header">DESCRIPTION</Card.Header>
         <Card.Body style={{ fontSize: 14 }}>{item.short_description || "No description available."}</Card.Body>
       </Paper>
