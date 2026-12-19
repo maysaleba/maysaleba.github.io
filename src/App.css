@@ -1,11 +1,10 @@
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@600&family=Changa:wght@600&family=Montserrat:wght@900&display=swap&');
-
 @font-face {
    font-family: 'woojooaidpmedium';
    src: url('./woojooaidp-webfont.woff2') format('woff2'),
         url('./woojooaidp-webfont.woff') format('woff');
    font-weight: normal;
    font-style: normal;
+   font-display: block;
 }
 
 
