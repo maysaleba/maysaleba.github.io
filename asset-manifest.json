@@ -1,21 +1,21 @@
 {
   "files": {
-    "static/js/0.b132d092.chunk.js": "/maysaleba.github.io/static/js/0.b132d092.chunk.js",
-    "static/js/0.b132d092.chunk.js.map": "/maysaleba.github.io/static/js/0.b132d092.chunk.js.map",
-    "static/js/1.7dbc7058.chunk.js": "/maysaleba.github.io/static/js/1.7dbc7058.chunk.js",
-    "static/js/1.7dbc7058.chunk.js.map": "/maysaleba.github.io/static/js/1.7dbc7058.chunk.js.map",
-    "static/js/2.15e2b71f.chunk.js": "/maysaleba.github.io/static/js/2.15e2b71f.chunk.js",
-    "static/js/2.15e2b71f.chunk.js.map": "/maysaleba.github.io/static/js/2.15e2b71f.chunk.js.map",
+    "static/js/0.590ca26b.chunk.js": "/maysaleba.github.io/static/js/0.590ca26b.chunk.js",
+    "static/js/0.590ca26b.chunk.js.map": "/maysaleba.github.io/static/js/0.590ca26b.chunk.js.map",
+    "static/js/1.897641bd.chunk.js": "/maysaleba.github.io/static/js/1.897641bd.chunk.js",
+    "static/js/1.897641bd.chunk.js.map": "/maysaleba.github.io/static/js/1.897641bd.chunk.js.map",
+    "static/js/2.4f58a5d9.chunk.js": "/maysaleba.github.io/static/js/2.4f58a5d9.chunk.js",
+    "static/js/2.4f58a5d9.chunk.js.map": "/maysaleba.github.io/static/js/2.4f58a5d9.chunk.js.map",
     "static/js/3.54a90e28.chunk.js": "/maysaleba.github.io/static/js/3.54a90e28.chunk.js",
     "static/js/3.54a90e28.chunk.js.map": "/maysaleba.github.io/static/js/3.54a90e28.chunk.js.map",
     "main.css": "/maysaleba.github.io/static/css/main.0cf1d7c1.chunk.css",
-    "main.js": "/maysaleba.github.io/static/js/main.625e9038.chunk.js",
-    "main.js.map": "/maysaleba.github.io/static/js/main.625e9038.chunk.js.map",
-    "runtime-main.js": "/maysaleba.github.io/static/js/runtime-main.8fc12d41.js",
-    "runtime-main.js.map": "/maysaleba.github.io/static/js/runtime-main.8fc12d41.js.map",
+    "main.js": "/maysaleba.github.io/static/js/main.bd56c5df.chunk.js",
+    "main.js.map": "/maysaleba.github.io/static/js/main.bd56c5df.chunk.js.map",
+    "runtime-main.js": "/maysaleba.github.io/static/js/runtime-main.6d16a006.js",
+    "runtime-main.js.map": "/maysaleba.github.io/static/js/runtime-main.6d16a006.js.map",
     "static/css/6.93ef1284.chunk.css": "/maysaleba.github.io/static/css/6.93ef1284.chunk.css",
-    "static/js/6.19004c9c.chunk.js": "/maysaleba.github.io/static/js/6.19004c9c.chunk.js",
-    "static/js/6.19004c9c.chunk.js.map": "/maysaleba.github.io/static/js/6.19004c9c.chunk.js.map",
+    "static/js/6.6237a0e5.chunk.js": "/maysaleba.github.io/static/js/6.6237a0e5.chunk.js",
+    "static/js/6.6237a0e5.chunk.js.map": "/maysaleba.github.io/static/js/6.6237a0e5.chunk.js.map",
     "static/js/7.e5a5f17e.chunk.js": "/maysaleba.github.io/static/js/7.e5a5f17e.chunk.js",
     "static/js/7.e5a5f17e.chunk.js.map": "/maysaleba.github.io/static/js/7.e5a5f17e.chunk.js.map",
     "static/js/8.072c27e0.chunk.js": "/maysaleba.github.io/static/js/8.072c27e0.chunk.js",
@@ -35,7 +35,7 @@
     "static/css/6.93ef1284.chunk.css.map": "/maysaleba.github.io/static/css/6.93ef1284.chunk.css.map",
     "static/css/9.754b9d66.chunk.css.map": "/maysaleba.github.io/static/css/9.754b9d66.chunk.css.map",
     "static/css/main.0cf1d7c1.chunk.css.map": "/maysaleba.github.io/static/css/main.0cf1d7c1.chunk.css.map",
-    "static/js/6.19004c9c.chunk.js.LICENSE.txt": "/maysaleba.github.io/static/js/6.19004c9c.chunk.js.LICENSE.txt",
+    "static/js/6.6237a0e5.chunk.js.LICENSE.txt": "/maysaleba.github.io/static/js/6.6237a0e5.chunk.js.LICENSE.txt",
     "static/media/Cards.css": "/maysaleba.github.io/static/media/silver-medal.26c1865a.png",
     "static/media/create_ticket.37e82424.jpg": "/maysaleba.github.io/static/media/create_ticket.37e82424.jpg",
     "static/media/discord.da2cc576.jpg": "/maysaleba.github.io/static/media/discord.da2cc576.jpg",
@@ -59,10 +59,10 @@
     "static/media/App.css": "/maysaleba.github.io/static/media/woojooaidp-webfont.3fa0e295.woff"
   },
   "entrypoints": [
-    "static/js/runtime-main.8fc12d41.js",
+    "static/js/runtime-main.6d16a006.js",
     "static/css/6.93ef1284.chunk.css",
-    "static/js/6.19004c9c.chunk.js",
+    "static/js/6.6237a0e5.chunk.js",
     "static/css/main.0cf1d7c1.chunk.css",
-    "static/js/main.625e9038.chunk.js"
+    "static/js/main.bd56c5df.chunk.js"
   ]
 }
