@@ -10,19 +10,24 @@ import "./Steam.css";
 const STEAM_ASSET_ROOT = "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/";
 
 /**
- * Landscape Steam store art for an app. New/recent apps sometimes lack these,
- * so the caller falls back to the portrait library cover via `useSteamCover`.
+ * Landscape Steam store art for an app. Newer apps keep their assets under a
+ * per-app hashed folder, so the pipeline records `landscape_url` from the
+ * StoreBrowse API; the un-hashed root guesses remain as fallback. When none
+ * exist the caller falls back to the portrait library cover via `useSteamCover`.
  */
-export function steamLandscapeAssets(appid) {
+export function steamLandscapeAssets(game) {
+  const appid = typeof game === "string" ? game : game?.appid;
   if (!appid) return [];
-  return [
+  const candidates = [
+    typeof game === "object" ? game?.landscape_url : null,
     `${STEAM_ASSET_ROOT}${appid}/capsule_616x353.jpg`,
     `${STEAM_ASSET_ROOT}${appid}/header.jpg`,
   ];
+  return candidates.filter(Boolean);
 }
 
 export default function SteamGameCard({ game, now, lazy, landscape = false }) {
-  const preferred = landscape ? steamLandscapeAssets(game.appid) : [];
+  const preferred = landscape ? steamLandscapeAssets(game) : [];
   const { image, onImageError } = useSteamCover(game.image_url, preferred);
   return (
     <Link className="linkto card-link" to={`/steam/games/${game.appid}`}>

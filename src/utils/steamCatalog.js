@@ -36,6 +36,7 @@ export function toSteamCard(game, index, rows) {
     appid: game.appid,
     title: game.title,
     image_url: game.image_url,
+    landscape_url: game.landscape_url || null,
     final_price_php: game.final_price_php,
     original_price: game.original_price,
     expiration_date: game.expiration_date,
