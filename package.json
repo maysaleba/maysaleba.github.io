@@ -25,7 +25,9 @@
     "web-vitals": "^1.1.2"
   },
   "scripts": {
+    "prestart": "node scripts/buildDatablitzData.js",
     "start": "node --openssl-legacy-provider ./node_modules/react-scripts/scripts/start.js",
+    "prebuild": "node scripts/buildDatablitzData.js",
     "build": "node --openssl-legacy-provider ./node_modules/react-scripts/scripts/build.js",
     "test": "node --openssl-legacy-provider ./node_modules/react-scripts/scripts/test.js",
     "eject": "react-scripts eject",

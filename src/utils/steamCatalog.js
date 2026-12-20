@@ -78,26 +78,64 @@ export async function readSteamData(path, signal) {
   return path === catalogPath || path === firstPath ? rows.map(toSteamCard) : rows;
 }
 
+// Decoded files stay in memory so revisiting a game (or prefetching on hover)
+// does not refetch and reparse the same bucket.
+const fileCache = new Map();
+const pendingReads = new Map();
+
+function loadSteamFile(path) {
+  if (fileCache.has(path)) return Promise.resolve(fileCache.get(path));
+  if (pendingReads.has(path)) return pendingReads.get(path);
+  const promise = readSteamData(path, undefined)
+    .then((rows) => {
+      fileCache.set(path, rows);
+      pendingReads.delete(path);
+      return rows;
+    })
+    .catch((error) => {
+      pendingReads.delete(path);
+      throw error;
+    });
+  pendingReads.set(path, promise);
+  return promise;
+}
+
+export function steamBucketPath(appid) {
+  return `${dataRoot}/${Number(appid) % bucketCount}.json.gz`;
+}
+
+export function prefetchSteamGame(appid) {
+  if (!/^[0-9]{1,10}$/.test(String(appid ?? ""))) return Promise.resolve(empty);
+  return loadSteamFile(steamBucketPath(appid)).catch(() => empty);
+}
+
 function useSteamFile(path) {
+  const cached = path ? fileCache.get(path) : undefined;
   const [state, setState] = useState({});
   const [attempt, setAttempt] = useState(0);
-  const ready = state.path === path && Boolean(state.rows);
-  useEffect(() => {
-    if (!path || ready) return;
-    const controller = new AbortController();
-    const { signal } = controller;
-    readSteamData(path, signal).then(rows => {
-      if (!signal.aborted) setState({ path, rows });
-    }).catch(() => {
-      if (!signal.aborted) setState({ path, error: true });
-    });
-    return () => controller.abort();
-  }, [path, attempt, ready]);
   const current = state.path === path;
+  const settled =
+    cached !== undefined || (current && (state.rows !== undefined || Boolean(state.error)));
+  const rows =
+    cached !== undefined ? cached : current && state.rows !== undefined ? state.rows : empty;
+  useEffect(() => {
+    if (!path || settled) return;
+    let cancelled = false;
+    loadSteamFile(path)
+      .then((data) => {
+        if (!cancelled) setState({ path, rows: data });
+      })
+      .catch(() => {
+        if (!cancelled) setState({ path, error: true });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [path, attempt, settled]);
   return {
-    rows: current && state.rows ? state.rows : empty,
-    loading: Boolean(path && (!current || (!state.rows && !state.error))),
-    error: current && state.error,
+    rows,
+    loading: Boolean(path && !settled),
+    error: Boolean(path && cached === undefined && current && state.error),
     retry: () => { setState({}); setAttempt(n => n + 1); },
   };
 }
@@ -122,7 +160,7 @@ export function useSteamCatalog(active, search) {
 
 export function useSteamGame(appid) {
   const valid = /^[0-9]{1,10}$/.test(appid);
-  const result = useSteamFile(valid ? `${dataRoot}/${Number(appid) % bucketCount}.json.gz` : null);
+  const result = useSteamFile(valid ? steamBucketPath(appid) : null);
   return { ...result, item: result.rows.find(game => game.appid === appid) };
 }
 

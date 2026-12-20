@@ -5,6 +5,7 @@ import DealCard from "./DealCard";
 import SteamSaleEnd from "./SteamSaleEnd";
 import { formatSteamPrice } from "./utils/steamPrice";
 import { useSteamCover } from "./utils/steamCover";
+import { prefetchSteamDetails } from "./utils/gamePrefetch";
 import "./Steam.css";
 
 const STEAM_ASSET_ROOT = "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/";
@@ -30,7 +31,13 @@ export default function SteamGameCard({ game, now, lazy, landscape = false }) {
   const preferred = landscape ? steamLandscapeAssets(game) : [];
   const { image, onImageError } = useSteamCover(game.image_url, preferred);
   return (
-    <Link className="linkto card-link" to={`/steam/games/${game.appid}`}>
+    <Link
+      className="linkto card-link"
+      to={`/steam/games/${game.appid}`}
+      onMouseEnter={() => prefetchSteamDetails(game.appid)}
+      onFocus={() => prefetchSteamDetails(game.appid)}
+      onTouchStart={() => prefetchSteamDetails(game.appid)}
+    >
       <DealCard
         lowStatus={game.low_status}
         image={image} onImageError={onImageError} lazy={lazy}

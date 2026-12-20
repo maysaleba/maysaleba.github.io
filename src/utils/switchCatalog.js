@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { decodeGzipJson } from "./gzipJson";
 
 export const bucketCount = 512;
 const empty = [];
@@ -36,16 +37,6 @@ export function isDefaultSwitchPage(search) {
     .some((key) => params.get(key));
 }
 
-async function decodeGzipJson(response) {
-  // Some hosts automatically decode .gz files via Content-Encoding.
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  const body =
-    bytes[0] === 31 && bytes[1] === 139
-      ? new Blob([bytes]).stream().pipeThrough(new window.DecompressionStream("gzip"))
-      : bytes;
-  return new Response(body).json();
-}
-
 export async function readSwitchData(path, signal, { expectArray = true } = {}) {
   const highPriority = path === firstPath || path === homePath;
   const response = await fetch(path, { signal, priority: highPriority ? "high" : "auto" });
@@ -61,29 +52,67 @@ export async function readSwitchData(path, signal, { expectArray = true } = {}) 
   return data;
 }
 
+// Decoded files stay in memory so revisiting a game (or prefetching on hover)
+// does not refetch and reparse the same bucket.
+const fileCache = new Map();
+const pendingReads = new Map();
+
+function loadSwitchFile(path, options) {
+  if (fileCache.has(path)) return Promise.resolve(fileCache.get(path));
+  if (pendingReads.has(path)) return pendingReads.get(path);
+  const promise = readSwitchData(path, undefined, options)
+    .then((data) => {
+      fileCache.set(path, data);
+      pendingReads.delete(path);
+      return data;
+    })
+    .catch((error) => {
+      pendingReads.delete(path);
+      throw error;
+    });
+  pendingReads.set(path, promise);
+  return promise;
+}
+
+export function prefetchSwitchGame(slug) {
+  if (!slug) return Promise.resolve(empty);
+  return loadSwitchFile(switchBucketPath(slug)).catch(() => empty);
+}
+
 function useSwitchFile(path, options) {
+  const expectArray = options?.expectArray !== false;
+  const cached = path ? fileCache.get(path) : undefined;
   const [state, setState] = useState({});
   const [attempt, setAttempt] = useState(0);
-  const ready = state.path === path && state.rows !== undefined;
-  const expectArray = options?.expectArray !== false;
+  const current = state.path === path;
+  const settled =
+    cached !== undefined || (current && (state.rows !== undefined || Boolean(state.error)));
+  const rows =
+    cached !== undefined
+      ? cached
+      : current && state.rows !== undefined
+      ? state.rows
+      : expectArray
+      ? empty
+      : null;
   useEffect(() => {
-    if (!path || ready) return;
-    const controller = new AbortController();
-    readSwitchData(path, controller.signal, { expectArray })
-      .then((rows) => {
-        if (!controller.signal.aborted) setState({ path, rows });
+    if (!path || settled) return;
+    let cancelled = false;
+    loadSwitchFile(path, { expectArray })
+      .then((data) => {
+        if (!cancelled) setState({ path, rows: data });
       })
       .catch(() => {
-        if (!controller.signal.aborted) setState({ path, error: true });
+        if (!cancelled) setState({ path, error: true });
       });
-    return () => controller.abort();
-  }, [path, attempt, ready, expectArray]);
-  const current = state.path === path;
-  const rows = current && state.rows !== undefined ? state.rows : expectArray ? empty : null;
+    return () => {
+      cancelled = true;
+    };
+  }, [path, attempt, settled, expectArray]);
   return {
     rows,
-    loading: Boolean(path && (!current || (state.rows === undefined && !state.error))),
-    error: current && state.error,
+    loading: Boolean(path && !settled),
+    error: Boolean(path && cached === undefined && current && state.error),
     retry: () => {
       setState({});
       setAttempt((n) => n + 1);

@@ -1,10 +1,11 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import GameCard from "./GameCard";
 import SteamGameCard from "./SteamGameCard";
 import { useSaleClock } from "./SteamSaleEnd";
 import { CATALOG_SORTERS } from "./utils/catalogSorting";
+import { prefetchDetailChunks } from "./utils/gamePrefetch";
 import "./Cards.css";
 import "./HomeSystems.css";
 
@@ -225,6 +226,17 @@ const HomeSystemsPage = ({
   datam,
 }) => {
   const now = useSaleClock(true);
+  useEffect(() => {
+    // Warm the lazy details chunks once the home page is idle so the first
+    // card click does not wait for the chunk download.
+    if (typeof window === "undefined") return undefined;
+    if (window.requestIdleCallback) {
+      const idle = window.requestIdleCallback(() => prefetchDetailChunks(), { timeout: 4000 });
+      return () => window.cancelIdleCallback(idle);
+    }
+    const timer = window.setTimeout(prefetchDetailChunks, 2500);
+    return () => window.clearTimeout(timer);
+  }, []);
   const rowsBySystem = {
     switch: reviewssw,
     playstation: reviewsps,

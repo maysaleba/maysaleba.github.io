@@ -7,6 +7,7 @@ import { Box } from "@mui/material";
 import { Icon } from "@iconify/react";
 import { parseTurkeyPrice } from "./utils/regionalPrices";
 import { loadSwitchSaleStatus } from "./utils/switchCatalog";
+import { prefetchConsoleDetails } from "./utils/gamePrefetch";
 
 // import download from "./download.gif";
 // console.log("USD\n" + usdExchange + "\nARS\n" + arsExchange + "\nAUD\n" + audExchange + "\nBRL\n" + brlExchange + "\nCAD\n" + cadExchange + "\nCLP\n" + clpExchange + "\nCOP\n" + copExchange
@@ -711,7 +712,13 @@ function PlatformOverlay({ title, slug, isps4, isps5 }) {
 
   return (
     <Col>
-<Link to={`/games/${Slug}`} className="linkto card-link">
+<Link
+  to={`/games/${Slug}`}
+  className="linkto card-link"
+  onMouseEnter={() => prefetchConsoleDetails(Slug)}
+  onFocus={() => prefetchConsoleDetails(Slug)}
+  onTouchStart={() => prefetchConsoleDetails(Slug)}
+>
   <DealCard
     lowStatus={lowStatus}
     image={Image}

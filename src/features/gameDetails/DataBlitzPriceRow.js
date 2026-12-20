@@ -1,8 +1,8 @@
 import React from "react";
-import { getDatablitzAvailabilityTone, getDatablitzEntry } from "./datablitz";
+import { getDatablitzAvailabilityTone, useDatablitzEntry } from "./datablitz";
 
 export default function DataBlitzPriceRow({ slug }) {
-  const entry = getDatablitzEntry(slug);
+  const { entry } = useDatablitzEntry(slug);
   if (!entry) return null;
 
   const availabilityText = entry.availability || "Physical";

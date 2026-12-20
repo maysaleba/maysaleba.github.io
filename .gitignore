@@ -11,6 +11,9 @@
 # production
 /build
 
+# generated static detail buckets
+/public/datablitz-data
+
 # misc
 .DS_Store
 .env.local
