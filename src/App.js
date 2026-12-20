@@ -1,8 +1,7 @@
 import RouteLoadingFallback from "./components/RouteLoadingFallback";
 // App.js
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import usePagination from "./usePagination.js";
-import { useSteamCatalog, useSteamHome } from "./utils/steamCatalog";
+import { useSteamCatalog, useSteamHome, useSteamList } from "./utils/steamCatalog";
 import { useSwitchCatalog, useSwitchHome } from "./utils/switchCatalog";
 import playstationCatalog from "./csvjsontr.json";
 import "./App.css";
@@ -21,6 +20,7 @@ import { CATALOG_SORTERS, sortCatalog } from "./utils/catalogSorting";
 import { createCatalogFilterContext, matchesCatalogFilters } from "./utils/catalogFilters";
 import { formatPriceRange, normalizeRegionFilter, parsePriceRange } from "./utils/catalogFilterValues";
 import { readQueryParam } from "./utils/catalogQuery";
+import { steamHeroCover } from "./utils/steamCover";
 import {
   getCheapestRegionCode,
   getDeepSaleRegionalPrices,
@@ -117,7 +117,7 @@ function popularCover(games) {
 function CatalogBackground({ playstationDeals, steamCover, switchCover }) {
   const { pathname } = useLocation();
   const playstationCover = useMemo(() => popularCover(playstationDeals), [playstationDeals]);
-  const covers = { "/steam": steamCover, "/playstation": playstationCover };
+  const covers = { "/steam": steamHeroCover(steamCover), "/playstation": playstationCover };
   const image = covers[pathname.replace(/\/$/, "").toLowerCase()] || switchCover;
 
   return (
@@ -148,8 +148,9 @@ function CatalogLoader() {
   const homeSteam = useSteamHome(isHome);
   const homeMissing = isHome && (homeSwitch.error || homeSteam.error);
   const switchActive = !steamRoute && !isSwitchDetail && (!isHome || homeMissing);
-  const steamActive = active || (isHome && homeMissing);
-  const steam = useSteamCatalog(steamActive, search);
+  // The /steam list loads its own chunked data inside CatalogApp, so the loader
+  // only needs the full Steam catalog when the home summary is unavailable.
+  const steam = useSteamCatalog(isHome && homeMissing, search);
   const switchData = useSwitchCatalog(switchActive, search);
   // Keep the last loaded catalog rows while on detail routes so navigating
   // back preserves list pagination and scroll position (empty rows during the
@@ -176,10 +177,6 @@ function CatalogLoader() {
 }
 
 function CatalogApp({ steamCatalog, switchCatalog, homeSwitch = null, homeSteam = null, partial }) {
-  const steamCover = useMemo(
-    () => popularCover(steamCatalog) || popularCover(homeSteam?.trending || []) || homeSteam?.trending?.[0]?.Image,
-    [steamCatalog, homeSteam]
-  );
   const switchCover = useMemo(
     () => popularCover(switchCatalog) || switchCatalog[0]?.Image
       || popularCover(homeSwitch?.trending || []) || homeSwitch?.trending?.[0]?.Image,
@@ -366,6 +363,11 @@ useEffect(() => {
 
   const [searchQuery, setSearchQuery] = useState(query || "");
   const [publisherFilter, setPublisherFilter] = useState("");
+  // Pagination state lives here so the Steam data hook can pick the page chunk.
+  const [page, setPage] = useState(() => {
+    const value = parseInt(new URLSearchParams(window.location.search).get("page") || "1", 10);
+    return Number.isFinite(value) && value > 0 ? value : 1;
+  });
 
   const clearSearchChange = () => setSearchQuery("");
 
@@ -383,10 +385,33 @@ const routePlatformField =
     ? "Playstation"
     : platformField;
 
-  // ---------- FILTERING + PAGINATION ----------
-  const sortedSteam = useMemo(() => [...steamCatalog].sort(
+  // ---------- STEAM DATA + FILTERING + PAGINATION ----------
+  const isSteamList = currentPath === "/steam";
+  const steamList = useSteamList(isSteamList, {
+    sort: latestDropDown,
+    page,
+    lowFilter,
+    searchQuery,
+    publisherFilter,
+    filterField,
+    deckFilter,
+    priceRangeDropDown,
+  });
+  // Keep the last loaded Steam rows while on detail routes so returning to
+  // /steam preserves list pagination and scroll position.
+  const lastSteamRowsRef = useRef(steamCatalog);
+  if (isSteamList && steamList.rows.length) lastSteamRowsRef.current = steamList.rows;
+  const steamRows = isSteamList
+    ? steamList.rows
+    : steamCatalog.length ? steamCatalog : lastSteamRowsRef.current;
+  const steamCover = useMemo(
+    () => steamList.cover || popularCover(steamRows)
+      || popularCover(homeSteam?.trending || []) || homeSteam?.trending?.[0]?.Image,
+    [steamList.cover, steamRows, homeSteam]
+  );
+  const sortedSteam = useMemo(() => [...steamRows].sort(
     CATALOG_SORTERS[latestDropDown] || CATALOG_SORTERS.Popular
-  ), [steamCatalog, latestDropDown]);
+  ), [steamRows, latestDropDown]);
 
   let filteredReviews = useMemo(() => {
     const filterContext = createCatalogFilterContext({
@@ -437,7 +462,22 @@ const routePlatformField =
       isDeepSale,
     ]);
 
-  let { pageData, page, maxPage, jumpPage } = usePagination(filteredReviews, 40);
+  // Chunked Steam pages carry the full catalog total in meta.json.gz; other
+  // sources paginate over their own filtered rows.
+  const filteredTotal = steamList.total ?? filteredReviews.length;
+  const maxPage = Math.max(1, Math.ceil(filteredTotal / 40));
+  const listReady = !isSteamList || !steamList.loading;
+  const jumpPage = React.useCallback((next) => {
+    const target = Math.max(1, Number(next) || 1);
+    // While chunked Steam data is loading the total is unknown; keep the
+    // requested page so the loader fetches that page's chunk directly.
+    setPage(listReady ? Math.min(target, maxPage) : target);
+  }, [maxPage, listReady]);
+  const pageOffset = steamList.offset;
+  const pageData = () => {
+    const start = (page - 1) * 40 - pageOffset;
+    return filteredReviews.slice(Math.max(0, start), Math.max(0, start) + 40);
+  };
 
   useCatalogQuery({
     searchQuery,
@@ -454,6 +494,8 @@ const routePlatformField =
     lowFilter,
     saleStatus,
     filteredReviews,
+    totalCount: filteredTotal,
+    dataReady: listReady,
     page,
     jumpPage,
     setSearchQuery,
@@ -482,8 +524,10 @@ const routePlatformField =
   };
 
   const GameGridProps = {
-    waitingForSteam: partial && Boolean(searchQuery || publisherFilter || deckFilter || lowFilter ||
-      filterField || latestDropDown !== "Popular" || priceRangeDropDown !== "All Price Range"),
+    waitingForSteam: (isSteamList && steamList.loading) || (partial && Boolean(searchQuery || publisherFilter || deckFilter || lowFilter ||
+      filterField || latestDropDown !== "Popular" || priceRangeDropDown !== "All Price Range")),
+    steamError: isSteamList && steamList.error,
+    onSteamRetry: steamList.retry,
     clearPriceRange,
     priceRangeDropDown,
     priceRangeLow,
@@ -563,7 +607,7 @@ const routePlatformField =
               <HomeSystemsPage
                 reviewssw={switchCatalog}
                 reviewsps={latestField.filter((review) => review.platform === "Playstation")}
-                steamCatalog={steamCatalog}
+                steamCatalog={steamRows}
                 switchHome={homeSwitch}
                 steamHome={homeSteam}
                 datam={datam}

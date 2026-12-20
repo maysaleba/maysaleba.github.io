@@ -22,3 +22,13 @@ test("console covers keep the spinner until the fallback loads and reset on navi
   expect(spinner()).toBeNull();
   ReactDOM.unmountComponentAtNode(root);
 });
+
+test("covers without a backdrop render one async-decoded image", () => {
+  const root = document.createElement("div");
+  ReactDOM.render(<CoverImage image="cover.jpg" backdrop={false} />, root);
+  expect(root.querySelector(".card-img-background")).toBeNull();
+  const cover = root.querySelector(".card-img-foreground");
+  expect(cover.getAttribute("src")).toBe("cover.jpg");
+  expect(cover.getAttribute("decoding")).toBe("async");
+  ReactDOM.unmountComponentAtNode(root);
+});

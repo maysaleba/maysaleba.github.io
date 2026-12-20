@@ -11,13 +11,13 @@ const LOW_TAGS = {
   matches_low: { label: "Matches Low", bg: "", className: "low-tag-subtle" },
 };
 
-export default function DealCard({ image, onImageError, lazy, title, score, scoreLabel, badge, overlay, discount, switch2, lowStatus, children }) {
+export default function DealCard({ image, onImageError, lazy, backdrop = true, title, score, scoreLabel, badge, overlay, discount, switch2, lowStatus, children }) {
   const lowTag = LOW_TAGS[lowStatus];
   return (
     <Card className={`border-0 ${switch2 ? "switch2-card" : ""}`}>
       {switch2 && <Switch2Badge className="platform-top-badge-outside" />}
       <div className={`card-img-wrapper ${switch2 ? "no-border-radius" : ""}`}>
-        <CoverImage image={image} onImageError={onImageError} lazy={lazy} />
+        <CoverImage image={image} onImageError={onImageError} lazy={lazy} backdrop={backdrop} />
         <Card.ImgOverlay>
           {badge}
           {Number(score) > 0 && (

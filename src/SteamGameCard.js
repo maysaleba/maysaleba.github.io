@@ -36,11 +36,12 @@ export default function SteamGameCard({ game, now, lazy, landscape = false }) {
       to={`/steam/games/${game.appid}`}
       onMouseEnter={() => prefetchSteamDetails(game.appid)}
       onFocus={() => prefetchSteamDetails(game.appid)}
-      onTouchStart={() => prefetchSteamDetails(game.appid)}
     >
       <DealCard
         lowStatus={game.low_status}
         image={image} onImageError={onImageError} lazy={lazy}
+        // Portrait grid covers fill their 2:3 frame, so the blurred backdrop is redundant.
+        backdrop={landscape}
         title={game.title}
         discount={`${game.discount}%`}
         score={game.review_percent}

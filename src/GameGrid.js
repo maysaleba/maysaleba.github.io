@@ -48,6 +48,8 @@ import React from "react";
     lowFilter,
     setDeckFilter,
     setLowFilter,
+    steamError,
+    onSteamRetry,
   }) => {
     const isSteam = platformDropDown === "Steam";
     const now = useSaleClock(isSteam);
@@ -108,7 +110,9 @@ import React from "react";
             />
           </div>
        
-              {waitingForSteam ? (
+              {steamError ? (
+                <div role="alert">Steam games could not load. <button type="button" onClick={onSteamRetry}>Retry</button></div>
+              ) : waitingForSteam ? (
                 <RouteLoadingFallback label="Loading all Steam games" />
               ) : filteredReviews.length > 0 ? (
                 <>

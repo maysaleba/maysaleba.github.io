@@ -40,6 +40,8 @@ export default function useCatalogQuery({
   lowFilter,
   saleStatus,
   filteredReviews,
+  totalCount,
+  dataReady = true,
   page,
   jumpPage,
   setSearchQuery,
@@ -66,6 +68,7 @@ export default function useCatalogQuery({
 
   actionsRef.current = {
     jumpPage,
+    dataReady,
     setSearchQuery,
     setPublisherFilter,
     setGenreDropDown,
@@ -95,7 +98,7 @@ export default function useCatalogQuery({
     actions.setDeckFilter(query.deck);
     actions.setLowFilter(query.low);
 
-    if (query.page > 1) actions.jumpPage(query.page);
+    if (query.page > 1 && actions.dataReady) actions.jumpPage(query.page);
     requestAnimationFrame(() => {
       initialUrlAppliedRef.current = true;
       setHydrated(true);
@@ -155,18 +158,20 @@ export default function useCatalogQuery({
     jumpPage,
   ]);
 
+  const total = Number.isFinite(totalCount) ? totalCount : filteredReviews.length;
   useEffect(() => {
     if (!hydrated || initialPageConsumedRef.current) return;
     if (lowFilter && !saleStatus) return;
+    if (!dataReady) return;
 
     const initial = initialPageRef.current || 1;
-    const max = Math.max(1, Math.ceil(filteredReviews.length / 40));
+    const max = Math.max(1, Math.ceil(total / 40));
     const target = Math.min(initial, max);
     if (page !== target) jumpPage(target);
 
     initialPageConsumedRef.current = true;
     initialPageRef.current = 1;
-  }, [hydrated, filteredReviews, page, jumpPage, lowFilter, saleStatus]);
+  }, [hydrated, total, dataReady, page, jumpPage, lowFilter, saleStatus]);
 
   useEffect(() => {
     if (!hydrated || !initialUrlAppliedRef.current) return;

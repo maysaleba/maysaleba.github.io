@@ -1,7 +1,14 @@
 import { useState } from "react";
 
+const WESERV_ROOT = "https://images.weserv.nl/?url=";
+
 export function steamCover(url) {
-  return url && `https://images.weserv.nl/?url=${encodeURIComponent(url)}&w=240`;
+  return url && `${WESERV_ROOT}${encodeURIComponent(url)}&w=240&output=webp&q=70`;
+}
+
+// Blurred hero backdrop: crisp enough behind the 60vh banner blur, much smaller than the original.
+export function steamHeroCover(url) {
+  return url && `${WESERV_ROOT}${encodeURIComponent(url)}&w=640&output=webp&q=60`;
 }
 
 function buildSources(url, preferred = []) {

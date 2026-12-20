@@ -117,7 +117,10 @@ export function matchesCatalogFilters(review, context, helpers) {
 
   if (isSteam) {
     if (deckFilter && (review.steam_deck_status || "Unknown") !== deckFilter) return false;
-    return !lowFilter || review.low_status === lowFilter;
+    if (!lowFilter) return true;
+    // Non-low Steam rows export low_status as null; "not_low" is the complement.
+    if (lowFilter === "not_low") return !review.low_status;
+    return review.low_status === lowFilter;
   }
 
   if (latestDropDown === "Best Deals" && ratesReady && !helpers.isDeepSale(review)) {

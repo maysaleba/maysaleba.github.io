@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Link } from "react-router-dom";
 import { remainingLabel } from "./SteamSaleEnd";
 import SteamDetailsPage from "./SteamDetailsPage";
 import GameGrid from "./GameGrid";
-import { isDefaultSteamPage, toSteamCard, useSteamGame } from "./utils/steamCatalog";
+import { isDefaultSteamPage, steamListSource, toSteamCard, useSteamGame } from "./utils/steamCatalog";
 import { createCatalogFilterContext, matchesCatalogFilters } from "./utils/catalogFilters";
 import { CATALOG_SORTERS } from "./utils/catalogSorting";
 
@@ -44,11 +44,13 @@ test("Steam uses the shared catalog filters and card links", () => {
   expect(root.querySelector("#dd-cheapest")).toBeNull();
   const card = root.querySelector(".steam-grid .card-link .card");
   const cover = card.querySelector(".card-img-foreground");
-  expect(cover.src).toBe("https://images.weserv.nl/?url=https%3A%2F%2Fexample.com%2F1%2Flibrary_600x900_2x.jpg&w=240");
-  expect(card.querySelector(".card-img-background").src).toBe(cover.src);
+  expect(cover.src).toBe("https://images.weserv.nl/?url=https%3A%2F%2Fexample.com%2F1%2Flibrary_600x900_2x.jpg&w=240&output=webp&q=70");
+  expect(card.querySelector(".card-img-background")).toBeNull();
   expect(card.querySelector(".loading-spinner")).toBeTruthy();
   Simulate.error(cover);
   expect(card.querySelector(".card-img-foreground").src).toBe("https://example.com/1/library_600x900_2x.jpg");
+  Simulate.error(card.querySelector(".card-img-foreground"));
+  expect(card.querySelector(".card-img-foreground").src).toBe("https://images.weserv.nl/?url=https%3A%2F%2Fexample.com%2F1%2Flibrary_600x900.jpg&w=240&output=webp&q=70");
   Simulate.error(card.querySelector(".card-img-foreground"));
   expect(card.querySelector(".card-img-foreground").src).toBe("https://example.com/1/library_600x900.jpg");
   expect(card.querySelector(".loading-spinner")).toBeTruthy();
@@ -138,10 +140,13 @@ test("the detail background follows Steam navigation without a reload", () => {
   );
   const background = () => root.querySelector(".game-detail-background").style.backgroundImage;
   const cover = () => root.querySelector(".game-cover-card .card-img-foreground");
-  expect(cover().src).toBe("https://images.weserv.nl/?url=https%3A%2F%2Fexample.com%2F1%2Flibrary_600x900_2x.jpg&w=240");
+  expect(cover().src).toBe("https://images.weserv.nl/?url=https%3A%2F%2Fexample.com%2F1%2Flibrary_600x900_2x.jpg&w=240&output=webp&q=70");
   expect(background()).toContain(cover().src);
   Simulate.error(cover());
   expect(cover().src).toBe("https://example.com/1/library_600x900_2x.jpg");
+  expect(background()).toContain(cover().src);
+  Simulate.error(cover());
+  expect(cover().src).toBe("https://images.weserv.nl/?url=https%3A%2F%2Fexample.com%2F1%2Flibrary_600x900.jpg&w=240&output=webp&q=70");
   expect(background()).toContain(cover().src);
   Simulate.error(cover());
   expect(cover().src).toBe("https://example.com/1/library_600x900.jpg");
@@ -167,7 +172,37 @@ test("Steam supports shared filtering and price sorting without exchange rates",
   expect(match({ deckFilter: "Playable" })).toEqual([]);
   expect(match({ priceRangeField: 80 })).toEqual([]);
   expect(match({ lowFilter: "new_low" })).toEqual([]);
+  expect(match({ lowFilter: "not_low" })).toEqual([]);
+  expect(matchesCatalogFilters({ ...steamCatalog[0], low_status: null },
+    { ...context, lowFilter: "not_low" }, {})).toBe(true);
   expect([...steamCatalog].sort(CATALOG_SORTERS["Price \u2193"])[0].appid).toBe("2");
+});
+
+test("Steam list loads small page chunks for the default views", () => {
+  expect(steamListSource({ sort: "Popular", page: 1 })).toMatchObject({
+    kind: "chunk", offset: 0, path: expect.stringContaining("/popular-0.json.gz"),
+  });
+  expect(steamListSource({ sort: "Popular", page: 11 })).toMatchObject({
+    kind: "chunk", offset: 400, path: expect.stringContaining("/popular-1.json.gz"),
+  });
+  expect(steamListSource({ sort: "New Discounts", page: 1 })).toMatchObject({
+    kind: "chunk", offset: 0, path: expect.stringContaining("/new-discounts-0.json.gz"),
+  });
+  expect(steamListSource({ sort: "Best Deals", page: 1 })).toMatchObject({ kind: "catalog" });
+  expect(steamListSource({ sort: "Popular", page: 1, searchQuery: "elden" })).toMatchObject({ kind: "catalog" });
+  expect(steamListSource({ sort: "Popular", page: 1, priceRangeDropDown: "Under 100" })).toMatchObject({ kind: "catalog" });
+  expect(steamListSource({ lowFilter: "new_low" })).toMatchObject({
+    kind: "lows", path: expect.stringContaining("/lows.json.gz"),
+  });
+  expect(steamListSource({ lowFilter: "new_low", searchQuery: "elden", page: 3 })).toMatchObject({ kind: "lows" });
+  expect(steamListSource({ lowFilter: "not_low" })).toMatchObject({ kind: "catalog" });
+});
+
+test("chunk cards use the catalog last rank for score math", () => {
+  const [card] = [{ steam_rank: 51, discount: 50 }]
+    .map((game, index, rows) => toSteamCard(game, index, rows, 101));
+  expect(card.bestDealScore).toBeCloseTo(30, 6);
+  expect(card.newDiscountScore).toBeCloseTo(30, 6);
 });
 
 test("Popular follows ascending Steam rank even when review counts favor another game", () => {
