@@ -44,6 +44,25 @@
   letter-spacing: 0.01em;
 }
 
+/* Header icon + title link through to the platform's catalog page.
+   Styled like plain text: no hover, focus or underline effects. */
+.home-system-title-link,
+.home-system-title-link:hover,
+.home-system-title-link:focus,
+.home-system-title-link:active,
+.home-system-title-link:visited {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--text-main) !important;
+  text-decoration: none !important;
+  outline: none;
+}
+
+.home-system-title-link h2 {
+  color: inherit;
+}
+
 .home-system-count {
   margin-left: auto;
   color: var(--text-muted);

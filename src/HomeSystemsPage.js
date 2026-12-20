@@ -132,8 +132,13 @@ function ConsolePanel({ system, rows, home, datam }) {
   return (
     <section className="home-system-panel" aria-label={`${system.label} deals`}>
       <header className="home-system-head">
-        <Icon icon={system.icon} width="18" height="18" />
-        <h2>{system.label}</h2>
+        <Link
+          to={{ pathname: system.route, state: { scrollToTop: true } }}
+          className="home-system-title-link"
+        >
+          <Icon icon={system.icon} width="18" height="18" />
+          <h2>{system.label}</h2>
+        </Link>
         <span className="home-system-count">{formatDealCount(totalTitles)}</span>
       </header>
       <Block
@@ -176,8 +181,13 @@ function SteamPanel({ rows, home, now }) {
       aria-label={`${STEAM_SYSTEM.label} deals`}
     >
       <header className="home-system-head">
-        <Icon icon={STEAM_SYSTEM.icon} width="18" height="18" />
-        <h2>{STEAM_SYSTEM.label}</h2>
+        <Link
+          to={{ pathname: STEAM_SYSTEM.route, state: { scrollToTop: true } }}
+          className="home-system-title-link"
+        >
+          <Icon icon={STEAM_SYSTEM.icon} width="18" height="18" />
+          <h2>{STEAM_SYSTEM.label}</h2>
+        </Link>
         <span className="home-system-count">{formatDealCount(totalTitles)}</span>
       </header>
       <div className="home-steam-columns">
