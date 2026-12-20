@@ -1,0 +1,245 @@
+import React from "react";
+import { Link } from "react-router-dom";
+import { Icon } from "@iconify/react";
+import GameCard from "./GameCard";
+import SteamGameCard from "./SteamGameCard";
+import { useSaleClock } from "./SteamSaleEnd";
+import { CATALOG_SORTERS } from "./utils/catalogSorting";
+import "./Cards.css";
+import "./HomeSystems.css";
+
+// POC for the new home page: Switch and PlayStation side by side with compact
+// horizontal cards (cover left, details right), and Steam below them at full
+// width so its taller portrait covers do not stretch the other two panels.
+const CONSOLE_PREVIEW_COUNT = 6;
+const STEAM_PREVIEW_COUNT = 6;
+
+const TRENDING_QUERY = "?genre=All+Genres&sort=Popular&price=All+Price+Range";
+const NEW_QUERY = "?genre=All+Genres&sort=New+Discounts&price=All+Price+Range";
+
+const CONSOLE_SYSTEMS = [
+  { key: "switch", label: "Switch", icon: "mdi:nintendo-switch", route: "/switch" },
+  { key: "playstation", label: "PlayStation", icon: "bi:playstation", route: "/playstation" },
+];
+
+const STEAM_SYSTEM = { key: "steam", label: "Steam", icon: "bi:steam", route: "/steam" };
+
+function isValidSale(row) {
+  const started = row?.SaleStarted;
+  if (!started || started === "0000-00-00") return false;
+  return !Number.isNaN(new Date(started).getTime());
+}
+
+function hasReviewScore(row) {
+  const score = Number(row?.SCORE);
+  return Number.isFinite(score) && score > 0;
+}
+
+// Keep only the first row per title so PS4/PS5 or bundle editions do not
+// repeat inside a compact preview grid.
+function uniqueByTitle(rows) {
+  const seen = new Set();
+  return rows.filter((row) => {
+    const key = String(row?.Title || row?.title || "").trim().toLowerCase();
+    if (!key) return true;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+// "Trending" matches the catalog Popular sort; "New" keeps the legacy home
+// page quality filter (rated games only) and newest SaleStarted first.
+function buildPreviewLists(rows, count) {
+  const onSale = rows.filter(isValidSale);
+  const trending = uniqueByTitle(
+    [...onSale].sort(CATALOG_SORTERS.Popular)
+  ).slice(0, count);
+  const fresh = uniqueByTitle(
+    [...onSale].filter(hasReviewScore).sort(CATALOG_SORTERS["New Discounts"])
+  ).slice(0, count);
+  return { trending, fresh };
+}
+
+// Distinct on-sale titles per platform (same dedupe as the preview lists).
+function countTitles(rows) {
+  return uniqueByTitle(rows.filter(isValidSale)).length;
+}
+
+// Prefer the compact home.json.gz summary ({ count, trending, new }) exported by
+// the data repos; fall back to the full catalog rows when it is unavailable.
+function resolvePreview(home, rows, count) {
+  if (home && Array.isArray(home.trending) && Array.isArray(home.new)) {
+    return { count: Number(home.count) || 0, trending: home.trending, fresh: home.new };
+  }
+  const { trending, fresh } = buildPreviewLists(rows, count);
+  return { count: countTitles(rows), trending, fresh };
+}
+
+function formatCount(value) {
+  return Number(value).toLocaleString("en-PH");
+}
+
+function formatDealCount(value) {
+  const total = Number(value) || 0;
+  return `${formatCount(total)} ${total === 1 ? "deal" : "deals"} found`;
+}
+
+function ConsoleCard({ review, datam }) {
+  return (
+    <GameCard
+      {...review}
+      datam={datam}
+      Score={review.SCORE}
+      Discount={review.PercentOff}
+      Genre={review.genre}
+      Platform={review.platform}
+    />
+  );
+}
+
+function Block({ label, route, query, emptyLabel, children }) {
+  return (
+    <div className="home-system-block">
+      <div className="home-system-subhead">
+        <span>{label}</span>
+        {/* react-router v5 only reads navigation state from the `to` object;
+            a separate `state` prop (v6 API) is ignored and would skip ScrollToTop. */}
+        <Link
+          to={{ pathname: route, search: query, state: { scrollToTop: true } }}
+          className="home-system-link"
+        >
+          See all →
+        </Link>
+      </div>
+      {children || <p className="home-system-empty">{emptyLabel}</p>}
+    </div>
+  );
+}
+
+function ConsolePanel({ system, rows, home, datam }) {
+  const { count: totalTitles, trending, fresh } = resolvePreview(home, rows, CONSOLE_PREVIEW_COUNT);
+
+  const render = (games) =>
+    games.map((review, index) => (
+      <ConsoleCard
+        key={`${review.Slug || review.Title}-${index}`}
+        review={review}
+        datam={datam}
+      />
+    ));
+
+  return (
+    <section className="home-system-panel" aria-label={`${system.label} deals`}>
+      <header className="home-system-head">
+        <Icon icon={system.icon} width="18" height="18" />
+        <h2>{system.label}</h2>
+        <span className="home-system-count">{formatDealCount(totalTitles)}</span>
+      </header>
+      <Block
+        label="Trending"
+        route={system.route}
+        query={TRENDING_QUERY}
+        emptyLabel="No active deals."
+      >
+        {trending.length ? <div className="home-games-list">{render(trending)}</div> : null}
+      </Block>
+      <Block
+        label="New"
+        route={system.route}
+        query={NEW_QUERY}
+        emptyLabel="No new deals."
+      >
+        {fresh.length ? <div className="home-games-list">{render(fresh)}</div> : null}
+      </Block>
+    </section>
+  );
+}
+
+function SteamPanel({ rows, home, now }) {
+  const { count: totalTitles, trending, fresh } = resolvePreview(home, rows, STEAM_PREVIEW_COUNT);
+
+  const render = (games) =>
+    games.map((review, index) => (
+      <SteamGameCard
+        key={review.appid}
+        game={review}
+        now={now}
+        lazy={index >= 2}
+        landscape
+      />
+    ));
+
+  return (
+    <section
+      className="home-system-panel home-steam-panel"
+      aria-label={`${STEAM_SYSTEM.label} deals`}
+    >
+      <header className="home-system-head">
+        <Icon icon={STEAM_SYSTEM.icon} width="18" height="18" />
+        <h2>{STEAM_SYSTEM.label}</h2>
+        <span className="home-system-count">{formatDealCount(totalTitles)}</span>
+      </header>
+      <div className="home-steam-columns">
+        <Block
+          label="Trending"
+          route={STEAM_SYSTEM.route}
+          query={TRENDING_QUERY}
+          emptyLabel="No active deals."
+        >
+          {trending.length ? (
+            <div className="home-games-list home-steam-list">{render(trending)}</div>
+          ) : null}
+        </Block>
+        <Block
+          label="New"
+          route={STEAM_SYSTEM.route}
+          query={NEW_QUERY}
+          emptyLabel="No new deals."
+        >
+          {fresh.length ? (
+            <div className="home-games-list home-steam-list">{render(fresh)}</div>
+          ) : null}
+        </Block>
+      </div>
+    </section>
+  );
+}
+
+const HomeSystemsPage = ({
+  reviewssw = [],
+  reviewsps = [],
+  steamCatalog = [],
+  switchHome = null,
+  steamHome = null,
+  datam,
+}) => {
+  const now = useSaleClock(true);
+  const rowsBySystem = {
+    switch: reviewssw,
+    playstation: reviewsps,
+  };
+  const homeBySystem = {
+    switch: switchHome,
+    playstation: null,
+  };
+
+  return (
+    <div className="home-systems-wrap">
+      <div className="home-systems-top">
+        {CONSOLE_SYSTEMS.map((system) => (
+          <ConsolePanel
+            key={system.key}
+            system={system}
+            rows={rowsBySystem[system.key] || []}
+            home={homeBySystem[system.key]}
+            datam={datam}
+          />
+        ))}
+      </div>
+      <SteamPanel rows={steamCatalog} home={steamHome} now={now} />
+    </div>
+  );
+};
+
+export default HomeSystemsPage;

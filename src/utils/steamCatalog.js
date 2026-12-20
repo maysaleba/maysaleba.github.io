@@ -8,6 +8,7 @@ const defaultRoot = process.env.NODE_ENV === "production"
 const dataRoot = (process.env.REACT_APP_STEAM_DATA_URL || defaultRoot).replace(/\/+$/, "");
 const firstPath = `${dataRoot}/first.json.gz`;
 const catalogPath = `${dataRoot}/catalog.json.gz`;
+const homePath = `${dataRoot}/home.json.gz`;
 
 // Lower bound of the 95% Wilson interval, using Steam's rounded percentage.
 function wilsonScore(percent, count) {
@@ -122,5 +123,47 @@ export function useSteamGame(appid) {
   const valid = /^[0-9]{1,10}$/.test(appid);
   const result = useSteamFile(valid ? `${dataRoot}/${Number(appid) % bucketCount}.json.gz` : null);
   return { ...result, item: result.rows.find(game => game.appid === appid) };
+}
+
+// Compact home page summary exported by steam-catalog/exportSteam.py:
+// { count, trending: [rows], new: [rows] }.
+export async function readSteamHome(path = homePath, signal) {
+  const response = await fetch(path, { signal, priority: "high" });
+  if (!response.ok) throw new Error("Steam home data unavailable");
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const body = bytes[0] === 31 && bytes[1] === 139
+    ? new Blob([bytes]).stream().pipeThrough(new window.DecompressionStream("gzip"))
+    : bytes;
+  const data = await new Response(body).json();
+  if (!data || typeof data !== "object" || Array.isArray(data)
+    || !Array.isArray(data.trending) || !Array.isArray(data.new)) {
+    throw new Error("Invalid Steam home data");
+  }
+  return {
+    count: Number(data.count) || 0,
+    trending: data.trending.map(toSteamCard),
+    new: data.new.map(toSteamCard),
+  };
+}
+
+export function useSteamHome(active) {
+  const [state, setState] = useState({});
+  const [attempt, setAttempt] = useState(0);
+  const ready = state.active === active && Boolean(state.data || state.error);
+  useEffect(() => {
+    if (!active || ready) return;
+    const controller = new AbortController();
+    readSteamHome(homePath, controller.signal)
+      .then(data => { if (!controller.signal.aborted) setState({ active, data }); })
+      .catch(() => { if (!controller.signal.aborted) setState({ active, error: true }); });
+    return () => controller.abort();
+  }, [active, attempt, ready]);
+  const current = state.active === active;
+  return {
+    data: current && state.data ? state.data : null,
+    loading: Boolean(active && (!current || (!state.data && !state.error))),
+    error: Boolean(current && state.error),
+    retry: () => { setState({}); setAttempt(n => n + 1); },
+  };
 }
 

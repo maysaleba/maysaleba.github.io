@@ -2,8 +2,8 @@ import RouteLoadingFallback from "./components/RouteLoadingFallback";
 // App.js
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import usePagination from "./usePagination.js";
-import { useSteamCatalog } from "./utils/steamCatalog";
-import { useSwitchCatalog } from "./utils/switchCatalog";
+import { useSteamCatalog, useSteamHome } from "./utils/steamCatalog";
+import { useSwitchCatalog, useSwitchHome } from "./utils/switchCatalog";
 import playstationCatalog from "./csvjsontr.json";
 import "./App.css";
 import { BrowserRouter as Router, Route, useLocation } from "react-router-dom";
@@ -32,7 +32,7 @@ const Flip = lazy(() => import("./Flip"));
 const GameDetailsPage = lazy(() => import("./GameDetailsPage"));
 const GiftCards = lazy(() => import("./GiftCards"));
 const FAQ = lazy(() => import("./FAQ"));
-const HomePage = lazy(() => import("./HomePage"));
+const HomeSystemsPage = lazy(() => import("./HomeSystemsPage"));
 const SteamDetailsPage = lazy(() => import("./SteamDetailsPage"));
 
 const Pasabuy = lazy(() => import("./Pasabuy"));
@@ -140,8 +140,16 @@ function CatalogLoader() {
   const active = path === "/steam";
   const steamRoute = active || path.startsWith("/steam/");
   const isSwitchDetail = path.startsWith("/games/");
-  const switchActive = !steamRoute && !isSwitchDetail;
-  const steam = useSteamCatalog(active, search);
+  const isHome = path === "";
+  // The home page only needs a tiny per-system summary (home.json.gz). The full
+  // catalogues (15 MB + 30 MB of JSON) load only on their list routes. If the
+  // summary files are missing, fall back to the full catalogues.
+  const homeSwitch = useSwitchHome(isHome);
+  const homeSteam = useSteamHome(isHome);
+  const homeMissing = isHome && (homeSwitch.error || homeSteam.error);
+  const switchActive = !steamRoute && !isSwitchDetail && (!isHome || homeMissing);
+  const steamActive = active || (isHome && homeMissing);
+  const steam = useSteamCatalog(steamActive, search);
   const switchData = useSwitchCatalog(switchActive, search);
   // Keep the last loaded catalog rows while on detail routes so navigating
   // back preserves list pagination and scroll position (empty rows during the
@@ -152,15 +160,31 @@ function CatalogLoader() {
   if (switchData.rows.length) switchRowsRef.current = switchData.rows;
   const steamRows = steam.rows.length ? steam.rows : steamRowsRef.current;
   const switchRows = switchData.rows.length ? switchData.rows : switchRowsRef.current;
-  if (steam.loading || (switchActive && switchData.loading)) return <RouteLoadingFallback />;
-  if (steam.error) return <div role="alert">Steam games could not load. <button onClick={steam.retry}>Retry</button></div>;
+  const homeLoading = isHome && !homeMissing && (homeSwitch.loading || homeSteam.loading);
+  if (homeLoading || (steam.loading && !steam.error) || (switchActive && switchData.loading)) return <RouteLoadingFallback />;
+  if (steamRoute && steam.error) return <div role="alert">Steam games could not load. <button onClick={steam.retry}>Retry</button></div>;
   if (switchActive && switchData.error) return <div role="alert">Switch games could not load. <button onClick={switchData.retry}>Retry</button></div>;
-  return <CatalogApp steamCatalog={steamRows} switchCatalog={switchRows} partial={steam.partial || switchData.partial} />;
+  return (
+    <CatalogApp
+      steamCatalog={steamRows}
+      switchCatalog={switchRows}
+      homeSwitch={homeSwitch.data}
+      homeSteam={homeSteam.data}
+      partial={steam.partial || switchData.partial}
+    />
+  );
 }
 
-function CatalogApp({ steamCatalog, switchCatalog, partial }) {
-  const steamCover = useMemo(() => popularCover(steamCatalog), [steamCatalog]);
-  const switchCover = useMemo(() => popularCover(switchCatalog) || switchCatalog[0]?.Image, [switchCatalog]);
+function CatalogApp({ steamCatalog, switchCatalog, homeSwitch = null, homeSteam = null, partial }) {
+  const steamCover = useMemo(
+    () => popularCover(steamCatalog) || popularCover(homeSteam?.trending || []) || homeSteam?.trending?.[0]?.Image,
+    [steamCatalog, homeSteam]
+  );
+  const switchCover = useMemo(
+    () => popularCover(switchCatalog) || switchCatalog[0]?.Image
+      || popularCover(homeSwitch?.trending || []) || homeSwitch?.trending?.[0]?.Image,
+    [switchCatalog, homeSwitch]
+  );
 useEffect(() => {
   if ("scrollRestoration" in window.history) {
     window.history.scrollRestoration = "auto";
@@ -536,11 +560,12 @@ const routePlatformField =
           <div>
             <Search {...SearchCmpProps} />
             <Suspense fallback={<RouteLoadingFallback />}>
-              <HomePage
-                filteredReviews={filteredReviews}
-                pageData={pageData}
+              <HomeSystemsPage
                 reviewssw={switchCatalog}
                 reviewsps={latestField.filter((review) => review.platform === "Playstation")}
+                steamCatalog={steamCatalog}
+                switchHome={homeSwitch}
+                steamHome={homeSteam}
                 datam={datam}
               />
             </Suspense>

@@ -4,17 +4,33 @@ export function steamCover(url) {
   return url && `https://images.weserv.nl/?url=${encodeURIComponent(url)}&w=240`;
 }
 
-// Steam sometimes lists a 2x asset even when only the standard cover exists.
-export function useSteamCover(url) {
-  const [failure, setFailure] = useState(null);
+function buildSources(url, preferred = []) {
+  const sources = [];
+  const add = (candidate) => {
+    if (!candidate) return;
+    const proxied = steamCover(candidate);
+    if (proxied && !sources.includes(proxied)) sources.push(proxied);
+    if (!sources.includes(candidate)) sources.push(candidate);
+  };
+  // Optional alternates (e.g. landscape capsule) are tried first.
+  preferred.forEach(add);
+  add(url);
+  // Steam sometimes lists a 2x asset even when only the standard cover exists.
   const standard = url?.replace(/library_600x900_2x\.jpg(?=[?#]|$)/, "library_600x900.jpg");
-  const sources = [steamCover(url), url];
-  if (standard && standard !== url) sources.push(standard);
-  const index = failure && failure.url === url ? failure.index : 0;
+  if (standard && standard !== url) add(standard);
+  return sources;
+}
+
+// `preferred` is an optional list of alternate image URLs checked before `url`.
+export function useSteamCover(url, preferred = []) {
+  const [failure, setFailure] = useState(null);
+  const key = [url, ...preferred].join("|");
+  const sources = buildSources(url, preferred);
+  const index = failure && failure.key === key ? failure.index : 0;
   return {
-    image: sources[index],
+    image: sources[Math.min(index, sources.length - 1)],
     onImageError: index + 1 < sources.length
-      ? () => setFailure({ url, index: index + 1 })
+      ? () => setFailure({ key, index: index + 1 })
       : undefined,
   };
 }

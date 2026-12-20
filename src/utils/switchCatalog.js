@@ -12,6 +12,7 @@ const defaultRoot =
 const dataRoot = (process.env.REACT_APP_SWITCH_DATA_URL || defaultRoot).replace(/\/+$/, "");
 const firstPath = `${dataRoot}/first.json.gz`;
 const catalogPath = `${dataRoot}/catalog.json.gz`;
+const homePath = `${dataRoot}/home.json.gz`;
 const statusPath = `${dataRoot}/status.json.gz`;
 
 // Must match switch-catalog/exportSwitch.js bucketForSlug (FNV-1a, 32-bit).
@@ -46,7 +47,8 @@ async function decodeGzipJson(response) {
 }
 
 export async function readSwitchData(path, signal, { expectArray = true } = {}) {
-  const response = await fetch(path, { signal, priority: path === firstPath ? "high" : "auto" });
+  const highPriority = path === firstPath || path === homePath;
+  const response = await fetch(path, { signal, priority: highPriority ? "high" : "auto" });
   if (!response.ok) throw new Error("Switch data unavailable");
   const data = await decodeGzipJson(response);
   if (expectArray) {
@@ -104,6 +106,22 @@ export function useSwitchGame(slug) {
   const valid = Boolean(slug);
   const result = useSwitchFile(valid ? switchBucketPath(slug) : null);
   return { ...result, item: result.rows.find((game) => game.Slug === slug) };
+}
+
+// Compact home page summary exported by switch-catalog/exportSwitch.js:
+// { count, trending: [cards], new: [cards] }.
+export function useSwitchHome(active) {
+  const file = useSwitchFile(active ? homePath : null, { expectArray: false });
+  const loaded = file.rows;
+  const valid = Boolean(
+    loaded && typeof loaded === "object" && Array.isArray(loaded.trending) && Array.isArray(loaded.new)
+  );
+  return {
+    data: valid ? loaded : null,
+    loading: file.loading,
+    error: Boolean(file.error) || Boolean(loaded && !valid),
+    retry: file.retry,
+  };
 }
 
 let statusPromise = null;
