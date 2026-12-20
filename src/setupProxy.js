@@ -9,7 +9,7 @@ module.exports = function setupProxy(app) {
   });
 
   const switchRoot = path.resolve(__dirname, "../../switch-catalog/output/switch-data");
-  app.get(/\/switch-data\/(first|catalog|home|status|\d{1,3})\.json\.gz$/, (req, res) => {
+  app.get(/\/switch-data\/(first|catalog|home|status|meta|(?:switch2-)?(?:popular|new-discounts)-\d+|\d{1,3})\.json\.gz$/, (req, res) => {
     res.set("Cache-Control", "no-cache");
     res.sendFile(req.params[0] + ".json.gz", { root: switchRoot });
   });

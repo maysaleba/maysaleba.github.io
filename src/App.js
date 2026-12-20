@@ -2,7 +2,7 @@ import RouteLoadingFallback from "./components/RouteLoadingFallback";
 // App.js
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSteamCatalog, useSteamHome, useSteamList } from "./utils/steamCatalog";
-import { useSwitchCatalog, useSwitchHome } from "./utils/switchCatalog";
+import { useSwitchCatalog, useSwitchHome, useSwitchList } from "./utils/switchCatalog";
 import playstationCatalog from "./csvjsontr.json";
 import "./App.css";
 import { BrowserRouter as Router, Route, useLocation } from "react-router-dom";
@@ -140,6 +140,7 @@ function CatalogLoader() {
   const active = path === "/steam";
   const steamRoute = active || path.startsWith("/steam/");
   const isSwitchDetail = path.startsWith("/games/");
+  const isSwitchList = path === "/switch" || path === "/switch-2";
   const isHome = path === "";
   // The home page only needs a tiny per-system summary (home.json.gz). The full
   // catalogues (15 MB + 30 MB of JSON) load only on their list routes. If the
@@ -147,7 +148,9 @@ function CatalogLoader() {
   const homeSwitch = useSwitchHome(isHome);
   const homeSteam = useSteamHome(isHome);
   const homeMissing = isHome && (homeSwitch.error || homeSteam.error);
-  const switchActive = !steamRoute && !isSwitchDetail && (!isHome || homeMissing);
+  // /switch and /switch-2 load chunked lists inside CatalogApp, so the loader
+  // only needs the full Switch catalog for other routes (and home fallback).
+  const switchActive = !steamRoute && !isSwitchDetail && !isSwitchList && (!isHome || homeMissing);
   // The /steam list loads its own chunked data inside CatalogApp, so the loader
   // only needs the full Steam catalog when the home summary is unavailable.
   const steam = useSteamCatalog(isHome && homeMissing, search);
@@ -177,21 +180,12 @@ function CatalogLoader() {
 }
 
 function CatalogApp({ steamCatalog, switchCatalog, homeSwitch = null, homeSteam = null, partial }) {
-  const switchCover = useMemo(
-    () => popularCover(switchCatalog) || switchCatalog[0]?.Image
-      || popularCover(homeSwitch?.trending || []) || homeSwitch?.trending?.[0]?.Image,
-    [switchCatalog, homeSwitch]
-  );
 useEffect(() => {
   if ("scrollRestoration" in window.history) {
     window.history.scrollRestoration = "auto";
   }
 }, []);
 
-  const switchDeals = useMemo(
-    () => switchCatalog.filter((review) => review.SaleStarted !== "0000-00-00"),
-    [switchCatalog]
-  );
   const playstationDeals = useMemo(() => playstationCatalog
     .map((review) => ({
       ...review,
@@ -282,11 +276,65 @@ useEffect(() => {
 
   const [deckFilter, setDeckFilter] = useState("");
   const [lowFilter, setLowFilter] = useState("");
+  const [searchQuery, setSearchQuery] = useState(query || "");
+  const [publisherFilter, setPublisherFilter] = useState("");
+  // Pagination state lives here so the Steam/Switch data hooks can pick the page chunk.
+  const [page, setPage] = useState(() => {
+    const value = parseInt(new URLSearchParams(window.location.search).get("page") || "1", 10);
+    return Number.isFinite(value) && value > 0 ? value : 1;
+  });
   const [saleStatus, setSaleStatus] = useState(null);
 
+  const currentPath = window.location.pathname.replace(/\/$/, "").toLowerCase();
+  const isSteamList = currentPath === "/steam";
+  const isSteamRoute = isSteamList || currentPath.startsWith("/steam/");
+  const isSwitchList = currentPath === "/switch" || currentPath === "/switch-2";
+  const routePlatformField =
+    currentPath === "/steam"
+      ? "Steam"
+      : currentPath === "/switch"
+      ? "Switch"
+      : currentPath === "/switch-2"
+      ? "Switch 2"
+      : currentPath === "/playstation"
+      ? "Playstation"
+      : platformField;
+
+  // Sale status is only needed for console low filters; the Steam route and
+  // chunked Switch views carry their own status data.
+  const needsSaleStatus = !isSteamRoute && (!isSwitchList || Boolean(lowFilter));
   useEffect(() => {
+    if (!needsSaleStatus) return;
     loadSaleStatus().then(setSaleStatus);
-  }, []);
+  }, [needsSaleStatus]);
+
+  // ---------- SWITCH DATA (chunked list views) ----------
+  const switchList = useSwitchList(isSwitchList, {
+    route: currentPath,
+    sort: latestDropDown,
+    page,
+    lowFilter,
+    searchQuery,
+    publisherFilter,
+    filterField,
+    deckFilter,
+    priceRangeDropDown,
+    regionFilter,
+  });
+  const lastSwitchRowsRef = useRef(switchCatalog);
+  if (isSwitchList && switchList.rows.length) lastSwitchRowsRef.current = switchList.rows;
+  const switchRows = isSwitchList
+    ? switchList.rows
+    : switchCatalog.length ? switchCatalog : lastSwitchRowsRef.current;
+  const switchCover = useMemo(
+    () => switchList.cover || popularCover(switchRows) || switchRows[0]?.Image
+      || popularCover(homeSwitch?.trending || []) || homeSwitch?.trending?.[0]?.Image,
+    [switchList.cover, switchRows, homeSwitch]
+  );
+  const switchDeals = useMemo(
+    () => switchRows.filter((review) => review.SaleStarted !== "0000-00-00"),
+    [switchRows]
+  );
 
   useEffect(() => {
     const sortedSwitch = sortCatalog(switchDeals, "Popularity", "int", false);
@@ -361,32 +409,9 @@ useEffect(() => {
   const onRegionChange = (region) => setRegionFilter(region);
   const onFilterChange = (filterGenre) => setFilterField(filterGenre);
 
-  const [searchQuery, setSearchQuery] = useState(query || "");
-  const [publisherFilter, setPublisherFilter] = useState("");
-  // Pagination state lives here so the Steam data hook can pick the page chunk.
-  const [page, setPage] = useState(() => {
-    const value = parseInt(new URLSearchParams(window.location.search).get("page") || "1", 10);
-    return Number.isFinite(value) && value > 0 ? value : 1;
-  });
-
   const clearSearchChange = () => setSearchQuery("");
 
-
-  const currentPath = window.location.pathname.replace(/\/$/, "").toLowerCase();
-
-const routePlatformField =
-  currentPath === "/steam"
-    ? "Steam"
-    : currentPath === "/switch"
-    ? "Switch"
-    : currentPath === "/switch-2"
-    ? "Switch 2"
-    : currentPath === "/playstation"
-    ? "Playstation"
-    : platformField;
-
   // ---------- STEAM DATA + FILTERING + PAGINATION ----------
-  const isSteamList = currentPath === "/steam";
   const steamList = useSteamList(isSteamList, {
     sort: latestDropDown,
     page,
@@ -413,7 +438,9 @@ const routePlatformField =
     CATALOG_SORTERS[latestDropDown] || CATALOG_SORTERS.Popular
   ), [steamRows, latestDropDown]);
 
+  const switchChunkRows = isSwitchList && switchList.chunked ? switchList.rows : null;
   let filteredReviews = useMemo(() => {
+    if (switchChunkRows) return switchChunkRows;
     const filterContext = createCatalogFilterContext({
       filterField,
       searchQuery,
@@ -443,6 +470,7 @@ const routePlatformField =
       matchesCatalogFilters(review, filterContext, filterHelpers)
     );
   }, [
+      switchChunkRows,
       sortedSteam,
       latestField,
       filterField,
@@ -462,18 +490,18 @@ const routePlatformField =
       isDeepSale,
     ]);
 
-  // Chunked Steam pages carry the full catalog total in meta.json.gz; other
-  // sources paginate over their own filtered rows.
-  const filteredTotal = steamList.total ?? filteredReviews.length;
+  // Chunked Steam/Switch pages carry the full catalog total in meta.json.gz;
+  // other sources paginate over their own filtered rows.
+  const filteredTotal = steamList.total ?? switchList.total ?? filteredReviews.length;
   const maxPage = Math.max(1, Math.ceil(filteredTotal / 40));
-  const listReady = !isSteamList || !steamList.loading;
+  const listReady = (!isSteamList || !steamList.loading) && (!isSwitchList || !switchList.loading);
   const jumpPage = React.useCallback((next) => {
     const target = Math.max(1, Number(next) || 1);
-    // While chunked Steam data is loading the total is unknown; keep the
-    // requested page so the loader fetches that page's chunk directly.
+    // While chunked data is loading the total is unknown; keep the requested
+    // page so the loader fetches that page's chunk directly.
     setPage(listReady ? Math.min(target, maxPage) : target);
   }, [maxPage, listReady]);
-  const pageOffset = steamList.offset;
+  const pageOffset = isSwitchList ? switchList.offset : steamList.offset;
   const pageData = () => {
     const start = (page - 1) * 40 - pageOffset;
     return filteredReviews.slice(Math.max(0, start), Math.max(0, start) + 40);
@@ -496,6 +524,7 @@ const routePlatformField =
     filteredReviews,
     totalCount: filteredTotal,
     dataReady: listReady,
+    waitForSaleStatus: needsSaleStatus,
     page,
     jumpPage,
     setSearchQuery,
@@ -526,8 +555,11 @@ const routePlatformField =
   const GameGridProps = {
     waitingForSteam: (isSteamList && steamList.loading) || (partial && Boolean(searchQuery || publisherFilter || deckFilter || lowFilter ||
       filterField || latestDropDown !== "Popular" || priceRangeDropDown !== "All Price Range")),
+    waitingForSwitch: isSwitchList && switchList.loading,
     steamError: isSteamList && steamList.error,
     onSteamRetry: steamList.retry,
+    switchError: isSwitchList && switchList.error,
+    onSwitchRetry: switchList.retry,
     clearPriceRange,
     priceRangeDropDown,
     priceRangeLow,
@@ -571,7 +603,7 @@ const routePlatformField =
 
   // ---- route table (defaults + Helmet text per route) ----
   const ROUTES = createCatalogRoutes({
-    switchGameCount: switchCatalog.length,
+    switchGameCount: switchList.total ?? (isSwitchList ? switchRows.length : switchCatalog.length),
     playstationGameCount: playstationDeals.length,
   });
 

@@ -15,6 +15,14 @@ const firstPath = `${dataRoot}/first.json.gz`;
 const catalogPath = `${dataRoot}/catalog.json.gz`;
 const homePath = `${dataRoot}/home.json.gz`;
 const statusPath = `${dataRoot}/status.json.gz`;
+const metaPath = `${dataRoot}/meta.json.gz`;
+
+// Switch list pages show 40 cards per page inside 400-card chunk files emitted
+// by switch-catalog/exportSwitch.js, so the default /switch and /switch-2 views
+// never download catalog.json.gz.
+export const SWITCH_PAGE_SIZE = 40;
+export const SWITCH_CHUNK_SIZE = 400;
+const CHUNK_PAGES = SWITCH_CHUNK_SIZE / SWITCH_PAGE_SIZE;
 
 // Must match switch-catalog/exportSwitch.js bucketForSlug (FNV-1a, 32-bit).
 export function bucketForSlug(slug, count = bucketCount) {
@@ -129,6 +137,161 @@ export function useSwitchCatalog(active, search = "") {
     return { ...catalog, rows: preview.rows, loading: false, partial: true };
   }
   return catalog;
+}
+
+// Which static file feeds the /switch or /switch-2 list for the current filters
+// and page. Unfiltered Popular / New Discounts pages come from 400-card chunk
+// files; any filter or other sort needs the full catalog.
+export function switchListSource({
+  route = "/switch",
+  sort = "Popular",
+  page = 1,
+  lowFilter = "",
+  searchQuery = "",
+  publisherFilter = "",
+  filterField = "",
+  deckFilter = "",
+  priceRangeDropDown = "All Price Range",
+  regionFilter,
+} = {}) {
+  const hasRegionFilter = Array.isArray(regionFilter)
+    ? regionFilter.length > 0
+    : Boolean(regionFilter) && (
+      (Array.isArray(regionFilter.include) && regionFilter.include.length > 0) ||
+      (Array.isArray(regionFilter.available) && regionFilter.available.length > 0) ||
+      (Array.isArray(regionFilter.exclude) && regionFilter.exclude.length > 0) ||
+      typeof regionFilter === "string"
+    );
+  const narrowed = Boolean(lowFilter || searchQuery || publisherFilter || filterField || deckFilter)
+    || priceRangeDropDown !== "All Price Range"
+    || hasRegionFilter;
+  if (
+    !narrowed &&
+    (route === "/switch" || route === "/switch-2") &&
+    (sort === "Popular" || sort === "New Discounts")
+  ) {
+    const pageNumber = Math.max(1, Math.floor(Number(page) || 1));
+    const chunk = Math.floor((pageNumber - 1) / CHUNK_PAGES);
+    const prefix = `${route === "/switch-2" ? "switch2-" : ""}${sort === "New Discounts" ? "new-discounts" : "popular"}`;
+    return {
+      kind: "chunk",
+      path: `${dataRoot}/${prefix}-${chunk}.json.gz`,
+      offset: chunk * SWITCH_CHUNK_SIZE,
+    };
+  }
+  return { kind: "catalog", path: catalogPath, offset: 0 };
+}
+
+async function readSwitchMeta(path = metaPath, signal) {
+  const data = await readSwitchData(path, signal, { expectArray: false });
+  if (!Number.isFinite(data.total) || !Number.isFinite(data.switch2Total)
+    || !Number.isFinite(data.chunkSize)) {
+    throw new Error("Invalid Switch metadata");
+  }
+  return {
+    total: data.total,
+    switch2Total: data.switch2Total,
+    chunkSize: data.chunkSize,
+    cover: typeof data.cover === "string" ? data.cover : null,
+  };
+}
+
+let switchMeta = null;
+let switchMetaPromise = null;
+export function loadSwitchMeta() {
+  if (switchMeta) return Promise.resolve(switchMeta);
+  if (!switchMetaPromise) {
+    switchMetaPromise = readSwitchMeta()
+      .then((meta) => {
+        switchMeta = meta;
+        return meta;
+      })
+      .catch((error) => {
+        switchMetaPromise = null;
+        throw error;
+      });
+  }
+  return switchMetaPromise;
+}
+
+function useSwitchMeta(active) {
+  const [state, setState] = useState({});
+  const [attempt, setAttempt] = useState(0);
+  const current = state.active === active;
+  const meta = switchMeta || (current && state.meta) || null;
+  const error = Boolean(active && !meta && current && state.error);
+  const settled = Boolean(meta || error);
+  useEffect(() => {
+    if (!active || settled) return;
+    let cancelled = false;
+    loadSwitchMeta()
+      .then((value) => {
+        if (!cancelled) setState({ active, meta: value });
+      })
+      .catch(() => {
+        if (!cancelled) setState({ active, error: true });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [active, attempt, settled]);
+  return {
+    meta,
+    error,
+    retry: () => { setState({}); setAttempt((n) => n + 1); },
+  };
+}
+
+// Loads the Switch list data for the current sort/filters/page, falling back to
+// the full catalog when chunk or metadata files are unavailable.
+export function useSwitchList(active, options = {}) {
+  const metaState = useSwitchMeta(Boolean(active));
+  const meta = metaState.meta;
+  const route = options.route === "/switch-2" ? "/switch-2" : "/switch";
+  const routeTotal = meta ? (route === "/switch-2" ? meta.switch2Total : meta.total) : null;
+  const pageNumber = Math.max(1, Math.floor(Number(options.page) || 1));
+  const maxPage = routeTotal !== null ? Math.max(1, Math.ceil(routeTotal / SWITCH_PAGE_SIZE)) : null;
+  const requestPage = maxPage ? Math.min(pageNumber, maxPage) : pageNumber;
+  const wanted = active ? switchListSource({ ...options, route, page: requestPage }) : null;
+  const wantedKey = wanted ? `${wanted.kind}:${wanted.path}` : "";
+  const wantedKind = wanted ? wanted.kind : "";
+  const [failures, setFailures] = useState({});
+  const failed = Boolean(wantedKey && failures[wantedKey]);
+  const staleMeta = Boolean(meta && meta.chunkSize !== SWITCH_CHUNK_SIZE);
+  const fallback = Boolean(wanted && wantedKind !== "catalog"
+    && (failed || metaState.error || staleMeta));
+  const source = !wanted ? null : fallback
+    ? { kind: "catalog", path: catalogPath, offset: 0 }
+    : wanted;
+  // Chunk offsets depend on meta.total clamping, so wait for meta before requesting a chunk.
+  const ready = Boolean(source && (source.kind !== "chunk" || meta));
+  const file = useSwitchFile(ready ? source.path : null);
+
+  useEffect(() => {
+    if (!active || !wantedKind || wantedKind === "catalog" || !file.error) return;
+    setFailures((prev) => (prev[wantedKey] ? prev : { ...prev, [wantedKey]: true }));
+  }, [active, wantedKind, wantedKey, file.error]);
+
+  const chunked = Boolean(source && source.kind === "chunk");
+  const loading = Boolean(active && (
+    file.loading ||
+    (source && !ready) ||
+    (file.error && wantedKind && wantedKind !== "catalog")
+  ));
+  return {
+    rows: active && source ? file.rows : empty,
+    chunked,
+    total: chunked && routeTotal !== null ? routeTotal : null,
+    offset: chunked ? source.offset : 0,
+    cover: active && meta ? meta.cover : null,
+    loading,
+    error: Boolean(active && source && source.kind === "catalog" && file.error),
+    retry: () => {
+      setFailures({});
+      file.retry();
+      metaState.retry();
+    },
+  };
 }
 
 export function useSwitchGame(slug) {

@@ -50,6 +50,9 @@ import React from "react";
     setLowFilter,
     steamError,
     onSteamRetry,
+    waitingForSwitch,
+    switchError,
+    onSwitchRetry,
   }) => {
     const isSteam = platformDropDown === "Steam";
     const now = useSaleClock(isSteam);
@@ -112,8 +115,12 @@ import React from "react";
        
               {steamError ? (
                 <div role="alert">Steam games could not load. <button type="button" onClick={onSteamRetry}>Retry</button></div>
+              ) : switchError ? (
+                <div role="alert">Switch games could not load. <button type="button" onClick={onSwitchRetry}>Retry</button></div>
               ) : waitingForSteam ? (
                 <RouteLoadingFallback label="Loading all Steam games" />
+              ) : waitingForSwitch ? (
+                <RouteLoadingFallback label="Loading Switch games" />
               ) : filteredReviews.length > 0 ? (
                 <>
                   <Row xs={2} sm={3} md={4} lg={isSteam ? 5 : 4} className={isSteam ? "g-3 steam-grid" : "g-3"}>
@@ -123,6 +130,7 @@ import React from "react";
                       <div key={key}>
                         <GameCard
                           datam={datam}
+                          LowStatuses={review.LowStatuses}
                           Score={review.SCORE}
                           Title={review.Title}
                           SaleEnds={review.SaleEnds}

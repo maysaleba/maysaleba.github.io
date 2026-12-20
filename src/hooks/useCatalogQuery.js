@@ -42,6 +42,7 @@ export default function useCatalogQuery({
   filteredReviews,
   totalCount,
   dataReady = true,
+  waitForSaleStatus = true,
   page,
   jumpPage,
   setSearchQuery,
@@ -161,7 +162,7 @@ export default function useCatalogQuery({
   const total = Number.isFinite(totalCount) ? totalCount : filteredReviews.length;
   useEffect(() => {
     if (!hydrated || initialPageConsumedRef.current) return;
-    if (lowFilter && !saleStatus) return;
+    if (lowFilter && waitForSaleStatus && !saleStatus) return;
     if (!dataReady) return;
 
     const initial = initialPageRef.current || 1;
@@ -171,7 +172,7 @@ export default function useCatalogQuery({
 
     initialPageConsumedRef.current = true;
     initialPageRef.current = 1;
-  }, [hydrated, total, dataReady, page, jumpPage, lowFilter, saleStatus]);
+  }, [hydrated, total, dataReady, page, jumpPage, lowFilter, saleStatus, waitForSaleStatus]);
 
   useEffect(() => {
     if (!hydrated || !initialUrlAppliedRef.current) return;

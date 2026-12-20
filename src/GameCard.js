@@ -107,7 +107,8 @@ const GameCard = ({
   PhilippinesPrice,
   ESRBRating,
   IsPS4,
-  IsPS5
+  IsPS5,
+  LowStatuses,
 }) => {
 
 
@@ -596,13 +597,16 @@ else if (PlusPrice === 202020) {
 
 
   const [saleStatus, setSaleStatus] = useState(null);
+  const hasLowStatuses = Boolean(LowStatuses && Object.keys(LowStatuses).length);
   useEffect(() => {
+    // Chunk cards embed their LowStatuses, so the shared status file is not needed.
+    if (hasLowStatuses) return undefined;
     let alive = true;
     loadSaleStatus().then((d) => alive && setSaleStatus(d));
     return () => {
       alive = false;
     };
-  }, []);
+  }, [hasLowStatuses]);
 
   // Country code of the cheapest region (in PHP), used to look up the status
   function cheapestCountry() {
@@ -661,9 +665,10 @@ else if (PlusPrice === 202020) {
     return best;
   }
 
-  const lowStatus = saleStatus && Slug
-    ? resolveLowStatus(saleStatus[Slug], cheapestCountry())
-    : null;
+  const statuses = hasLowStatuses
+    ? LowStatuses
+    : saleStatus && Slug ? saleStatus[Slug] : null;
+  const lowStatus = statuses ? resolveLowStatus(statuses, cheapestCountry()) : null;
 
 function PlatformOverlay({ title, slug, isps4, isps5 }) {
   if (!slug) {
