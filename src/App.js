@@ -1,9 +1,9 @@
 import RouteLoadingFallback from "./components/RouteLoadingFallback";
 // App.js
-import React, { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import usePagination from "./usePagination.js";
 import { useSteamCatalog } from "./utils/steamCatalog";
-import switchCatalog from "./csvjson.json";
+import { useSwitchCatalog } from "./utils/switchCatalog";
 import playstationCatalog from "./csvjsontr.json";
 import "./App.css";
 import { BrowserRouter as Router, Route, useLocation } from "react-router-dom";
@@ -114,10 +114,7 @@ function popularCover(games) {
   return best?.Image;
 }
 
-const switchCover = popularCover(switchCatalog) || switchCatalog[0]?.Image;
-
-
-function CatalogBackground({ playstationDeals, steamCover }) {
+function CatalogBackground({ playstationDeals, steamCover, switchCover }) {
   const { pathname } = useLocation();
   const playstationCover = useMemo(() => popularCover(playstationDeals), [playstationDeals]);
   const covers = { "/steam": steamCover, "/playstation": playstationCover };
@@ -125,7 +122,10 @@ function CatalogBackground({ playstationDeals, steamCover }) {
 
   return (
     <BackgroundContainer aria-hidden="true">
-      <Background className="catalog-background" style={{ backgroundImage: `url("${image}")` }} />
+      <Background
+        className="catalog-background"
+        style={image ? { backgroundImage: `url("${image}")` } : undefined}
+      />
     </BackgroundContainer>
   );
 }
@@ -136,22 +136,41 @@ export default function Main() {
 
 function CatalogLoader() {
   const { pathname, search } = useLocation();
-  const active = pathname.replace(/\/$/, "").toLowerCase() === "/steam";
-  const { rows, loading, error, retry, partial } = useSteamCatalog(active, search);
-  if (loading) return <RouteLoadingFallback />;
-  if (error) return <div role="alert">Steam games could not load. <button onClick={retry}>Retry</button></div>;
-  return <CatalogApp steamCatalog={rows} partial={partial} />;
+  const path = pathname.replace(/\/$/, "").toLowerCase();
+  const active = path === "/steam";
+  const steamRoute = active || path.startsWith("/steam/");
+  const isSwitchDetail = path.startsWith("/games/");
+  const switchActive = !steamRoute && !isSwitchDetail;
+  const steam = useSteamCatalog(active, search);
+  const switchData = useSwitchCatalog(switchActive, search);
+  // Keep the last loaded catalog rows while on detail routes so navigating
+  // back preserves list pagination and scroll position (empty rows during the
+  // detail render collapsed the list data and reset the page).
+  const steamRowsRef = useRef(steam.rows);
+  const switchRowsRef = useRef(switchData.rows);
+  if (steam.rows.length) steamRowsRef.current = steam.rows;
+  if (switchData.rows.length) switchRowsRef.current = switchData.rows;
+  const steamRows = steam.rows.length ? steam.rows : steamRowsRef.current;
+  const switchRows = switchData.rows.length ? switchData.rows : switchRowsRef.current;
+  if (steam.loading || (switchActive && switchData.loading)) return <RouteLoadingFallback />;
+  if (steam.error) return <div role="alert">Steam games could not load. <button onClick={steam.retry}>Retry</button></div>;
+  if (switchActive && switchData.error) return <div role="alert">Switch games could not load. <button onClick={switchData.retry}>Retry</button></div>;
+  return <CatalogApp steamCatalog={steamRows} switchCatalog={switchRows} partial={steam.partial || switchData.partial} />;
 }
 
-function CatalogApp({ steamCatalog, partial }) {
+function CatalogApp({ steamCatalog, switchCatalog, partial }) {
   const steamCover = useMemo(() => popularCover(steamCatalog), [steamCatalog]);
+  const switchCover = useMemo(() => popularCover(switchCatalog) || switchCatalog[0]?.Image, [switchCatalog]);
 useEffect(() => {
   if ("scrollRestoration" in window.history) {
     window.history.scrollRestoration = "auto";
   }
 }, []);
 
-  const switchDeals = useMemo(() => switchCatalog.filter((review) => review.SaleStarted !== "0000-00-00"), []);
+  const switchDeals = useMemo(
+    () => switchCatalog.filter((review) => review.SaleStarted !== "0000-00-00"),
+    [switchCatalog]
+  );
   const playstationDeals = useMemo(() => playstationCatalog
     .map((review) => ({
       ...review,
@@ -501,7 +520,7 @@ const routePlatformField =
   setDarkMode={setDarkMode}
 />
 
-      <CatalogBackground steamCover={steamCover} playstationDeals={playstationDeals} />
+      <CatalogBackground steamCover={steamCover} switchCover={switchCover} playstationDeals={playstationDeals} />
 
       <Route exact path="/steam/games/:appid">
         <Suspense fallback={<RouteLoadingFallback />}>
@@ -520,6 +539,7 @@ const routePlatformField =
               <HomePage
                 filteredReviews={filteredReviews}
                 pageData={pageData}
+                reviewssw={switchCatalog}
                 reviewsps={latestField.filter((review) => review.platform === "Playstation")}
                 datam={datam}
               />

@@ -1,6 +1,7 @@
 import React from "react";
-import switchCatalog from "./csvjson.json";
 import playstationCatalog from "./csvjsontr.json";
+import RouteLoadingFallback from "./components/RouteLoadingFallback";
+import { useSwitchGame } from "./utils/switchCatalog";
 import { Card } from "react-bootstrap";
 import { Box, Paper, Link } from "@mui/material";
 import GameBackground from "./features/gameDetails/GameBackground";
@@ -53,8 +54,6 @@ var yyyy = today.getFullYear();
 
 today = yyyy + "-" + mm + "-" + dd;
 
-const games = [...switchCatalog, ...playstationCatalog];
-
 const GameDetailsPage = ({ makeswitch, datam, search, setSearch, match }) => {
   var usdExchange = JSON.stringify(datam.PHP) / JSON.stringify(datam.USD);
   var arsExchange = JSON.stringify(datam.PHP) / JSON.stringify(datam.ARS);
@@ -79,10 +78,16 @@ const GameDetailsPage = ({ makeswitch, datam, search, setSearch, match }) => {
 
   // {100*JSON.stringify(datam.usd)}
 
+  const slugParam = match.params.games;
+  const playstationMatch = playstationCatalog.find((game) => game.Slug === slugParam);
+  const switchGameState = useSwitchGame(playstationMatch ? null : slugParam);
+  const games = [
+    ...(switchGameState.item ? [switchGameState.item] : []),
+    ...playstationCatalog,
+  ];
   const matchGames = games.filter((game) => {
-    return game.Slug === match.params.games;
+    return game.Slug === slugParam;
   });
-
   const phpCeil = (value, placeholder = "₱--") =>
     Number.isFinite(Number(value))
       ? "₱" + Math.ceil(Number(value))
@@ -665,6 +670,15 @@ const GameDetailsPage = ({ makeswitch, datam, search, setSearch, match }) => {
               </Card.Body>
             </div>
           </Paper>
+        </div>
+      );
+    } else if (switchGameState.loading) {
+      return <RouteLoadingFallback />;
+    } else if (switchGameState.error) {
+      return (
+        <div role="alert">
+          Game details could not load.{" "}
+          <button onClick={switchGameState.retry}>Retry</button>
         </div>
       );
     } else {

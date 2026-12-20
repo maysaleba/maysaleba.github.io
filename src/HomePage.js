@@ -3,10 +3,9 @@ import GameCard from "./GameCard";
 import { Row } from "react-bootstrap";
 import "./Cards.css";
 import Paper from "@mui/material/Paper";
-import reviewssw from "./csvjson.json";
 import { Link } from "react-router-dom";
 
-const HomePage = ({ filteredReviews, pageData, reviewsps, datam  }) => {
+const HomePage = ({ filteredReviews, pageData, reviewssw = [], reviewsps, datam  }) => {
   // Legacy date calculations were removed because they are no longer needed.
 
   // var lastd = new Date(d.setDate(d.getDate() ));
