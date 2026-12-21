@@ -55,6 +55,9 @@ import React from "react";
     waitingForSwitch,
     switchError,
     onSwitchRetry,
+    waitingForPlaystation,
+    playstationError,
+    onPlaystationRetry,
   }) => {
     const isSteam = platformDropDown === "Steam";
     const now = useSaleClock(isSteam);
@@ -79,7 +82,8 @@ import React from "react";
     );
 
     const resultsLoading =
-      waitingForSteam || waitingForSwitch || steamError || switchError;
+      waitingForSteam || waitingForSwitch || waitingForPlaystation
+      || steamError || switchError || playstationError;
     const resultsTotal = Number.isFinite(totalCount)
       ? totalCount
       : filteredReviews.length;
@@ -147,10 +151,14 @@ import React from "react";
                 <div role="alert">Steam games could not load. <button type="button" onClick={onSteamRetry}>Retry</button></div>
               ) : switchError ? (
                 <div role="alert">Switch games could not load. <button type="button" onClick={onSwitchRetry}>Retry</button></div>
+              ) : playstationError ? (
+                <div role="alert">PlayStation games could not load. <button type="button" onClick={onPlaystationRetry}>Retry</button></div>
               ) : waitingForSteam ? (
                 <RouteLoadingFallback label="Loading all Steam games" />
               ) : waitingForSwitch ? (
                 <RouteLoadingFallback label="Loading Switch games" />
+              ) : waitingForPlaystation ? (
+                <RouteLoadingFallback label="Loading PlayStation games" />
               ) : filteredReviews.length > 0 ? (
                 <>
                   <Row xs={2} sm={3} md={4} lg={isSteam ? 5 : 4} className={isSteam ? "g-3 steam-grid" : "g-3"}>

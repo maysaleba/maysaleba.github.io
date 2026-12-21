@@ -231,6 +231,7 @@ const HomeSystemsPage = ({
   steamCatalog = [],
   switchHome = null,
   steamHome = null,
+  playstationHome = null,
   datam,
 }) => {
   const now = useSaleClock(true);
@@ -251,7 +252,7 @@ const HomeSystemsPage = ({
   };
   const homeBySystem = {
     switch: switchHome,
-    playstation: null,
+    playstation: playstationHome,
   };
 
   return (

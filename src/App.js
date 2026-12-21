@@ -3,7 +3,11 @@ import RouteLoadingFallback from "./components/RouteLoadingFallback";
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSteamCatalog, useSteamHome, useSteamList } from "./utils/steamCatalog";
 import { useSwitchCatalog, useSwitchHome, useSwitchList } from "./utils/switchCatalog";
-import playstationCatalog from "./csvjsontr.json";
+import {
+  usePlaystationCatalog,
+  usePlaystationHome,
+  usePlaystationList,
+} from "./utils/playstationCatalog";
 import "./App.css";
 import { BrowserRouter as Router, Route, useLocation } from "react-router-dom";
 import NaviBar from "./NaviBar";
@@ -114,10 +118,13 @@ function popularCover(games) {
   return best?.Image;
 }
 
-function CatalogBackground({ playstationDeals, steamCover, switchCover }) {
+function CatalogBackground({ playstationDeals, playstationCover, steamCover, switchCover }) {
   const { pathname } = useLocation();
-  const playstationCover = useMemo(() => popularCover(playstationDeals), [playstationDeals]);
-  const covers = { "/steam": steamHeroCover(steamCover), "/playstation": playstationCover };
+  const resolvedPlaystationCover = useMemo(
+    () => playstationCover || popularCover(playstationDeals),
+    [playstationCover, playstationDeals]
+  );
+  const covers = { "/steam": steamHeroCover(steamCover), "/playstation": resolvedPlaystationCover };
   const image = covers[pathname.replace(/\/$/, "").toLowerCase()] || switchCover;
 
   return (
@@ -141,81 +148,81 @@ function CatalogLoader() {
   const steamRoute = active || path.startsWith("/steam/");
   const isSwitchDetail = path.startsWith("/games/");
   const isSwitchList = path === "/switch" || path === "/switch-2";
+  const isPlaystationList = path === "/playstation";
   const isHome = path === "";
   // The home page only needs a tiny per-system summary (home.json.gz). The full
   // catalogues (15 MB + 30 MB of JSON) load only on their list routes. If the
   // summary files are missing, fall back to the full catalogues.
   const homeSwitch = useSwitchHome(isHome);
   const homeSteam = useSteamHome(isHome);
-  const homeMissing = isHome && (homeSwitch.error || homeSteam.error);
-  // /switch and /switch-2 load chunked lists inside CatalogApp, so the loader
-  // only needs the full Switch catalog for other routes (and home fallback).
-  const switchActive = !steamRoute && !isSwitchDetail && !isSwitchList && (!isHome || homeMissing);
+  const homePlaystation = usePlaystationHome(isHome);
+  const homeMissing = isHome && (homeSwitch.error || homeSteam.error || homePlaystation.error);
+  // /switch, /switch-2, and /playstation load chunked lists inside CatalogApp,
+  // so the loader only needs the full catalogs for other routes (and home
+  // fallback).
+  const switchActive = !steamRoute && !isSwitchDetail && !isSwitchList && !isPlaystationList
+    && (!isHome || homeMissing);
   // The /steam list loads its own chunked data inside CatalogApp, so the loader
   // only needs the full Steam catalog when the home summary is unavailable.
   const steam = useSteamCatalog(isHome && homeMissing, search);
   const switchData = useSwitchCatalog(switchActive, search);
+  const playstationActive = !steamRoute && !isSwitchDetail && !isSwitchList && !isPlaystationList
+    && (!isHome || homeMissing);
+  const playstationData = usePlaystationCatalog(playstationActive, search);
   // Keep the last loaded catalog rows while on detail routes so navigating
   // back preserves list pagination and scroll position (empty rows during the
   // detail render collapsed the list data and reset the page).
   const steamRowsRef = useRef(steam.rows);
   const switchRowsRef = useRef(switchData.rows);
+  const playstationRowsRef = useRef(playstationData.rows);
   if (steam.rows.length) steamRowsRef.current = steam.rows;
   if (switchData.rows.length) switchRowsRef.current = switchData.rows;
+  if (playstationData.rows.length) playstationRowsRef.current = playstationData.rows;
   const steamRows = steam.rows.length ? steam.rows : steamRowsRef.current;
   const switchRows = switchData.rows.length ? switchData.rows : switchRowsRef.current;
-  const homeLoading = isHome && !homeMissing && (homeSwitch.loading || homeSteam.loading);
-  if (homeLoading || (steam.loading && !steam.error) || (switchActive && switchData.loading)) return <RouteLoadingFallback />;
+  const playstationRows = playstationData.rows.length
+    ? playstationData.rows
+    : playstationRowsRef.current;
+  const homeLoading = isHome && !homeMissing
+    && (homeSwitch.loading || homeSteam.loading || homePlaystation.loading);
+  if (
+    homeLoading ||
+    (steam.loading && !steam.error) ||
+    (switchActive && switchData.loading) ||
+    (playstationActive && playstationData.loading)
+  ) {
+    return <RouteLoadingFallback />;
+  }
   if (steamRoute && steam.error) return <div role="alert">Steam games could not load. <button onClick={steam.retry}>Retry</button></div>;
   if (switchActive && switchData.error) return <div role="alert">Switch games could not load. <button onClick={switchData.retry}>Retry</button></div>;
+  if (playstationActive && playstationData.error) {
+    return <div role="alert">PlayStation games could not load. <button onClick={playstationData.retry}>Retry</button></div>;
+  }
   return (
     <CatalogApp
       steamCatalog={steamRows}
       switchCatalog={switchRows}
+      playstationCatalog={playstationRows}
       homeSwitch={homeSwitch.data}
       homeSteam={homeSteam.data}
-      partial={steam.partial || switchData.partial}
+      homePlaystation={homePlaystation.data}
+      partial={steam.partial || switchData.partial || playstationData.partial}
     />
   );
 }
 
-function CatalogApp({ steamCatalog, switchCatalog, homeSwitch = null, homeSteam = null, partial }) {
+function CatalogApp({ steamCatalog, switchCatalog, playstationCatalog = [], homeSwitch = null, homeSteam = null, homePlaystation = null, partial }) {
 useEffect(() => {
   if ("scrollRestoration" in window.history) {
     window.history.scrollRestoration = "auto";
   }
 }, []);
 
-  const playstationDeals = useMemo(() => playstationCatalog
-    .map((review) => ({
-      ...review,
-
-      platform: "Playstation",
-
-      IsPS4: Number(review.IsPS4),
-      IsPS5: Number(review.IsPS5),
-
-      platforms: [
-        Number(review.IsPS4) === 1 ? "PS4" : null,
-        Number(review.IsPS5) === 1 ? "PS5" : null,
-      ].filter(Boolean),
-
-      Image: review.Image || review.img,
-      URL: review.URL || review.url,
-      genre: review.genre || review.Genre,
-      description: review.description || "",
-
-      Price: review.trPrice || review.usPrice || "",
-      SalePrice: review.trSalePrice || review.usSalePrice || "",
-    }))
-    .filter(
-      (review) =>
-        review.ReleaseDate !== undefined &&
-        review.SaleEnds !== undefined &&
-        review.SaleStarted !== undefined &&
-        review.Publisher !== undefined &&
-        review.genre !== undefined
-    ), []);
+  const currentPath = window.location.pathname.replace(/\/$/, "").toLowerCase();
+  const isSteamList = currentPath === "/steam";
+  const isSteamRoute = isSteamList || currentPath.startsWith("/steam/");
+  const isSwitchList = currentPath === "/switch" || currentPath === "/switch-2";
+  const isPlaystationList = currentPath === "/playstation";
 
   // ---------------- helper to decode '+' → space ----------------
 
@@ -285,10 +292,6 @@ useEffect(() => {
   });
   const [saleStatus, setSaleStatus] = useState(null);
 
-  const currentPath = window.location.pathname.replace(/\/$/, "").toLowerCase();
-  const isSteamList = currentPath === "/steam";
-  const isSteamRoute = isSteamList || currentPath.startsWith("/steam/");
-  const isSwitchList = currentPath === "/switch" || currentPath === "/switch-2";
   const routePlatformField =
     currentPath === "/steam"
       ? "Steam"
@@ -301,8 +304,10 @@ useEffect(() => {
       : platformField;
 
   // Sale status is only needed for console low filters; the Steam route and
-  // chunked Switch views carry their own status data.
-  const needsSaleStatus = !isSteamRoute && (!isSwitchList || Boolean(lowFilter));
+  // chunked Switch/PlayStation views carry their own status data.
+  const needsSaleStatus = !isSteamRoute
+    && (!isSwitchList || Boolean(lowFilter))
+    && (!isPlaystationList || Boolean(lowFilter));
   useEffect(() => {
     if (!needsSaleStatus) return;
     loadSaleStatus().then(setSaleStatus);
@@ -334,6 +339,63 @@ useEffect(() => {
   const switchDeals = useMemo(
     () => switchRows.filter((review) => review.SaleStarted !== "0000-00-00"),
     [switchRows]
+  );
+
+  // ---------- PLAYSTATION DATA (chunked list view) ----------
+  const playstationList = usePlaystationList(isPlaystationList, {
+    route: currentPath,
+    sort: latestDropDown,
+    page,
+    lowFilter,
+    searchQuery,
+    publisherFilter,
+    filterField,
+    priceRangeDropDown,
+    regionFilter,
+  });
+  const lastPlaystationRowsRef = useRef(playstationCatalog);
+  if (isPlaystationList && playstationList.rows.length) {
+    lastPlaystationRowsRef.current = playstationList.rows;
+  }
+  const playstationRows = isPlaystationList
+    ? playstationList.rows
+    : playstationCatalog.length
+    ? playstationCatalog
+    : lastPlaystationRowsRef.current;
+  const playstationDeals = useMemo(() => playstationRows
+    .map((review) => ({
+      ...review,
+
+      platform: "Playstation",
+
+      IsPS4: Number(review.IsPS4),
+      IsPS5: Number(review.IsPS5),
+
+      platforms: [
+        Number(review.IsPS4) === 1 ? "PS4" : null,
+        Number(review.IsPS5) === 1 ? "PS5" : null,
+      ].filter(Boolean),
+
+      Image: review.Image || review.img,
+      URL: review.URL || review.url,
+      genre: review.genre || review.Genre,
+      description: review.description || "",
+
+      Price: review.trPrice || review.usPrice || "",
+      SalePrice: review.trSalePrice || review.usSalePrice || "",
+    }))
+    .filter(
+      (review) =>
+        review.ReleaseDate !== undefined &&
+        review.SaleEnds !== undefined &&
+        review.SaleStarted !== undefined &&
+        review.Publisher !== undefined &&
+        review.genre !== undefined
+    ), [playstationRows]);
+  const playstationCover = useMemo(
+    () => playstationList.cover || popularCover(playstationDeals)
+      || popularCover(homePlaystation?.trending || []) || homePlaystation?.trending?.[0]?.Image,
+    [playstationList.cover, playstationDeals, homePlaystation]
   );
 
   useEffect(() => {
@@ -449,8 +511,12 @@ useEffect(() => {
   ), [steamRows, latestDropDown]);
 
   const switchChunkRows = isSwitchList && switchList.chunked ? switchList.rows : null;
+  const playstationChunkRows = isPlaystationList && playstationList.chunked
+    ? playstationDeals
+    : null;
   let filteredReviews = useMemo(() => {
     if (switchChunkRows) return switchChunkRows;
+    if (playstationChunkRows) return playstationChunkRows;
     const filterContext = createCatalogFilterContext({
       filterField,
       searchQuery,
@@ -481,6 +547,7 @@ useEffect(() => {
     );
   }, [
       switchChunkRows,
+      playstationChunkRows,
       sortedSteam,
       latestField,
       filterField,
@@ -500,18 +567,24 @@ useEffect(() => {
       isDeepSale,
     ]);
 
-  // Chunked Steam/Switch pages carry the full catalog total in meta.json.gz;
-  // other sources paginate over their own filtered rows.
-  const filteredTotal = steamList.total ?? switchList.total ?? filteredReviews.length;
+  // Chunked Steam/Switch/PlayStation pages carry the full catalog total in
+  // meta.json.gz; other sources paginate over their own filtered rows.
+  const filteredTotal = steamList.total ?? switchList.total ?? playstationList.total ?? filteredReviews.length;
   const maxPage = Math.max(1, Math.ceil(filteredTotal / 40));
-  const listReady = (!isSteamList || !steamList.loading) && (!isSwitchList || !switchList.loading);
+  const listReady = (!isSteamList || !steamList.loading)
+    && (!isSwitchList || !switchList.loading)
+    && (!isPlaystationList || !playstationList.loading);
   const jumpPage = React.useCallback((next) => {
     const target = Math.max(1, Number(next) || 1);
     // While chunked data is loading the total is unknown; keep the requested
     // page so the loader fetches that page's chunk directly.
     setPage(listReady ? Math.min(target, maxPage) : target);
   }, [maxPage, listReady]);
-  const pageOffset = isSwitchList ? switchList.offset : steamList.offset;
+  const pageOffset = isSwitchList
+    ? switchList.offset
+    : isPlaystationList
+    ? playstationList.offset
+    : steamList.offset;
   const pageData = () => {
     const start = (page - 1) * 40 - pageOffset;
     return filteredReviews.slice(Math.max(0, start), Math.max(0, start) + 40);
@@ -570,6 +643,9 @@ useEffect(() => {
     onSteamRetry: steamList.retry,
     switchError: isSwitchList && switchList.error,
     onSwitchRetry: switchList.retry,
+    waitingForPlaystation: isPlaystationList && playstationList.loading,
+    playstationError: isPlaystationList && playstationList.error,
+    onPlaystationRetry: playstationList.retry,
     clearPriceRange,
     priceRangeDropDown,
     priceRangeLow,
@@ -615,7 +691,7 @@ useEffect(() => {
   // ---- route table (defaults + Helmet text per route) ----
   const ROUTES = createCatalogRoutes({
     switchGameCount: switchList.total ?? (isSwitchList ? switchRows.length : switchCatalog.length),
-    playstationGameCount: playstationDeals.length,
+    playstationGameCount: playstationList.total ?? playstationDeals.length,
   });
 
   return (
@@ -631,7 +707,12 @@ useEffect(() => {
   setDarkMode={setDarkMode}
 />
 
-      <CatalogBackground steamCover={steamCover} switchCover={switchCover} playstationDeals={playstationDeals} />
+      <CatalogBackground
+        steamCover={steamCover}
+        switchCover={switchCover}
+        playstationDeals={playstationDeals}
+        playstationCover={playstationCover}
+      />
 
       <Route exact path="/steam/games/:appid">
         <Suspense fallback={<RouteLoadingFallback />}>
@@ -653,6 +734,7 @@ useEffect(() => {
                 steamCatalog={steamRows}
                 switchHome={homeSwitch}
                 steamHome={homeSteam}
+                playstationHome={homePlaystation}
                 datam={datam}
               />
             </Suspense>

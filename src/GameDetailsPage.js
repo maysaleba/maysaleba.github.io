@@ -1,7 +1,7 @@
 import React from "react";
-import playstationCatalog from "./csvjsontr.json";
 import RouteLoadingFallback from "./components/RouteLoadingFallback";
 import { useSwitchGame } from "./utils/switchCatalog";
+import { usePlaystationGame } from "./utils/playstationCatalog";
 import { Card } from "react-bootstrap";
 import { Box, Paper, Link } from "@mui/material";
 import GameBackground from "./features/gameDetails/GameBackground";
@@ -79,11 +79,12 @@ const GameDetailsPage = ({ makeswitch, datam, search, setSearch, match }) => {
   // {100*JSON.stringify(datam.usd)}
 
   const slugParam = match.params.games;
-  const playstationMatch = playstationCatalog.find((game) => game.Slug === slugParam);
-  const switchGameState = useSwitchGame(playstationMatch ? null : slugParam);
+  const isPlaystationSlug = /-(ps4|ps5)(?:-(?:ps4|ps5))?$/.test(String(slugParam || ""));
+  const playstationGameState = usePlaystationGame(isPlaystationSlug ? slugParam : null);
+  const switchGameState = useSwitchGame(isPlaystationSlug ? null : slugParam);
   const games = [
     ...(switchGameState.item ? [switchGameState.item] : []),
-    ...playstationCatalog,
+    ...(playstationGameState.item ? [playstationGameState.item] : []),
   ];
   const matchGames = games.filter((game) => {
     return game.Slug === slugParam;
@@ -675,13 +676,14 @@ const GameDetailsPage = ({ makeswitch, datam, search, setSearch, match }) => {
           </Paper>
         </div>
       );
-    } else if (switchGameState.loading) {
+    } else if (switchGameState.loading || playstationGameState.loading) {
       return <RouteLoadingFallback />;
-    } else if (switchGameState.error) {
+    } else if (switchGameState.error || playstationGameState.error) {
+      const retry = switchGameState.error ? switchGameState.retry : playstationGameState.retry;
       return (
         <div role="alert">
           Game details could not load.{" "}
-          <button onClick={switchGameState.retry}>Retry</button>
+          <button onClick={retry}>Retry</button>
         </div>
       );
     } else {

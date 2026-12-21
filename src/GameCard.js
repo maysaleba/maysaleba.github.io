@@ -7,25 +7,19 @@ import { Box } from "@mui/material";
 import { Icon } from "@iconify/react";
 import { parseTurkeyPrice } from "./utils/regionalPrices";
 import { loadSwitchSaleStatus } from "./utils/switchCatalog";
+import { loadPlaystationSaleStatus } from "./utils/playstationCatalog";
 import { prefetchConsoleDetails } from "./utils/gamePrefetch";
 
 // import download from "./download.gif";
 // console.log("USD\n" + usdExchange + "\nARS\n" + arsExchange + "\nAUD\n" + audExchange + "\nBRL\n" + brlExchange + "\nCAD\n" + cadExchange + "\nCLP\n" + clpExchange + "\nCOP\n" + copExchange
 //   + "\nMXN\n" + mxnExchange + "\nPEN\n" + penExchange + "\nPLN\n" + plnExchange + "\nRUB\n" + rubExchange + "\nZAR\n" + zarExchange);
 
-const SALE_STATUS_URLS = [
-  "https://raw.githubusercontent.com/maysaleba/playstation-games/main/playstation_current_sale_status.json",
-];
 let saleStatusPromise = null;
 export const loadSaleStatus = () => {
   if (!saleStatusPromise) {
     saleStatusPromise = Promise.all([
       loadSwitchSaleStatus(),
-      ...SALE_STATUS_URLS.map((url) =>
-        fetch(url)
-          .then((r) => (r.ok ? r.json() : {}))
-          .catch(() => ({}))
-      ),
+      loadPlaystationSaleStatus(),
     ]).then((parts) => Object.assign({}, ...parts));
   }
   return saleStatusPromise;

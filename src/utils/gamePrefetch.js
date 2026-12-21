@@ -1,6 +1,7 @@
 import { prefetchDatablitzEntry } from "../features/gameDetails/datablitz";
 import { prefetchSwitchGame } from "./switchCatalog";
 import { prefetchSteamGame } from "./steamCatalog";
+import { prefetchPlaystationGame } from "./playstationCatalog";
 
 // PlayStation slugs always end with their console tags (-ps4, -ps5, -ps4-ps5);
 // those pages read the bundled PlayStation catalog and need no bucket fetch.
@@ -21,7 +22,8 @@ export function prefetchConsoleDetails(slug) {
   once(`console:${slug}`, () => {
     import("../GameDetailsPage").catch(() => {});
     prefetchDatablitzEntry(slug);
-    if (!PLAYSTATION_SLUG.test(String(slug))) prefetchSwitchGame(slug);
+    if (PLAYSTATION_SLUG.test(String(slug))) prefetchPlaystationGame(slug);
+    else prefetchSwitchGame(slug);
   });
 }
 
