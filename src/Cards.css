@@ -540,32 +540,42 @@ display: inline-block;  /* may not need this, but I've found I do */
 .empty-state {
   text-align: center;
   padding: 2rem 1rem 1rem;
-  color: var(--text-main);
+  color: var(--text-muted);
 }
 
 .empty-state h4 {
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.35rem;
+  font-family: 'Cairo', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-muted);
 }
 
 .empty-state p {
   margin-bottom: 0;
-  opacity: 0.85;
+  font-size: 13px;
+  color: var(--text-muted);
+  opacity: 0.8;
 }
 
 .empty-state-action {
-  margin-top: 1rem;
-  border: none;
-  border-radius: 999px;
-  padding: 0.65rem 1rem;
-  background: linear-gradient(135deg, #7c3aed, #4f46e5);
-  color: #fff;
+  margin-top: 0.9rem;
+  border: 1px solid var(--section-border);
+  border-radius: 4px;
+  padding: 0.4rem 0.75rem;
+  background: transparent;
+  color: var(--text-muted);
   cursor: pointer;
+  font-family: 'Cairo', sans-serif;
+  font-size: 12px;
   font-weight: 600;
-  box-shadow: 0 8px 20px rgba(79, 70, 229, 0.2);
 }
 
-.empty-state-action:hover {
-  transform: translateY(-1px);
+.empty-state-action:hover,
+.empty-state-action:focus-visible {
+  background: var(--surface-soft-bg);
+  border-color: rgba(90, 51, 255, 0.35);
+  color: var(--text-main);
 }
 
 @media (max-width: 767px) {
@@ -1204,6 +1214,299 @@ label:focus,
   transform: translateY(-50%);
   margin-left: 0;
   float: none;
+}
+
+/* --- Compact filter bar (FilterDropDown) --- */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px 6px;
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.filter-field {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+
+.filter-field-label {
+  padding-left: 2px;
+  font-family: 'Cairo', sans-serif;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  opacity: 0.85;
+}
+
+.results-stats {
+  margin: 0 0 8px;
+  padding: 0 2px;
+  font-family: 'Cairo', sans-serif;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-muted);
+  text-align: left;
+}
+
+.results-stats strong {
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+.filter-divider {
+  border: 0;
+  border-top: 1px solid rgba(120, 120, 140, 0.22);
+  background-color: transparent;
+  margin: 0 0 16px;
+  opacity: 1;
+}
+
+:root.dark-mode .filter-divider {
+  border-top-color: rgba(255, 255, 255, 0.14);
+}
+
+.filter-pill {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.btn.filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* The caret is a flex child (gap keeps it off the label), so centering the
+     button also centers the icon + label + caret group as one visual unit. */
+  gap: 5px;
+  min-height: 0;
+  height: 40px;
+  padding: 0 10px !important;
+  border-radius: 4px !important;
+  border: 1px solid rgba(90, 51, 255, 0.28) !important;
+  background-color: var(--surface-soft-bg) !important;
+  color: var(--text-main) !important;
+  font-family: 'Cairo', sans-serif !important;
+  font-size: 12.5px !important;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  /* Solid (hard-edged) drop shadow for a raised, 3D pill look. */
+  box-shadow: 0 3px 0 rgba(90, 51, 255, 0.2) !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease,
+    box-shadow 0.12s ease, transform 0.12s ease;
+}
+
+:root.dark-mode .btn.filter-toggle {
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  background-color: #3a3b3c !important;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45) !important;
+}
+
+.btn.filter-toggle:active,
+.btn.filter-toggle:active:focus,
+.dropdown.show > .btn.filter-toggle:active {
+  box-shadow: 0 1px 0 rgba(90, 51, 255, 0.2) !important;
+  transform: translateY(2px);
+}
+
+:root.dark-mode .btn.filter-toggle:active,
+:root.dark-mode .btn.filter-toggle:active:focus,
+:root.dark-mode .dropdown.show > .btn.filter-toggle:active {
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45) !important;
+}
+
+.btn.filter-toggle:hover,
+.btn.filter-toggle:focus,
+.btn.filter-toggle:focus-visible,
+.dropdown.show > .btn.filter-toggle {
+  background-color: #e6dcf5 !important;
+  border-color: rgba(90, 51, 255, 0.45) !important;
+  color: var(--text-main) !important;
+}
+
+:root.dark-mode .btn.filter-toggle:hover,
+:root.dark-mode .btn.filter-toggle:focus,
+:root.dark-mode .btn.filter-toggle:focus-visible,
+:root.dark-mode .dropdown.show > .btn.filter-toggle {
+  background-color: #4a4b4d !important;
+  border-color: rgba(255, 255, 255, 0.3) !important;
+}
+
+.btn.filter-toggle.is-active,
+.btn.filter-toggle.is-active:hover,
+.btn.filter-toggle.is-active:focus,
+.dropdown.show > .btn.filter-toggle.is-active {
+  background-color: rgba(90, 51, 255, 0.14) !important;
+  border-color: rgba(90, 51, 255, 0.55) !important;
+  color: #4b2ee0 !important;
+}
+
+:root.dark-mode .btn.filter-toggle.is-active,
+:root.dark-mode .btn.filter-toggle.is-active:hover,
+:root.dark-mode .btn.filter-toggle.is-active:focus,
+:root.dark-mode .dropdown.show > .btn.filter-toggle.is-active {
+  background-color: rgba(255, 186, 32, 0.12) !important;
+  border-color: rgba(255, 186, 32, 0.5) !important;
+  color: #ffba20 !important;
+}
+
+.btn.filter-toggle::after {
+  position: static !important;
+  transform: none !important;
+  float: none !important;
+  margin-left: 0 !important;
+  flex: 0 0 auto;
+  border-top-color: currentColor !important;
+  opacity: 0.55;
+}
+
+.filter-toggle-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.filter-toggle-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.filter-toggle-text {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  /* line-height 1 from the button clips descenders (e.g. the "g" in Region). */
+  line-height: 1.4;
+}
+
+.btn.filter-toggle .region-toggle-icon-wrap {
+  margin-right: 0;
+}
+
+/* Keep the superscript count on the icon's corner, inside the pill and clear
+   of the label (the icon/label gap is 6px). Slightly smaller than the legacy
+   16px badge so it stays unobtrusive inside the compact filter pill. */
+.btn.filter-toggle .region-icon-badge {
+  right: -2px;
+  min-width: 13px;
+  height: 13px;
+  padding: 0 3px;
+  font-size: 8.5px;
+  line-height: 1;
+}
+
+.filter-menu {
+  min-width: 176px !important;
+  width: max-content !important;
+  max-width: min(320px, calc(100vw - 32px)) !important;
+  padding: 6px !important;
+  margin-top: 6px !important;
+  border-radius: 6px !important;
+  border: 1px solid var(--section-border) !important;
+  box-shadow: 0 10px 28px rgba(15, 15, 40, 0.14) !important;
+}
+
+.filter-menu .dropdown-item {
+  border-radius: 0 !important;
+  padding: 7px 10px !important;
+  font-size: 13px !important;
+  line-height: 1.3;
+}
+
+.filter-menu.price-slider-menu {
+  min-width: min(280px, calc(100vw - 32px)) !important;
+  padding: 0 !important;
+}
+
+@media (max-width: 575.98px) {
+  /* Fixed 3-column grid: the six filters always stay in two rows, and long
+     values (e.g. "Role-Playing, RPG") truncate with an ellipsis instead of
+     wrapping the bar into a third row. */
+  .filter-bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 6px;
+    align-items: end;
+    margin-bottom: 8px;
+  }
+
+  .filter-field {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .filter-pill {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .filter-pill > .dropdown-toggle,
+  .filter-pill > .dropdown-menu {
+    width: 100% !important;
+  }
+
+  .btn.filter-toggle {
+    height: 38px;
+    gap: 4px;
+    padding: 0 6px !important;
+    font-size: 12px !important;
+  }
+
+  .filter-toggle-content {
+    min-width: 0;
+    max-width: 100%;
+    gap: 4px;
+  }
+
+  /* The platform icon costs 22px inside a ~101px column; without it the
+     "All Platforms" / "Playstation" labels fit without truncating. */
+  #dd-platform .filter-toggle-icon {
+    display: none;
+  }
+
+  .filter-toggle-text {
+    max-width: 100%;
+  }
+
+  .filter-field-label {
+    font-size: 9px;
+  }
+}
+
+@media (max-width: 359.98px) {
+  .btn.filter-toggle {
+    gap: 3px;
+    padding: 0 5px !important;
+    font-size: 10.5px !important;
+  }
+
+  .filter-toggle-content {
+    gap: 3px;
+  }
+
+  .filter-toggle-icon svg,
+  .filter-toggle-icon img {
+    width: 14px;
+    height: 14px;
+  }
+
+  .region-toggle-icon-wrap {
+    width: 15px;
+    height: 15px;
+  }
 }
 
 .price-slider-menu {
@@ -2191,6 +2494,22 @@ a.infotax:hover {
   .region-filter-text { display: none !important; }
   .dropdown-item.region-filter-item { padding: 10px 12px; min-height: 36px; }
   .price-slider-menu { min-width: min(260px, calc(100vw - 24px)); }
+}
+
+.steam-search-hint {
+  text-align: center;
+  margin: 0 16px 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-main);
+  opacity: 0.7;
+}
+
+.steam-search-hint a {
+  color: inherit;
+  font-weight: 500;
+  text-decoration: underline !important;
+  text-underline-offset: 2px;
 }
 
 /* --- Game Details Page Styles --- */

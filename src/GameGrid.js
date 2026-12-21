@@ -10,6 +10,7 @@ import React from "react";
   import PaginationItem from '@mui/material/PaginationItem';
   import Paper from '@mui/material/Paper';
   import useMediaQuery from '@mui/material/useMediaQuery';
+  import { Link } from 'react-router-dom';
 
   const GameGrid = ({  
     clearPriceRange,
@@ -34,6 +35,7 @@ import React from "react";
     filteredReviews, 
     pageData, 
     maxPage, 
+    totalCount,
     jumpPage,
     clearFilter,
     clearSearchChange,
@@ -76,6 +78,16 @@ import React from "react";
         hasActiveRegionFilter
     );
 
+    const resultsLoading =
+      waitingForSteam || waitingForSwitch || steamError || switchError;
+    const resultsTotal = Number.isFinite(totalCount)
+      ? totalCount
+      : filteredReviews.length;
+    const shownCount = resultsLoading ? 0 : Math.min(pageData().length, filteredReviews.length);
+    const rangeStart = shownCount ? (Math.max(1, page) - 1) * 40 + 1 : 0;
+    const rangeEnd = shownCount ? rangeStart + shownCount - 1 : 0;
+    const formatNumber = (value) => Number(value).toLocaleString("en-PH");
+
     return (
       <div>
 
@@ -99,7 +111,6 @@ import React from "react";
               latestDropDown={latestDropDown}
               onLatestChange={onLatestChange}
               onLatestDrop={onLatestDrop}
-              clearFilter={clearFilter}
               clearSearchChange={clearSearchChange}
               onFilterChange={onFilterChange}
               genreDropDown={genreDropDown}
@@ -112,6 +123,25 @@ import React from "react";
               setLowFilter={setLowFilter}
             />
           </div>
+
+          {platformDropDown === "All Platforms" && searchQuery && (
+            <p className="steam-search-hint">
+              Looking for Steam games?{" "}
+              <Link to={`/steam?${new URLSearchParams({ s: searchQuery }).toString()}`}>
+                Search &ldquo;{searchQuery}&rdquo; on Steam &rarr;
+              </Link>
+            </p>
+          )}
+
+          {!resultsLoading && resultsTotal > 0 && shownCount > 0 && (
+            <p className="results-stats">
+              Showing <strong>{formatNumber(rangeStart)}–{formatNumber(rangeEnd)}</strong> of{" "}
+              <strong>{formatNumber(resultsTotal)}</strong>{" "}
+              {resultsTotal === 1 ? "deal" : "deals"}
+            </p>
+          )}
+
+          <hr className="filter-divider" aria-hidden="true" />
        
               {steamError ? (
                 <div role="alert">Steam games could not load. <button type="button" onClick={onSteamRetry}>Retry</button></div>

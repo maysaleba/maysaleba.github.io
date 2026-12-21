@@ -262,7 +262,7 @@ export function steamListSource({
   return { kind: "catalog", path: catalogPath, offset: 0 };
 }
 
-function useSteamMeta(active) {
+export function useSteamMeta(active) {
   const [state, setState] = useState({});
   const [attempt, setAttempt] = useState(0);
   const current = state.active === active;
@@ -372,6 +372,7 @@ export async function readSteamHome(path = homePath, signal) {
 export function useSteamHome(active) {
   const [state, setState] = useState({});
   const [attempt, setAttempt] = useState(0);
+  const metaState = useSteamMeta(active);
   const ready = state.active === active && Boolean(state.data || state.error);
   useEffect(() => {
     if (!active || ready) return;
@@ -382,11 +383,15 @@ export function useSteamHome(active) {
     return () => controller.abort();
   }, [active, attempt, ready]);
   const current = state.active === active;
+  const metaTotal = metaState.meta ? metaState.meta.total : null;
+  const data = current && state.data ? { ...state.data, total: metaTotal ?? state.data.count } : null;
   return {
-    data: current && state.data ? state.data : null,
-    loading: Boolean(active && (!current || (!state.data && !state.error))),
+    data,
+    loading: Boolean(active && (
+      !current || (!state.data && !state.error) || (!metaTotal && !metaState.error)
+    )),
     error: Boolean(current && state.error),
-    retry: () => { setState({}); setAttempt(n => n + 1); },
+    retry: () => { setState({}); setAttempt(n => n + 1); metaState.retry(); },
   };
 }
 

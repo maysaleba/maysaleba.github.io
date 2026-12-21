@@ -1,6 +1,6 @@
 import { Switch2Icon } from "./features/gameDetails/Switch2Badge";
 import React, { useEffect, useMemo, useState } from "react";
-import { Container, Dropdown, Row, Col } from "react-bootstrap";
+import { Dropdown } from "react-bootstrap";
 import { deckIcons } from "./SteamBadges";
 import { DECK_RATINGS } from "./utils/catalogQuery";
 import Slider from "@mui/material/Slider";
@@ -11,16 +11,20 @@ import { Icon } from "@iconify/react";
 function DeckFilter({ value, onChange }) {
   const label = `Steam Deck compatibility: ${value || "All games"}`;
   const icon = rating => rating
-    ? <img src={deckIcons[rating]} width="18" height="18" alt="" />
-    : <Icon icon="simple-icons:steamdeck" width="18" aria-hidden="true" />;
+    ? <img src={deckIcons[rating]} width="16" height="16" alt="" />
+    : <Icon icon="simple-icons:steamdeck" width="16" aria-hidden="true" />;
 
   return (
-    <Dropdown className="m-1">
-      <Dropdown.Toggle size="sm" id="dd-deck" className="dropdown-style no-caret w-100"
+    <Dropdown className="filter-pill">
+      <Dropdown.Toggle size="sm" id="dd-deck"
+        className={`filter-toggle ${value ? "is-active" : ""}`}
         title={label} aria-label={label}>
-        {icon(value)}
+        <span className="filter-toggle-content">
+          <span className="filter-toggle-icon">{icon(value)}</span>
+          <span className="filter-toggle-text">{value || "Deck"}</span>
+        </span>
       </Dropdown.Toggle>
-      <Dropdown.Menu align="end" className="dropdown-style" style={{ zIndex: 2000 }}>
+      <Dropdown.Menu align="end" className="filter-menu" style={{ zIndex: 2000 }}>
         {["", ...DECK_RATINGS].map(rating => (
           <Dropdown.Item as="button" key={rating} active={value === rating}
             onClick={() => onChange(rating)}>
@@ -61,15 +65,14 @@ const FilterDropDown = (props) => {
     setLowFilter,
   } = props;
 
-
   const isSteam = platformDropDown === "Steam";
   const isPS = (platformDropDown || "").toLowerCase() === "playstation";
 
   const LOW_OPTIONS = [
-    { label: "All deals", value: "", icon: "mdi:trending-down" },
-    { label: "New historical low", value: "new_low", icon: "mdi:arrow-down-bold-circle" },
-    { label: "Matches all-time low", value: "matches_low", icon: "mdi:equal-box" },
-    { label: "Not an all-time low", value: "not_low", icon: "mdi:minus-circle-outline" },
+    { label: "All deals", short: "All deals", value: "", icon: "mdi:trending-down" },
+    { label: "New historical low", short: "New low", value: "new_low", icon: "mdi:arrow-down-bold-circle" },
+    { label: "Matches all-time low", short: "Matches low", value: "matches_low", icon: "mdi:equal-box" },
+    { label: "Not an all-time low", short: "Not a low", value: "not_low", icon: "mdi:minus-circle-outline" },
   ];
   const currentLow = LOW_OPTIONS.find((o) => o.value === (lowFilter || "")) || LOW_OPTIONS[0];
 
@@ -367,293 +370,311 @@ const AnyIcon = () => (
 
 
   return (
-<Container fluid="md">
-  <Row className="g-100 justify-content-md-center">
-    {/* Platform */}
-    <Col xs={2} md={2} className="col-style order-1">
-      <Dropdown className="m-1">
-<Dropdown.Toggle size="sm" id="dd-platform" className="dropdown-style no-caret w-100" title={platformDropDown}>
-  <span className="d-inline-flex align-items-center">
-    <span
-      className="d-flex align-items-center justify-content-center"
-      style={{ width: 22, height: 22 }}
-    >
-      {platformIcon(platformDropDown)}
-    </span>
-
-    <span
-      className="d-none"
-      title={platformDropDown}
-    >
-      {platformDropDown}
-    </span>
-  </span>
-</Dropdown.Toggle>
-        <Dropdown.Menu className="w-100 dropdown-style" style={{ zIndex: 2000 }}>
-          {PLATFORM_OPTIONS.map((opt) => (
-<Dropdown.Item as="button" key={opt.label} onClick={selectPlatform(opt)}>
-<span className="d-flex align-items-center">
-  <span
-    className="me-2 d-flex align-items-center justify-content-center"
-    style={{ width: 22, height: 22 }}
-  >
-    {platformIcon(opt.label)}
-  </span>
-
-  <span className="d-flex align-items-center">
-    {opt.label}
-  </span>
-</span>
-</Dropdown.Item>
-          ))}
-        </Dropdown.Menu>
-      </Dropdown>
-    </Col>
-
-    {/* Latest */}
-    <Col xs={6} md={6} className="col-style" style={{ order: 0 }}>
-      <Dropdown className="m-1">
-<Dropdown.Toggle size="sm" id="dd-latest" className="dropdown-style w-100">
-  <span
-    className="d-inline-block text-truncate align-middle"
-    style={{ maxWidth: 'calc(100% - 1.5rem)' }}
-    title={latestDropDown}
-  >
-    {latestDropDown}
-  </span>
-</Dropdown.Toggle>
-        <Dropdown.Menu className="w-100 dropdown-style" style={{ zIndex: 2000 }}>
-          {LATEST_OPTIONS.map((label) => (
-            <Dropdown.Item as="button" key={label} onClick={selectLatest(label)}>
-              {label}
-            </Dropdown.Item>
-          ))}
-        </Dropdown.Menu>
-      </Dropdown>
-    </Col>
-
-
-{/* Steam Deck compatibility or cheapest region */}
-<Col xs={2} md={2} className="col-style order-2">
-  {isSteam ? (
-    <DeckFilter value={deckFilter} onChange={setDeckFilter} />
-  ) : (
-  <Dropdown className="m-1" autoClose="outside">
-<Dropdown.Toggle size="sm" id="dd-cheapest" className="dropdown-style no-caret w-100" title="Region">
-  <span className="region-toggle-icon-wrap" aria-hidden>
-    {regionState.include.length + regionState.available.length === 1 && !regionState.exclude.length ? (
-      <span
-        className={`${regionIconClass(regionState.include[0] || regionState.available[0])} align-middle`}
-        style={{ display: "inline-block", width: 15, height: 15 }}
-      />
-    ) : (
-      <span className="region-toggle-any-icon">
-        <AnyGlyph />
-      </span>
-    )}
-
-    {selectedRegionCount > 0 && (
-      <span
-        className={`region-icon-badge ${
-          regionState.include.length && !regionState.available.length && !regionState.exclude.length
-            ? "is-include"
-            : regionState.available.length && !regionState.include.length && !regionState.exclude.length
-            ? "is-top3"
-            : regionState.exclude.length && !regionState.include.length && !regionState.available.length
-            ? "is-exclude"
-            : ""
-        }`}
-      >
-        {selectedRegionCount}
-      </span>
-    )}
-  </span>
-
-<span className="region-filter-text d-none">
-  Region
-</span>
-</Dropdown.Toggle>
-
-    <Dropdown.Menu className="w-100 dropdown-style" style={{ zIndex: 2000 }}>
-      <Dropdown.Item as="button" className="region-filter-item" onClick={clearRegions}>
-        <span className="d-inline-flex align-items-center">
-          <AnyIcon />
-          <span className="align-middle">Any</span>
-        </span>
-      </Dropdown.Item>
-
-      {sortedCheapestOptions.map((code) => {
-        const stateTitle = includeSet.has(code)
-          ? "Cheapest region only — click for available region"
-          : availableSet.has(code)
-          ? "Available in this region — click to exclude"
-          : excludeSet.has(code)
-          ? "Excluded — click to clear"
-          : "Click for cheapest only";
-
-        return (
-        <Dropdown.Item
-          as="button"
-          className={`region-filter-item ${regionRowClass(code)}`}
-          key={code}
-          onClick={() => cycleRegionState(code)}
-          title={stateTitle}
-          aria-label={`${REGION_LABEL[code] ?? code}: ${stateTitle}`}
-        >
-          <span className="d-inline-flex align-items-center">
-            <span
-              className={`${regionIconClass(code)} align-middle me-2`}
-              style={{ display: "inline-block", width: 15, height: 15 }}
-              aria-hidden
-            />
-            <span className="align-middle">{REGION_LABEL[code] ?? code}</span>
-          </span>
-        </Dropdown.Item>
-        );
-      })}
-    </Dropdown.Menu>
-  </Dropdown>
-  )}
-</Col>
-
-
-    {/* Price */}
-    <Col xs={6} md={6} className="col-style order-5">
-      <Dropdown
-        className="m-1"
-        autoClose={false}
-        show={priceMenuOpen}
-        onToggle={setPriceMenuOpen}
-      >
-<Dropdown.Toggle size="sm" id="dd-price" className="dropdown-style w-100">
-  <span
-    className="d-inline-block text-truncate align-middle"
-    style={{ maxWidth: 'calc(100% - 1.5rem)' }}
-    title={priceRangeDropDown === "All Price Range" ? "Any price" : sliderLabel}
-  >
-    {priceRangeDropDown === "All Price Range" ? "Any price" : sliderLabel}
-  </span>
-</Dropdown.Toggle>
-        <Dropdown.Menu className="w-100 dropdown-style price-slider-menu" style={{ zIndex: 2000 }}>
-          <div className="price-slider-content">
-            <div className="price-slider-inputs">
-              <label>
-                <span>Min</span>
-                <input
-                  type="number"
-                  min="0"
-                  max="2500"
-                  value={draftMinInput}
-                  onChange={(event) => setDraftMinInput(event.target.value)}
-                  onBlur={commitInputValues}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") event.currentTarget.blur();
-                  }}
-                  aria-label="Minimum price"
-                />
-              </label>
-              <label>
-                <span>Max</span>
-                <input
-                  type="number"
-                  min="1"
-                  max="2501"
-                  value={draftMaxInput}
-                  placeholder="2.5K+"
-                  onChange={(event) => setDraftMaxInput(event.target.value)}
-                  onBlur={commitInputValues}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") event.currentTarget.blur();
-                  }}
-                  aria-label="Maximum price"
-                />
-              </label>
-            </div>
-            <Slider
-              value={sliderValue}
-              min={0}
-              max={2501}
-              step={1}
-              minDistance={1}
-              onChange={(_, value) => setDraftSliderValue(value)}
-              onChangeCommitted={(_, value) => commitSliderValue(value)}
-              valueLabelDisplay="auto"
-              valueLabelFormat={(value) => value === 2501 ? "2.5K+" : `P${value.toLocaleString()}`}
-              getAriaLabel={index => index === 0 ? "Minimum price" : "Maximum price"}
-            />
-            <div className="price-slider-scale" aria-hidden="true">
-              <span>P0</span>
-              <span>P2.5K+</span>
-            </div>
-            <button
-              type="button"
-              className="price-slider-reset"
-              onClick={selectPrice("All Price Range")}
-            >
-              <Icon icon="mdi:restart" width="14" aria-hidden="true" />
-              <span>Reset price</span>
-            </button>
-          </div>
-        </Dropdown.Menu>
-      </Dropdown>
-    </Col>
-
-    {/* Genre */}
-    <Col xs={6} md={6} className="col-style" style={{ order: 4 }}>
-      <Dropdown className="m-1">
-<Dropdown.Toggle size="sm" id="dd-genre" className="dropdown-style w-100">
-  <span
-    className="d-inline-block text-truncate align-middle"
-    style={{ maxWidth: 'calc(100% - 1.5rem)' }}
-    title={genreDropDown}
-  >
-    {genreDropDown}
-  </span>
-</Dropdown.Toggle>
-        <Dropdown.Menu className="w-100 dropdown-style" style={{ zIndex: 2000 }}>
-          {GENRE_OPTIONS.map((label) => (
-            <Dropdown.Item as="button" key={label} onClick={selectGenre(label)}>
-              {label}
-            </Dropdown.Item>
-          ))}
-        </Dropdown.Menu>
-      </Dropdown>
-    </Col>
-
-    {/* All-time low status */}
-    {setLowFilter && (
-      <Col xs={2} md={2} className="col-style order-3">
-        <Dropdown className="m-1">
-          <Dropdown.Toggle
-            size="sm"
-            id="dd-lows"
-            className={`dropdown-style no-caret w-100 ${lowFilter ? `low-active low-${lowFilter}` : ""}`}
-            title={currentLow.label}
-          >
-            <Icon icon={currentLow.icon} width="18" aria-hidden="true" />
+    <div className="filter-bar">
+      {/* Platform */}
+      <div className="filter-field">
+        <span className="filter-field-label">Platform</span>
+        <Dropdown className="filter-pill">
+          <Dropdown.Toggle size="sm" id="dd-platform" className="filter-toggle" title={platformDropDown}>
+            <span className="filter-toggle-content">
+              <span className="filter-toggle-icon">{platformIcon(platformDropDown)}</span>
+              <span className="filter-toggle-text">{platformDropDown}</span>
+            </span>
           </Dropdown.Toggle>
-          <Dropdown.Menu align="end" className="dropdown-style" style={{ zIndex: 2000, minWidth: 210 }}>
-            {LOW_OPTIONS.map((opt) => (
+          <Dropdown.Menu className="filter-menu" style={{ zIndex: 2000 }}>
+            {PLATFORM_OPTIONS.map((opt) => (
               <Dropdown.Item
                 as="button"
                 key={opt.label}
-                active={(lowFilter || "") === opt.value}
-                onClick={() => setLowFilter(opt.value)}
+                active={platformDropDown === opt.label}
+                onClick={selectPlatform(opt)}
               >
-                <span className="d-inline-flex align-items-center">
-                  <Icon icon={opt.icon} width="16" className={`me-2 low-icon-${opt.value}`} aria-hidden="true" />
-                  {opt.label}
+                <span className="d-flex align-items-center">
+                  <span
+                    className="me-2 d-flex align-items-center justify-content-center"
+                    style={{ width: 22, height: 22 }}
+                  >
+                    {platformIcon(opt.label)}
+                  </span>
+                  <span className="d-flex align-items-center">{opt.label}</span>
                 </span>
               </Dropdown.Item>
             ))}
           </Dropdown.Menu>
         </Dropdown>
-      </Col>
-    )}
+      </div>
 
-  </Row>
-</Container>
+      {/* Latest */}
+      <div className="filter-field">
+        <span className="filter-field-label">Sort</span>
+        <Dropdown className="filter-pill">
+          <Dropdown.Toggle
+            size="sm"
+            id="dd-latest"
+            className={`filter-toggle ${latestDropDown !== "Popular" ? "is-active" : ""}`}
+            title={`Sort: ${latestDropDown}`}
+          >
+            <span className="filter-toggle-content">
+              <span className="filter-toggle-text">{latestDropDown}</span>
+            </span>
+          </Dropdown.Toggle>
+          <Dropdown.Menu className="filter-menu" style={{ zIndex: 2000 }}>
+            {LATEST_OPTIONS.map((label) => (
+              <Dropdown.Item
+                as="button"
+                key={label}
+                active={latestDropDown === label}
+                onClick={selectLatest(label)}
+              >
+                {label}
+              </Dropdown.Item>
+            ))}
+          </Dropdown.Menu>
+        </Dropdown>
+      </div>
 
+      {/* Steam Deck compatibility or region */}
+      {isSteam ? (
+        <div className="filter-field">
+          <span className="filter-field-label">Deck</span>
+          <DeckFilter value={deckFilter} onChange={setDeckFilter} />
+        </div>
+      ) : (
+        <div className="filter-field">
+          <span className="filter-field-label">Region</span>
+          <Dropdown className="filter-pill" autoClose="outside">
+            <Dropdown.Toggle
+              size="sm"
+              id="dd-cheapest"
+              className={`filter-toggle ${selectedRegionCount > 0 ? "is-active" : ""}`}
+              title="Region"
+            >
+              <span className="filter-toggle-content">
+                <span className="region-toggle-icon-wrap" aria-hidden>
+                  {regionState.include.length + regionState.available.length === 1 && !regionState.exclude.length ? (
+                    <span
+                      className={`${regionIconClass(regionState.include[0] || regionState.available[0])} align-middle`}
+                      style={{ display: "inline-block", width: 15, height: 15 }}
+                    />
+                  ) : (
+                    <span className="region-toggle-any-icon">
+                      <AnyGlyph />
+                    </span>
+                  )}
+
+                  {selectedRegionCount > 0 && (
+                    <span
+                      className={`region-icon-badge ${
+                        regionState.include.length && !regionState.available.length && !regionState.exclude.length
+                          ? "is-include"
+                          : regionState.available.length && !regionState.include.length && !regionState.exclude.length
+                          ? "is-top3"
+                          : regionState.exclude.length && !regionState.include.length && !regionState.available.length
+                          ? "is-exclude"
+                          : ""
+                      }`}
+                    >
+                      {selectedRegionCount}
+                    </span>
+                  )}
+                </span>
+                <span className="filter-toggle-text">Region</span>
+              </span>
+            </Dropdown.Toggle>
+
+            <Dropdown.Menu className="filter-menu" style={{ zIndex: 2000 }}>
+              <Dropdown.Item as="button" className="region-filter-item" onClick={clearRegions}>
+                <span className="d-inline-flex align-items-center">
+                  <AnyIcon />
+                  <span className="align-middle">Any</span>
+                </span>
+              </Dropdown.Item>
+
+              {sortedCheapestOptions.map((code) => {
+                const stateTitle = includeSet.has(code)
+                  ? "Cheapest region only — click for available region"
+                  : availableSet.has(code)
+                  ? "Available in this region — click to exclude"
+                  : excludeSet.has(code)
+                  ? "Excluded — click to clear"
+                  : "Click for cheapest only";
+
+                return (
+                  <Dropdown.Item
+                    as="button"
+                    className={`region-filter-item ${regionRowClass(code)}`}
+                    key={code}
+                    onClick={() => cycleRegionState(code)}
+                    title={stateTitle}
+                    aria-label={`${REGION_LABEL[code] ?? code}: ${stateTitle}`}
+                  >
+                    <span className="d-inline-flex align-items-center">
+                      <span
+                        className={`${regionIconClass(code)} align-middle me-2`}
+                        style={{ display: "inline-block", width: 15, height: 15 }}
+                        aria-hidden
+                      />
+                      <span className="align-middle">{REGION_LABEL[code] ?? code}</span>
+                    </span>
+                  </Dropdown.Item>
+                );
+              })}
+            </Dropdown.Menu>
+          </Dropdown>
+        </div>
+      )}
+
+      {/* Price */}
+      <div className="filter-field">
+        <span className="filter-field-label">Price</span>
+        <Dropdown
+          className="filter-pill"
+          autoClose={false}
+          show={priceMenuOpen}
+          onToggle={setPriceMenuOpen}
+        >
+          <Dropdown.Toggle
+            size="sm"
+            id="dd-price"
+            className={`filter-toggle ${priceRangeDropDown !== "All Price Range" ? "is-active" : ""}`}
+            title={priceRangeDropDown === "All Price Range" ? "Any price" : sliderLabel}
+          >
+            <span className="filter-toggle-content">
+              <span className="filter-toggle-text">
+                {priceRangeDropDown === "All Price Range" ? "Any price" : sliderLabel}
+              </span>
+            </span>
+          </Dropdown.Toggle>
+          <Dropdown.Menu className="filter-menu price-slider-menu" style={{ zIndex: 2000 }}>
+            <div className="price-slider-content">
+              <div className="price-slider-inputs">
+                <label>
+                  <span>Min</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="2500"
+                    value={draftMinInput}
+                    onChange={(event) => setDraftMinInput(event.target.value)}
+                    onBlur={commitInputValues}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") event.currentTarget.blur();
+                    }}
+                    aria-label="Minimum price"
+                  />
+                </label>
+                <label>
+                  <span>Max</span>
+                  <input
+                    type="number"
+                    min="1"
+                    max="2501"
+                    value={draftMaxInput}
+                    placeholder="2.5K+"
+                    onChange={(event) => setDraftMaxInput(event.target.value)}
+                    onBlur={commitInputValues}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") event.currentTarget.blur();
+                    }}
+                    aria-label="Maximum price"
+                  />
+                </label>
+              </div>
+              <Slider
+                value={sliderValue}
+                min={0}
+                max={2501}
+                step={1}
+                minDistance={1}
+                onChange={(_, value) => setDraftSliderValue(value)}
+                onChangeCommitted={(_, value) => commitSliderValue(value)}
+                valueLabelDisplay="auto"
+                valueLabelFormat={(value) => value === 2501 ? "2.5K+" : `P${value.toLocaleString()}`}
+                getAriaLabel={index => index === 0 ? "Minimum price" : "Maximum price"}
+              />
+              <div className="price-slider-scale" aria-hidden="true">
+                <span>P0</span>
+                <span>P2.5K+</span>
+              </div>
+              <button
+                type="button"
+                className="price-slider-reset"
+                onClick={selectPrice("All Price Range")}
+              >
+                <Icon icon="mdi:restart" width="14" aria-hidden="true" />
+                <span>Reset price</span>
+              </button>
+            </div>
+          </Dropdown.Menu>
+        </Dropdown>
+      </div>
+
+      {/* Genre */}
+      <div className="filter-field">
+        <span className="filter-field-label">Genre</span>
+        <Dropdown className="filter-pill">
+          <Dropdown.Toggle
+            size="sm"
+            id="dd-genre"
+            className={`filter-toggle ${genreDropDown !== "All Genres" ? "is-active" : ""}`}
+            title={genreDropDown}
+          >
+            <span className="filter-toggle-content">
+              <span className="filter-toggle-text">{genreDropDown}</span>
+            </span>
+          </Dropdown.Toggle>
+          <Dropdown.Menu className="filter-menu" style={{ zIndex: 2000 }}>
+            {GENRE_OPTIONS.map((label) => (
+              <Dropdown.Item
+                as="button"
+                key={label}
+                active={genreDropDown === label}
+                onClick={selectGenre(label)}
+              >
+                {label}
+              </Dropdown.Item>
+            ))}
+          </Dropdown.Menu>
+        </Dropdown>
+      </div>
+
+      {/* All-time low status */}
+      {setLowFilter && (
+        <div className="filter-field">
+          <span className="filter-field-label">All-time low</span>
+          <Dropdown className="filter-pill">
+            <Dropdown.Toggle
+              size="sm"
+              id="dd-lows"
+              className={`filter-toggle ${lowFilter ? `is-active low-active low-${lowFilter}` : ""}`}
+              title={currentLow.label}
+            >
+              <span className="filter-toggle-content">
+                <span className="filter-toggle-icon">
+                  <Icon icon={currentLow.icon} width="16" aria-hidden="true" />
+                </span>
+                <span className="filter-toggle-text">{currentLow.short}</span>
+              </span>
+            </Dropdown.Toggle>
+            <Dropdown.Menu align="end" className="filter-menu" style={{ zIndex: 2000 }}>
+              {LOW_OPTIONS.map((opt) => (
+                <Dropdown.Item
+                  as="button"
+                  key={opt.label}
+                  active={(lowFilter || "") === opt.value}
+                  onClick={() => setLowFilter(opt.value)}
+                >
+                  <span className="d-inline-flex align-items-center">
+                    <Icon icon={opt.icon} width="16" className={`me-2 low-icon-${opt.value}`} aria-hidden="true" />
+                    {opt.label}
+                  </span>
+                </Dropdown.Item>
+              ))}
+            </Dropdown.Menu>
+          </Dropdown>
+        </div>
+      )}
+    </div>
   );
 };
 

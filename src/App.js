@@ -362,15 +362,25 @@ useEffect(() => {
     setPriceRangeField(99999);
   };
 
+  const getRoutePlatformDefaults = (pathname = window.location.pathname) => {
+    const path = String(pathname || "").replace(/\/$/, "").toLowerCase();
+    if (path === "/steam") return { field: "Steam", label: "Steam" };
+    if (path === "/switch") return { field: "Switch", label: "Switch" };
+    if (path === "/switch-2") return { field: "Switch 2", label: "Switch 2" };
+    if (path === "/playstation") return { field: "Playstation", label: "Playstation" };
+    return { field: "", label: "All Platforms" };
+  };
+
   const clearFilter = () => {
     clearPriceRange();
     clearSearchChange();
     onDropDownChange("All Genres");
     onPriceRangeDrop("All Price Range");
-    if (window.location.pathname !== "/steam") {
-      onPlatformChange("");
-      onPlatformDrop("All Platforms");
-    }
+    // Reset the platform to this route's default (e.g. /playstation stays
+    // Playstation) instead of always falling back to All Platforms.
+    const routeDefaults = getRoutePlatformDefaults();
+    onPlatformChange(routeDefaults.field);
+    onPlatformDrop(routeDefaults.label);
     onFilterChange("");
     onLatestChange("Popular");
     onLatestDrop("Popular");
@@ -590,6 +600,7 @@ useEffect(() => {
     filteredReviews,
     pageData,
     maxPage,
+    totalCount: filteredTotal,
     datam,
     deckFilter,
     lowFilter,

@@ -103,7 +103,7 @@ return <SearchField searchText={searchText} setSearchText={setSearchText}
 />;
 };
 
-export function SearchField({ searchText, setSearchText, onClear, onSubmit, placeholder = "May Sale Ba...?" }) {
+export function SearchField({ searchText, setSearchText, onClear, onSubmit, placeholder = "May Sale Ba?" }) {
 return (
 	 <Box sx={{ flexGrow: 1 }}>
 	 	<Search sx={{width: {xs: '92vw', md: '50vw', lg: '30vw'}, margin: 'auto', marginBottom: '20px'}}>

@@ -7,7 +7,7 @@ import { Box, Paper, Link } from "@mui/material";
 import GameBackground from "./features/gameDetails/GameBackground";
 import enebalogo from "./flags/eneba.png";
 import xmark from "./flags/xmark.png";
-import { Redirect } from "react-router-dom";
+import { Link as RouterLink, Redirect } from "react-router-dom";
 import GoogleAds from "./AdSense";
 import { parseTurkeyPrice } from "./utils/regionalPrices";
 import { CircularProgressbar, buildStyles } from "react-circular-progressbar";
@@ -413,7 +413,10 @@ const GameDetailsPage = ({ makeswitch, datam, search, setSearch, match }) => {
             <>
               {" "}
 <Box className="info-tax-box">
-                You can only buy from Argentina using a valid Argentina payment method.
+                Argentina Price is based on 10k ARS top-up. You can only buy from Argentina via {" "}
+                <RouterLink className="infotax" to="/pasabuy">
+                  Pasabuy
+                </RouterLink>
 {/* <Box className="info-tax-box">
                 You can only buy from Argentina via {" "}
                 <RouterLink className="infotax" to="/pasabuy">

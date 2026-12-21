@@ -62,19 +62,27 @@ function buildPreviewLists(rows, count) {
   return { trending, fresh };
 }
 
-// Distinct on-sale titles per platform (same dedupe as the preview lists).
-function countTitles(rows) {
-  return uniqueByTitle(rows.filter(isValidSale)).length;
+// On-sale rows including platform variants (Switch vs Switch 2, PS4 vs PS5).
+// This matches the route totals so the home page and /switch, /playstation,
+// /steam, /allgames all report the same deal counts.
+function countDeals(rows) {
+  return rows.filter(isValidSale).length;
 }
 
-// Prefer the compact home.json.gz summary ({ count, trending, new }) exported by
-// the data repos; fall back to the full catalog rows when it is unavailable.
+// Prefer the compact home.json.gz summary ({ count, total, trending, new })
+// exported by the data repos; fall back to the full catalog rows when it is
+// unavailable. `total` is the raw row count matching the route stats; older
+// exports only have the deduplicated `count`, which is kept as a fallback.
 function resolvePreview(home, rows, count) {
   if (home && Array.isArray(home.trending) && Array.isArray(home.new)) {
-    return { count: Number(home.count) || 0, trending: home.trending, fresh: home.new };
+    const rawTotal = Number(home.total);
+    const total = Number.isFinite(rawTotal) && rawTotal > 0
+      ? rawTotal
+      : Number(home.count) || 0;
+    return { count: total, trending: home.trending, fresh: home.new };
   }
   const { trending, fresh } = buildPreviewLists(rows, count);
-  return { count: countTitles(rows), trending, fresh };
+  return { count: countDeals(rows), trending, fresh };
 }
 
 function formatCount(value) {

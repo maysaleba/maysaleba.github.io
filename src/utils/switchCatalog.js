@@ -214,7 +214,7 @@ export function loadSwitchMeta() {
   return switchMetaPromise;
 }
 
-function useSwitchMeta(active) {
+export function useSwitchMeta(active) {
   const [state, setState] = useState({});
   const [attempt, setAttempt] = useState(0);
   const current = state.active === active;
@@ -301,18 +301,23 @@ export function useSwitchGame(slug) {
 }
 
 // Compact home page summary exported by switch-catalog/exportSwitch.js:
-// { count, trending: [cards], new: [cards] }.
+// { count, trending: [cards], new: [cards] }. The home count must match the
+// /switch route total, which is the raw row count from meta.json.gz (home.count
+// is deduplicated by title, so PS4/PS5-style editions would be under-counted).
 export function useSwitchHome(active) {
   const file = useSwitchFile(active ? homePath : null, { expectArray: false });
+  const metaState = useSwitchMeta(active);
   const loaded = file.rows;
   const valid = Boolean(
     loaded && typeof loaded === "object" && Array.isArray(loaded.trending) && Array.isArray(loaded.new)
   );
+  const metaTotal = metaState.meta ? metaState.meta.total : null;
+  const metaLoading = Boolean(active && !metaTotal && !metaState.error);
   return {
-    data: valid ? loaded : null,
-    loading: file.loading,
+    data: valid ? { ...loaded, total: metaTotal ?? loaded.count } : null,
+    loading: file.loading || metaLoading,
     error: Boolean(file.error) || Boolean(loaded && !valid),
-    retry: file.retry,
+    retry: () => { file.retry(); metaState.retry(); },
   };
 }
 
