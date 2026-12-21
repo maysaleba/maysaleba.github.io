@@ -126,8 +126,28 @@ function Block({ label, route, query, emptyLabel, children }) {
   );
 }
 
-function ConsolePanel({ system, rows, home, datam }) {
+function PanelNotice({ notice }) {
+  if (!notice) return null;
+  return (
+    <div role="status" className="catalog-notice home-system-notice">
+      <span className="catalog-notice-item">
+        {notice.text}
+        {notice.retry && (
+          <button type="button" onClick={notice.retry}>Retry</button>
+        )}
+      </span>
+    </div>
+  );
+}
+
+function PanelLoading() {
+  return <p className="home-system-empty">Loading deals&hellip;</p>;
+}
+
+function ConsolePanel({ system, rows, home, datam, status = {} }) {
+  const { loading = false, notice = null } = status || {};
   const { count: totalTitles, trending, fresh } = resolvePreview(home, rows, CONSOLE_PREVIEW_COUNT);
+  const blocking = Boolean(notice?.blocking);
 
   const render = (games) =>
     games.map((review, index) => (
@@ -148,30 +168,41 @@ function ConsolePanel({ system, rows, home, datam }) {
           <Icon icon={system.icon} width="18" height="18" />
           <h2>{system.label}</h2>
         </Link>
-        <span className="home-system-count">{formatDealCount(totalTitles)}</span>
+        {!loading && !blocking && (
+          <span className="home-system-count">{formatDealCount(totalTitles)}</span>
+        )}
       </header>
-      <Block
-        label="Trending"
-        route={system.route}
-        query={TRENDING_QUERY}
-        emptyLabel="No active deals."
-      >
-        {trending.length ? <div className="home-games-list">{render(trending)}</div> : null}
-      </Block>
-      <Block
-        label="New"
-        route={system.route}
-        query={NEW_QUERY}
-        emptyLabel="No new deals."
-      >
-        {fresh.length ? <div className="home-games-list">{render(fresh)}</div> : null}
-      </Block>
+      <PanelNotice notice={notice} />
+      {loading ? (
+        <PanelLoading />
+      ) : blocking ? null : (
+        <>
+          <Block
+            label="Trending"
+            route={system.route}
+            query={TRENDING_QUERY}
+            emptyLabel="No active deals."
+          >
+            {trending.length ? <div className="home-games-list">{render(trending)}</div> : null}
+          </Block>
+          <Block
+            label="New"
+            route={system.route}
+            query={NEW_QUERY}
+            emptyLabel="No new deals."
+          >
+            {fresh.length ? <div className="home-games-list">{render(fresh)}</div> : null}
+          </Block>
+        </>
+      )}
     </section>
   );
 }
 
-function SteamPanel({ rows, home, now }) {
+function SteamPanel({ rows, home, now, status = {} }) {
+  const { loading = false, notice = null } = status || {};
   const { count: totalTitles, trending, fresh } = resolvePreview(home, rows, STEAM_PREVIEW_COUNT);
+  const blocking = Boolean(notice?.blocking);
 
   const render = (games) =>
     games.map((review, index) => (
@@ -197,30 +228,37 @@ function SteamPanel({ rows, home, now }) {
           <Icon icon={STEAM_SYSTEM.icon} width="18" height="18" />
           <h2>{STEAM_SYSTEM.label}</h2>
         </Link>
-        <span className="home-system-count">{formatDealCount(totalTitles)}</span>
+        {!loading && !blocking && (
+          <span className="home-system-count">{formatDealCount(totalTitles)}</span>
+        )}
       </header>
-      <div className="home-steam-columns">
-        <Block
-          label="Trending"
-          route={STEAM_SYSTEM.route}
-          query={TRENDING_QUERY}
-          emptyLabel="No active deals."
-        >
-          {trending.length ? (
-            <div className="home-games-list home-steam-list">{render(trending)}</div>
-          ) : null}
-        </Block>
-        <Block
-          label="New"
-          route={STEAM_SYSTEM.route}
-          query={NEW_QUERY}
-          emptyLabel="No new deals."
-        >
-          {fresh.length ? (
-            <div className="home-games-list home-steam-list">{render(fresh)}</div>
-          ) : null}
-        </Block>
-      </div>
+      <PanelNotice notice={notice} />
+      {loading ? (
+        <PanelLoading />
+      ) : blocking ? null : (
+        <div className="home-steam-columns">
+          <Block
+            label="Trending"
+            route={STEAM_SYSTEM.route}
+            query={TRENDING_QUERY}
+            emptyLabel="No active deals."
+          >
+            {trending.length ? (
+              <div className="home-games-list home-steam-list">{render(trending)}</div>
+            ) : null}
+          </Block>
+          <Block
+            label="New"
+            route={STEAM_SYSTEM.route}
+            query={NEW_QUERY}
+            emptyLabel="No new deals."
+          >
+            {fresh.length ? (
+              <div className="home-games-list home-steam-list">{render(fresh)}</div>
+            ) : null}
+          </Block>
+        </div>
+      )}
     </section>
   );
 }
@@ -232,6 +270,7 @@ const HomeSystemsPage = ({
   switchHome = null,
   steamHome = null,
   playstationHome = null,
+  homeStatus = null,
   datam,
 }) => {
   const now = useSaleClock(true);
@@ -264,11 +303,17 @@ const HomeSystemsPage = ({
             system={system}
             rows={rowsBySystem[system.key] || []}
             home={homeBySystem[system.key]}
+            status={homeStatus?.[system.key]}
             datam={datam}
           />
         ))}
       </div>
-      <SteamPanel rows={steamCatalog} home={steamHome} now={now} />
+      <SteamPanel
+        rows={steamCatalog}
+        home={steamHome}
+        now={now}
+        status={homeStatus?.steam}
+      />
     </div>
   );
 };

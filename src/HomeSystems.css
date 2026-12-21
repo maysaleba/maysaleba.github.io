@@ -117,6 +117,15 @@
   font-size: 0.72rem;
 }
 
+/* Per-platform load notices sit inside their own panel so one failing catalog
+   does not disturb the other panels on the home page. */
+.home-system-notice {
+  justify-content: flex-start;
+  margin: 0 0 0.45rem;
+  font-size: 0.7rem;
+  text-align: left;
+}
+
 /* Console panels: tracker-style rows (cover left, stacked details right).
    Inspired by IsThereAnyDeal / Deku Deals list rows: title, then a price
    line with discount pill, struck original price, bold sale price and tags. */

@@ -188,37 +188,66 @@ function CatalogLoader() {
     : playstationRowsRef.current;
   const homeLoading = isHome
     && (homeSwitch.loading || homeSteam.loading || homePlaystation.loading);
-  if (
-    homeLoading ||
+  // On the home page, a missing home.json.gz falls back to the full catalog.
+  // Do not hold the whole page for that fallback: healthy panels render right
+  // away and the affected panel shows its own loading or error notice.
+  const routeCatalogLoading = !isHome && (
     (steam.loading && !steam.error) ||
     (switchActive && switchData.loading) ||
     (playstationActive && playstationData.loading)
-  ) {
+  );
+  if (homeLoading || routeCatalogLoading) {
     return <RouteLoadingFallback />;
   }
   // Keep the page rendered when a catalog fails: the preview (or whatever rows
-  // loaded) stays usable and the notice is shown inside the list container.
+  // loaded) stays usable and the notice is shown inside the list container
+  // (or inside the platform panel on the home page).
   const catalogIssues = [];
-  if (switchActive && switchData.error) {
-    catalogIssues.push({
-      name: "Switch",
-      retry: switchData.retry,
-      preview: switchData.rows.length > 0,
-    });
-  }
-  if (steam.error) {
-    catalogIssues.push({
-      name: "Steam",
-      retry: steam.retry,
-      preview: steam.rows.length > 0,
-    });
-  }
-  if (playstationActive && playstationData.error) {
-    catalogIssues.push({
-      name: "PlayStation",
-      retry: playstationData.retry,
-      preview: playstationData.rows.length > 0,
-    });
+  let homeStatus = null;
+  if (isHome) {
+    const homePanel = (name, missing, loading, error, retry, rows) => {
+      let notice = null;
+      if (missing && error) {
+        [notice] = buildCatalogNotices([{ name, retry, preview: rows.length > 0 }]);
+      }
+      return { loading: Boolean(missing && loading && !rows.length), notice };
+    };
+    homeStatus = {
+      switch: homePanel(
+        "Switch", switchHomeMissing, switchData.loading, switchData.error,
+        switchData.retry, switchRows
+      ),
+      steam: homePanel(
+        "Steam", steamHomeMissing, steam.loading, steam.error,
+        steam.retry, steamRows
+      ),
+      playstation: homePanel(
+        "PlayStation", playstationHomeMissing, playstationData.loading, playstationData.error,
+        playstationData.retry, playstationRows
+      ),
+    };
+  } else {
+    if (switchActive && switchData.error) {
+      catalogIssues.push({
+        name: "Switch",
+        retry: switchData.retry,
+        preview: switchData.rows.length > 0,
+      });
+    }
+    if (steam.error) {
+      catalogIssues.push({
+        name: "Steam",
+        retry: steam.retry,
+        preview: steam.rows.length > 0,
+      });
+    }
+    if (playstationActive && playstationData.error) {
+      catalogIssues.push({
+        name: "PlayStation",
+        retry: playstationData.retry,
+        preview: playstationData.rows.length > 0,
+      });
+    }
   }
   return (
     <CatalogApp
@@ -230,6 +259,7 @@ function CatalogLoader() {
       homePlaystation={homePlaystation.data}
       partial={steam.partial || switchData.partial || playstationData.partial}
       catalogIssues={catalogIssues}
+      homeStatus={homeStatus}
     />
   );
 }
@@ -244,7 +274,7 @@ export function buildCatalogNotices(issues = []) {
   }));
 }
 
-function CatalogApp({ steamCatalog, switchCatalog, playstationCatalog = [], homeSwitch = null, homeSteam = null, homePlaystation = null, partial, catalogIssues = [] }) {
+function CatalogApp({ steamCatalog, switchCatalog, playstationCatalog = [], homeSwitch = null, homeSteam = null, homePlaystation = null, partial, catalogIssues = [], homeStatus = null }) {
 useEffect(() => {
   if ("scrollRestoration" in window.history) {
     window.history.scrollRestoration = "auto";
@@ -785,6 +815,7 @@ useEffect(() => {
                 switchHome={homeSwitch}
                 steamHome={homeSteam}
                 playstationHome={homePlaystation}
+                homeStatus={homeStatus}
                 datam={datam}
               />
             </Suspense>
