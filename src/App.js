@@ -196,27 +196,30 @@ function CatalogLoader() {
   ) {
     return <RouteLoadingFallback />;
   }
-  // When the full catalog fails but the small preview loaded, keep showing the
-  // preview and warn instead of replacing the whole page with an error.
-  const loadWarnings = [];
-  if (switchActive && switchData.error && switchData.rows.length) {
-    loadWarnings.push({ name: "Switch", retry: switchData.retry });
+  // Keep the page rendered when a catalog fails: the preview (or whatever rows
+  // loaded) stays usable and the notice is shown inside the list container.
+  const catalogIssues = [];
+  if (switchActive && switchData.error) {
+    catalogIssues.push({
+      name: "Switch",
+      retry: switchData.retry,
+      preview: switchData.rows.length > 0,
+    });
   }
-  if (steam.error && steam.rows.length) {
-    loadWarnings.push({ name: "Steam", retry: steam.retry });
+  if (steam.error) {
+    catalogIssues.push({
+      name: "Steam",
+      retry: steam.retry,
+      preview: steam.rows.length > 0,
+    });
   }
-  if (playstationActive && playstationData.error && playstationData.rows.length) {
-    loadWarnings.push({ name: "PlayStation", retry: playstationData.retry });
+  if (playstationActive && playstationData.error) {
+    catalogIssues.push({
+      name: "PlayStation",
+      retry: playstationData.retry,
+      preview: playstationData.rows.length > 0,
+    });
   }
-  if (steamRoute && steam.error && !steam.rows.length) return <div role="alert">Steam games could not load. <button onClick={steam.retry}>Retry</button></div>;
-  if (switchActive && switchData.error && !switchData.rows.length) return <div role="alert">Switch games could not load. <button onClick={switchData.retry}>Retry</button></div>;
-  if (playstationActive && playstationData.error && !playstationData.rows.length) {
-    return <div role="alert">PlayStation games could not load. <button onClick={playstationData.retry}>Retry</button></div>;
-  }
-  const catalogWarning = loadWarnings.length
-    ? `${loadWarnings.map((warning) => warning.name).join(", ")} data could not fully load. Showing a preview of the deals.`
-    : "";
-  const onCatalogWarningRetry = () => loadWarnings.forEach((warning) => warning.retry());
   return (
     <CatalogApp
       steamCatalog={steamRows}
@@ -226,13 +229,22 @@ function CatalogLoader() {
       homeSteam={homeSteam.data}
       homePlaystation={homePlaystation.data}
       partial={steam.partial || switchData.partial || playstationData.partial}
-      catalogWarning={catalogWarning}
-      onCatalogWarningRetry={onCatalogWarningRetry}
+      catalogIssues={catalogIssues}
     />
   );
 }
 
-function CatalogApp({ steamCatalog, switchCatalog, playstationCatalog = [], homeSwitch = null, homeSteam = null, homePlaystation = null, partial, catalogWarning = "", onCatalogWarningRetry }) {
+export function buildCatalogNotices(issues = []) {
+  return (issues || []).map((issue) => ({
+    text: issue.preview
+      ? `${issue.name} data could not fully load. Showing a preview of the deals.`
+      : `${issue.name} games could not load.`,
+    retry: issue.retry,
+    blocking: !issue.preview,
+  }));
+}
+
+function CatalogApp({ steamCatalog, switchCatalog, playstationCatalog = [], homeSwitch = null, homeSteam = null, homePlaystation = null, partial, catalogIssues = [] }) {
 useEffect(() => {
   if ("scrollRestoration" in window.history) {
     window.history.scrollRestoration = "auto";
@@ -643,6 +655,10 @@ useEffect(() => {
     onPriceRangeChange,
   });
 
+  const catalogNotices = buildCatalogNotices(catalogIssues);
+  const hasGameGridRoute = ["/allgames", "/switch", "/switch-2", "/playstation", "/steam"]
+    .includes(currentPath);
+
   // ---- props for child components (Search + CardGroup) ----
   const SearchCmpProps = {
     onPlatformChange,
@@ -667,6 +683,7 @@ useEffect(() => {
     waitingForPlaystation: isPlaystationList && playstationList.loading,
     playstationError: isPlaystationList && playstationList.error,
     onPlaystationRetry: playstationList.retry,
+    catalogNotices,
     clearPriceRange,
     priceRangeDropDown,
     priceRangeLow,
@@ -727,13 +744,16 @@ useEffect(() => {
   darkMode={darkMode}
   setDarkMode={setDarkMode}
 />
-
-      {catalogWarning && (
-        <div role="status" className="catalog-warning">
-          {catalogWarning}{" "}
-          {onCatalogWarningRetry && (
-            <button type="button" onClick={onCatalogWarningRetry}>Retry</button>
-          )}
+      {!hasGameGridRoute && catalogNotices.length > 0 && (
+        <div role="status" className="catalog-notice catalog-notice-page">
+          {catalogNotices.map((notice, index) => (
+            <span key={index}>
+              {notice.text}{" "}
+              {notice.retry && (
+                <button type="button" onClick={notice.retry}>Retry</button>
+              )}
+            </span>
+          ))}
         </div>
       )}
 

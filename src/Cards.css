@@ -2512,24 +2512,40 @@ a.infotax:hover {
   text-underline-offset: 2px;
 }
 
-.catalog-warning {
-  margin: 0 16px 12px;
-  padding: 8px 12px;
-  border-radius: 6px;
-  background: rgba(255, 193, 7, 0.15);
+.catalog-notice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 2px 16px 4px;
+  font-size: 12px;
+  line-height: 1.4;
   color: var(--text-main);
-  font-size: 13px;
+  opacity: 0.65;
   text-align: center;
 }
 
-.catalog-warning button {
-  margin-left: 6px;
-  border: 1px solid currentColor;
-  border-radius: 4px;
+.catalog-notice-page {
+  margin: 0 16px 12px;
+}
+
+.catalog-notice-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.catalog-notice button {
+  border: none;
   background: transparent;
+  padding: 0;
+  margin: 0;
   color: inherit;
-  font-size: 12px;
-  padding: 2px 8px;
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
 }
 
 /* --- Game Details Page Styles --- */

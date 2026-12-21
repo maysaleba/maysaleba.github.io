@@ -58,6 +58,7 @@ import React from "react";
     waitingForPlaystation,
     playstationError,
     onPlaystationRetry,
+    catalogNotices = [],
   }) => {
     const isSteam = platformDropDown === "Steam";
     const now = useSaleClock(isSteam);
@@ -81,9 +82,23 @@ import React from "react";
         hasActiveRegionFilter
     );
 
+    const listError = steamError
+      ? { name: "Steam", retry: onSteamRetry }
+      : switchError
+      ? { name: "Switch", retry: onSwitchRetry }
+      : playstationError
+      ? { name: "PlayStation", retry: onPlaystationRetry }
+      : null;
+    const notices = listError
+      ? [
+          ...(catalogNotices || []),
+          { text: `${listError.name} games could not load.`, retry: listError.retry, blocking: true },
+        ]
+      : catalogNotices || [];
+    const hasBlockingNotice = notices.some((notice) => notice.blocking);
+
     const resultsLoading =
-      waitingForSteam || waitingForSwitch || waitingForPlaystation
-      || steamError || switchError || playstationError;
+      waitingForSteam || waitingForSwitch || waitingForPlaystation;
     const resultsTotal = Number.isFinite(totalCount)
       ? totalCount
       : filteredReviews.length;
@@ -128,6 +143,19 @@ import React from "react";
             />
           </div>
 
+          {notices.length > 0 && (
+            <div role="status" className="catalog-notice">
+              {notices.map((notice, index) => (
+                <span key={index} className="catalog-notice-item">
+                  {notice.text}
+                  {notice.retry && (
+                    <button type="button" onClick={notice.retry}>Retry</button>
+                  )}
+                </span>
+              ))}
+            </div>
+          )}
+
           {platformDropDown === "All Platforms" && searchQuery && (
             <p className="steam-search-hint">
               Looking for Steam games?{" "}
@@ -147,13 +175,7 @@ import React from "react";
 
           <hr className="filter-divider" aria-hidden="true" />
        
-              {steamError ? (
-                <div role="alert">Steam games could not load. <button type="button" onClick={onSteamRetry}>Retry</button></div>
-              ) : switchError ? (
-                <div role="alert">Switch games could not load. <button type="button" onClick={onSwitchRetry}>Retry</button></div>
-              ) : playstationError ? (
-                <div role="alert">PlayStation games could not load. <button type="button" onClick={onPlaystationRetry}>Retry</button></div>
-              ) : waitingForSteam ? (
+              {waitingForSteam ? (
                 <RouteLoadingFallback label="Loading all Steam games" />
               ) : waitingForSwitch ? (
                 <RouteLoadingFallback label="Loading Switch games" />
@@ -221,7 +243,7 @@ import React from "react";
                     ))}
                   </Row>
                 </>
-              ) : (
+              ) : hasBlockingNotice ? null : (
                 <div className="empty-state">
                   <h4>No deals match your current filters.</h4>
                   <p>Try widening your search or clearing the active filters to see more deals.</p>
