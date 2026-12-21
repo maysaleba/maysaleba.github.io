@@ -74,31 +74,6 @@ export function loadPlaystationSaleStatus() {
   return statusPromise;
 }
 
-let catalogPromise = null;
-let catalogCache = null;
-
-export function loadPlaystationCatalog() {
-  if (catalogCache) return Promise.resolve(catalogCache);
-  if (!catalogPromise) {
-    catalogPromise = Promise.all([readPlaystationData(catalogPath), loadPlaystationSaleStatus()])
-      .then(([rows, status]) => {
-        // Chunk files embed LowStatuses per card; attach the same map here so
-        // the full catalog behaves identically for cards and low filters.
-        const withStatus = rows.map((card) => ({
-          ...card,
-          LowStatuses: status?.[card.Slug] || {},
-        }));
-        catalogCache = withStatus;
-        return withStatus;
-      })
-      .catch((error) => {
-        catalogPromise = null;
-        throw error;
-      });
-  }
-  return catalogPromise;
-}
-
 export function usePlaystationCatalog(active, search = "") {
   const catalog = usePlaystationFile(active ? catalogPath : null);
   const preview = usePlaystationFile(
@@ -362,8 +337,6 @@ export function usePlaystationGame(slug) {
 
 export function resetPlaystationCatalogCacheForTests() {
   statusPromise = null;
-  catalogPromise = null;
-  catalogCache = null;
   playstationMeta = null;
   playstationMetaPromise = null;
   fileCache.clear();
