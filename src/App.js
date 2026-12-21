@@ -673,14 +673,14 @@ useEffect(() => {
   };
 
   const GameGridProps = {
-    waitingForSteam: (isSteamList && steamList.loading) || (partial && Boolean(searchQuery || publisherFilter || deckFilter || lowFilter ||
-      filterField || latestDropDown !== "Popular" || priceRangeDropDown !== "All Price Range")),
-    waitingForSwitch: isSwitchList && switchList.loading,
+    waitingForSteam: ((isSteamList && steamList.loading && !steamList.error) || (partial && Boolean(searchQuery || publisherFilter || deckFilter || lowFilter ||
+      filterField || latestDropDown !== "Popular" || priceRangeDropDown !== "All Price Range"))),
+    waitingForSwitch: isSwitchList && switchList.loading && !switchList.error,
     steamError: isSteamList && steamList.error,
     onSteamRetry: steamList.retry,
     switchError: isSwitchList && switchList.error,
     onSwitchRetry: switchList.retry,
-    waitingForPlaystation: isPlaystationList && playstationList.loading,
+    waitingForPlaystation: isPlaystationList && playstationList.loading && !playstationList.error,
     playstationError: isPlaystationList && playstationList.error,
     onPlaystationRetry: playstationList.retry,
     catalogNotices,
