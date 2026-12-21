@@ -678,7 +678,10 @@ function PlatformOverlay({ title, slug, isps4, isps5 }) {
     return <div className="additional-overlay">NSW</div>;
   }
 
-  if (isps4 === 1 && isps5 === 1) {
+  const ps4 = Number(isps4) === 1;
+  const ps5 = Number(isps5) === 1;
+
+  if (ps4 && ps5) {
     return (
       <>
         <div className="additional-overlay">PS5</div>
@@ -687,11 +690,11 @@ function PlatformOverlay({ title, slug, isps4, isps5 }) {
     );
   }
 
-  if (isps4 === 1) {
+  if (ps4) {
     return <div className="additional-overlay">PS4</div>;
   }
 
-  if (isps5 === 1) {
+  if (ps5) {
     return <div className="additional-overlay">PS5</div>;
   }
 
