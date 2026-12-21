@@ -14,7 +14,7 @@ export function createCatalogRoutes({ switchGameCount, playstationGameCount }) {
       defaults: { platform: "", platformLabel: "All Platforms", region: "" },
       helmet: {
         title: "All Games Deals | May Sale Ba?",
-        description: "Browse the latest Nintendo Switch and PlayStation deals in the Philippines with price comparisons in PHP.",
+        description: "Browse the latest Nintendo Switch, PlayStation, and Steam deals in the Philippines with price comparisons in PHP.",
         canonical: "https://maysaleba.com/allgames",
       },
     },
