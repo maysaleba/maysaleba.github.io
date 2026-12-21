@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { decodeGzipJson } from "./gzipJson";
+import { fetchJsonRetry } from "./gzipJson";
 
 export const bucketCount = 512;
 const empty = [];
@@ -47,9 +47,7 @@ export function isDefaultSwitchPage(search) {
 
 export async function readSwitchData(path, signal, { expectArray = true } = {}) {
   const highPriority = path === firstPath || path === homePath;
-  const response = await fetch(path, { signal, priority: highPriority ? "high" : "auto" });
-  if (!response.ok) throw new Error("Switch data unavailable");
-  const data = await decodeGzipJson(response);
+  const data = await fetchJsonRetry(path, { signal, priority: highPriority ? "high" : "auto" });
   if (expectArray) {
     if (!Array.isArray(data)) throw new Error("Invalid Switch data");
     return data;
@@ -131,10 +129,14 @@ function useSwitchFile(path, options) {
 export function useSwitchCatalog(active, search = "") {
   const catalog = useSwitchFile(active ? catalogPath : null);
   const preview = useSwitchFile(
-    catalog.loading && isDefaultSwitchPage(search) ? firstPath : null
+    active && (catalog.loading || catalog.error) && isDefaultSwitchPage(search) ? firstPath : null
   );
   if (catalog.loading && preview.rows.length) {
     return { ...catalog, rows: preview.rows, loading: false, partial: true };
+  }
+  // Keep the small preview usable when the full catalog request fails.
+  if (catalog.error && preview.rows.length) {
+    return { ...catalog, rows: preview.rows, partial: false };
   }
   return catalog;
 }

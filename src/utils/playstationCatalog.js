@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { decodeGzipJson } from "./gzipJson";
+import { fetchJsonRetry } from "./gzipJson";
 
 export const bucketCount = 512;
 const empty = [];
@@ -47,9 +47,7 @@ export function isDefaultPlaystationPage(search) {
 
 export async function readPlaystationData(path, signal, { expectArray = true } = {}) {
   const highPriority = path === firstPath || path === homePath;
-  const response = await fetch(path, { signal, priority: highPriority ? "high" : "auto" });
-  if (!response.ok) throw new Error("PlayStation data unavailable");
-  const data = await decodeGzipJson(response);
+  const data = await fetchJsonRetry(path, { signal, priority: highPriority ? "high" : "auto" });
   if (expectArray) {
     if (!Array.isArray(data)) throw new Error("Invalid PlayStation data");
     return data;
@@ -77,10 +75,14 @@ export function loadPlaystationSaleStatus() {
 export function usePlaystationCatalog(active, search = "") {
   const catalog = usePlaystationFile(active ? catalogPath : null);
   const preview = usePlaystationFile(
-    catalog.loading && isDefaultPlaystationPage(search) ? firstPath : null
+    active && (catalog.loading || catalog.error) && isDefaultPlaystationPage(search) ? firstPath : null
   );
   if (catalog.loading && preview.rows.length) {
     return { ...catalog, rows: preview.rows, loading: false, partial: true };
+  }
+  // Keep the small preview usable when the full catalog request fails.
+  if (catalog.error && preview.rows.length) {
+    return { ...catalog, rows: preview.rows, partial: false };
   }
   return catalog;
 }

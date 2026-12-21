@@ -151,23 +151,26 @@ function CatalogLoader() {
   const isPlaystationList = path === "/playstation";
   const isHome = path === "";
   // The home page only needs a tiny per-system summary (home.json.gz). The full
-  // catalogues (15 MB + 30 MB of JSON) load only on their list routes. If the
-  // summary files are missing, fall back to the full catalogues.
+  // catalogues (15 MB + 30 MB of JSON) load only on their list routes. If one
+  // platform's summary is missing, only that platform falls back to its full
+  // catalog so a single failure does not download every catalog.
   const homeSwitch = useSwitchHome(isHome);
   const homeSteam = useSteamHome(isHome);
   const homePlaystation = usePlaystationHome(isHome);
-  const homeMissing = isHome && (homeSwitch.error || homeSteam.error || homePlaystation.error);
+  const switchHomeMissing = isHome && homeSwitch.error;
+  const steamHomeMissing = isHome && homeSteam.error;
+  const playstationHomeMissing = isHome && homePlaystation.error;
   // /switch, /switch-2, and /playstation load chunked lists inside CatalogApp,
   // so the loader only needs the full catalogs for other routes (and home
   // fallback).
   const switchActive = !steamRoute && !isSwitchDetail && !isSwitchList && !isPlaystationList
-    && (!isHome || homeMissing);
+    && (!isHome || switchHomeMissing);
   // The /steam list loads its own chunked data inside CatalogApp, so the loader
   // only needs the full Steam catalog when the home summary is unavailable.
-  const steam = useSteamCatalog(isHome && homeMissing, search);
+  const steam = useSteamCatalog(steamHomeMissing, search);
   const switchData = useSwitchCatalog(switchActive, search);
   const playstationActive = !steamRoute && !isSwitchDetail && !isSwitchList && !isPlaystationList
-    && (!isHome || homeMissing);
+    && (!isHome || playstationHomeMissing);
   const playstationData = usePlaystationCatalog(playstationActive, search);
   // Keep the last loaded catalog rows while on detail routes so navigating
   // back preserves list pagination and scroll position (empty rows during the
@@ -183,7 +186,7 @@ function CatalogLoader() {
   const playstationRows = playstationData.rows.length
     ? playstationData.rows
     : playstationRowsRef.current;
-  const homeLoading = isHome && !homeMissing
+  const homeLoading = isHome
     && (homeSwitch.loading || homeSteam.loading || homePlaystation.loading);
   if (
     homeLoading ||
@@ -193,11 +196,27 @@ function CatalogLoader() {
   ) {
     return <RouteLoadingFallback />;
   }
-  if (steamRoute && steam.error) return <div role="alert">Steam games could not load. <button onClick={steam.retry}>Retry</button></div>;
-  if (switchActive && switchData.error) return <div role="alert">Switch games could not load. <button onClick={switchData.retry}>Retry</button></div>;
-  if (playstationActive && playstationData.error) {
+  // When the full catalog fails but the small preview loaded, keep showing the
+  // preview and warn instead of replacing the whole page with an error.
+  const loadWarnings = [];
+  if (switchActive && switchData.error && switchData.rows.length) {
+    loadWarnings.push({ name: "Switch", retry: switchData.retry });
+  }
+  if (steam.error && steam.rows.length) {
+    loadWarnings.push({ name: "Steam", retry: steam.retry });
+  }
+  if (playstationActive && playstationData.error && playstationData.rows.length) {
+    loadWarnings.push({ name: "PlayStation", retry: playstationData.retry });
+  }
+  if (steamRoute && steam.error && !steam.rows.length) return <div role="alert">Steam games could not load. <button onClick={steam.retry}>Retry</button></div>;
+  if (switchActive && switchData.error && !switchData.rows.length) return <div role="alert">Switch games could not load. <button onClick={switchData.retry}>Retry</button></div>;
+  if (playstationActive && playstationData.error && !playstationData.rows.length) {
     return <div role="alert">PlayStation games could not load. <button onClick={playstationData.retry}>Retry</button></div>;
   }
+  const catalogWarning = loadWarnings.length
+    ? `${loadWarnings.map((warning) => warning.name).join(", ")} data could not fully load. Showing a preview of the deals.`
+    : "";
+  const onCatalogWarningRetry = () => loadWarnings.forEach((warning) => warning.retry());
   return (
     <CatalogApp
       steamCatalog={steamRows}
@@ -207,11 +226,13 @@ function CatalogLoader() {
       homeSteam={homeSteam.data}
       homePlaystation={homePlaystation.data}
       partial={steam.partial || switchData.partial || playstationData.partial}
+      catalogWarning={catalogWarning}
+      onCatalogWarningRetry={onCatalogWarningRetry}
     />
   );
 }
 
-function CatalogApp({ steamCatalog, switchCatalog, playstationCatalog = [], homeSwitch = null, homeSteam = null, homePlaystation = null, partial }) {
+function CatalogApp({ steamCatalog, switchCatalog, playstationCatalog = [], homeSwitch = null, homeSteam = null, homePlaystation = null, partial, catalogWarning = "", onCatalogWarningRetry }) {
 useEffect(() => {
   if ("scrollRestoration" in window.history) {
     window.history.scrollRestoration = "auto";
@@ -706,6 +727,15 @@ useEffect(() => {
   darkMode={darkMode}
   setDarkMode={setDarkMode}
 />
+
+      {catalogWarning && (
+        <div role="status" className="catalog-warning">
+          {catalogWarning}{" "}
+          {onCatalogWarningRetry && (
+            <button type="button" onClick={onCatalogWarningRetry}>Retry</button>
+          )}
+        </div>
+      )}
 
       <CatalogBackground
         steamCover={steamCover}

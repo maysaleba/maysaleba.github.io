@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { decodeGzipJson } from "./gzipJson";
+import { fetchJsonRetry } from "./gzipJson";
 
 const bucketCount = 512;
 const empty = [];
@@ -83,11 +83,9 @@ export function toSteamCard(game, index, rows, maxRank) {
 }
 
 // Some hosts automatically decode .gz files via Content-Encoding, so the shared
-// decodeGzipJson helper checks the gzip magic bytes before decompressing.
+// fetchJsonRetry helper checks the gzip magic bytes before decompressing.
 async function fetchSteamJson(path, signal) {
-  const response = await fetch(path, { signal, priority: isBucketPath(path) ? "auto" : "high" });
-  if (!response.ok) throw new Error("Steam data unavailable");
-  return decodeGzipJson(response);
+  return fetchJsonRetry(path, { signal, priority: isBucketPath(path) ? "auto" : "high" });
 }
 
 export async function readSteamData(path, signal, { maxRank } = {}) {
@@ -222,9 +220,15 @@ export function isDefaultSteamPage(search) {
 
 export function useSteamCatalog(active, search) {
   const catalog = useSteamFile(active ? catalogPath : null);
-  const preview = useSteamFile(catalog.loading && isDefaultSteamPage(search) ? firstPath : null);
+  const preview = useSteamFile(
+    active && (catalog.loading || catalog.error) && isDefaultSteamPage(search) ? firstPath : null
+  );
   if (catalog.loading && preview.rows.length) {
     return { ...catalog, rows: preview.rows, loading: false, partial: true };
+  }
+  // Keep the small preview usable when the full catalog request fails.
+  if (catalog.error && preview.rows.length) {
+    return { ...catalog, rows: preview.rows, partial: false };
   }
   return catalog;
 }
@@ -351,13 +355,7 @@ export function useSteamGame(appid) {
 // Compact home page summary exported by steam-catalog/exportSteam.py:
 // { count, trending: [rows], new: [rows] }.
 export async function readSteamHome(path = homePath, signal) {
-  const response = await fetch(path, { signal, priority: "high" });
-  if (!response.ok) throw new Error("Steam home data unavailable");
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  const body = bytes[0] === 31 && bytes[1] === 139
-    ? new Blob([bytes]).stream().pipeThrough(new window.DecompressionStream("gzip"))
-    : bytes;
-  const data = await new Response(body).json();
+  const data = await fetchJsonRetry(path, { signal, priority: "high" });
   if (!data || typeof data !== "object" || Array.isArray(data)
     || !Array.isArray(data.trending) || !Array.isArray(data.new)) {
     throw new Error("Invalid Steam home data");

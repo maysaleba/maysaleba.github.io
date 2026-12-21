@@ -2512,4 +2512,24 @@ a.infotax:hover {
   text-underline-offset: 2px;
 }
 
+.catalog-warning {
+  margin: 0 16px 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: rgba(255, 193, 7, 0.15);
+  color: var(--text-main);
+  font-size: 13px;
+  text-align: center;
+}
+
+.catalog-warning button {
+  margin-left: 6px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  padding: 2px 8px;
+}
+
 /* --- Game Details Page Styles --- */
