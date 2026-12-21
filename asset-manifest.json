@@ -1,7 +1,7 @@
 {
   "files": {
-    "static/js/0.590ca26b.chunk.js": "/maysaleba.github.io/static/js/0.590ca26b.chunk.js",
-    "static/js/0.590ca26b.chunk.js.map": "/maysaleba.github.io/static/js/0.590ca26b.chunk.js.map",
+    "static/js/0.f810beda.chunk.js": "/maysaleba.github.io/static/js/0.f810beda.chunk.js",
+    "static/js/0.f810beda.chunk.js.map": "/maysaleba.github.io/static/js/0.f810beda.chunk.js.map",
     "static/js/1.897641bd.chunk.js": "/maysaleba.github.io/static/js/1.897641bd.chunk.js",
     "static/js/1.897641bd.chunk.js.map": "/maysaleba.github.io/static/js/1.897641bd.chunk.js.map",
     "static/js/2.4f58a5d9.chunk.js": "/maysaleba.github.io/static/js/2.4f58a5d9.chunk.js",
@@ -11,8 +11,8 @@
     "main.css": "/maysaleba.github.io/static/css/main.0cf1d7c1.chunk.css",
     "main.js": "/maysaleba.github.io/static/js/main.9ffb84ac.chunk.js",
     "main.js.map": "/maysaleba.github.io/static/js/main.9ffb84ac.chunk.js.map",
-    "runtime-main.js": "/maysaleba.github.io/static/js/runtime-main.6d16a006.js",
-    "runtime-main.js.map": "/maysaleba.github.io/static/js/runtime-main.6d16a006.js.map",
+    "runtime-main.js": "/maysaleba.github.io/static/js/runtime-main.9438126d.js",
+    "runtime-main.js.map": "/maysaleba.github.io/static/js/runtime-main.9438126d.js.map",
     "static/css/6.93ef1284.chunk.css": "/maysaleba.github.io/static/css/6.93ef1284.chunk.css",
     "static/js/6.6237a0e5.chunk.js": "/maysaleba.github.io/static/js/6.6237a0e5.chunk.js",
     "static/js/6.6237a0e5.chunk.js.map": "/maysaleba.github.io/static/js/6.6237a0e5.chunk.js.map",
@@ -59,7 +59,7 @@
     "static/media/App.css": "/maysaleba.github.io/static/media/woojooaidp-webfont.3fa0e295.woff"
   },
   "entrypoints": [
-    "static/js/runtime-main.6d16a006.js",
+    "static/js/runtime-main.9438126d.js",
     "static/css/6.93ef1284.chunk.css",
     "static/js/6.6237a0e5.chunk.js",
     "static/css/main.0cf1d7c1.chunk.css",
