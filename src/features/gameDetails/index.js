@@ -1,4 +1,5 @@
 export { default as DataBlitzPriceRow } from "./DataBlitzPriceRow";
+export { default as GameScreenshots, nintendoScreenshotSource, steamScreenshotSource } from "./GameScreenshots";
 export { default as GameHero } from "./GameHero";
 export { default as GameInformation } from "./GameInformation";
 export { default as GameLengthBadge } from "./GameLengthBadge";

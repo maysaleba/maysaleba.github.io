@@ -16,6 +16,7 @@ import {
   GameHero,
   GameInformation,
   GameSeo,
+  GameScreenshots,
   GameLengthBadge,
   NintendoPriceTable,
   PlaystationPriceTable,
@@ -23,6 +24,7 @@ import {
   YoutubeEmbed,
   getNintendoPurchaseInstructions,
   getPlaystationPurchaseInstructions,
+  nintendoScreenshotSource,
   NINTENDO_GIFT_CARD_URLS,
   PLAYSTATION_GIFT_CARD_URLS,
 } from "./features/gameDetails";
@@ -659,6 +661,15 @@ const GameDetailsPage = ({ makeswitch, datam, search, setSearch, match }) => {
               >
                 <GoogleAds />
               </Box>
+
+              {matchGames[0].screenshots?.length > 0 && (
+                <GameScreenshots
+                  images={matchGames[0].screenshots}
+                  title={matchGames[0].Title}
+                  prefix="game"
+                  resolveSrc={nintendoScreenshotSource}
+                />
+              )}
 
               <GameInformation game={matchGames[0]} />
             </div>
