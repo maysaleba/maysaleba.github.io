@@ -63,7 +63,7 @@ return <SearchField searchText={searchText} setSearchText={setSearchText}
   e.preventDefault();
 
   const value = searchText.trim();
-  const path = history.location.pathname;
+  const path = String(history.location.pathname || "").replace(/\/+$/, "") || "/";
 
   const params = new URLSearchParams();
   if (value) params.set("s", value);

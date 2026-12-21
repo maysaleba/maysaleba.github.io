@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { parseRegionList, readDeckFilter, readLowFilter, readQueryParam } from "../utils/catalogQuery";
+import {
+  normalizePathname,
+  parseRegionList,
+  readDeckFilter,
+  readLowFilter,
+  readQueryParam,
+} from "../utils/catalogQuery";
 
 function readCatalogQuery() {
   const params = new URLSearchParams(window.location.search);
@@ -18,7 +24,7 @@ function readCatalogQuery() {
       available: parseRegionList(params.get("regionAv") || params.get("regionTop3")),
       exclude: parseRegionList(params.get("regionEx")),
     },
-    deck: window.location.pathname === "/steam" ? readDeckFilter(params) : "",
+    deck: normalizePathname(window.location.pathname) === "/steam" ? readDeckFilter(params) : "",
     low: readLowFilter(params),
     page: Number.isFinite(page) ? page : 1,
     hasPageParam: params.has("page"),
@@ -176,7 +182,7 @@ export default function useCatalogQuery({
 
   useEffect(() => {
     if (!hydrated || !initialUrlAppliedRef.current) return;
-    const pathname = window.location.pathname;
+    const pathname = normalizePathname(window.location.pathname);
     if (!["/allgames", "/switch", "/switch-2", "/playstation", "/steam"].includes(pathname)) return;
 
     const params = new URLSearchParams();

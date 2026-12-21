@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
+import { normalizePathname } from "../utils/catalogQuery";
 
 const LIST_PATHS = ["/allgames", "/switch", "/switch-2", "/playstation", "/steam"];
 
@@ -19,7 +20,7 @@ export default function ScrollToTop() {
       return;
     }
 
-    if (!LIST_PATHS.includes(location.pathname)) {
+    if (!LIST_PATHS.includes(normalizePathname(location.pathname))) {
       window.scrollTo({ left: 0, top: 0, behavior: "instant" });
     }
   }, [location.pathname, location.hash, location.state]);

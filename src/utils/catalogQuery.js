@@ -1,5 +1,12 @@
 export const LOW_FILTER_VALUES = ["new_low", "matches_low", "not_low"];
 
+// Route paths are compared without a trailing slash. GitHub Pages redirects
+// directory routes (/steam -> /steam/), so normalize before matching.
+export function normalizePathname(pathname) {
+  const trimmed = String(pathname || "").replace(/\/+$/, "");
+  return trimmed || "/";
+}
+
 export function readQueryParam(params, key, defaultValue = "") {
   const raw = params.get(key);
   if (raw == null) return defaultValue;
