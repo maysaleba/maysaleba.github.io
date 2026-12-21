@@ -27,13 +27,13 @@
   "scripts": {
     "prestart": "node scripts/buildDatablitzData.js",
     "start": "node --openssl-legacy-provider ./node_modules/react-scripts/scripts/start.js",
-    "prebuild": "node scripts/buildDatablitzData.js",
+    "prebuild": "node scripts/buildDatablitzData.js && node scripts/buildSitemap.js",
     "build": "node --openssl-legacy-provider ./node_modules/react-scripts/scripts/build.js",
     "test": "node --openssl-legacy-provider ./node_modules/react-scripts/scripts/test.js",
     "eject": "react-scripts eject",
-    "predeploy": "npm run build && cp 404.html build/",
+    "predeploy": "npm run build && node scripts/createRouteFolders.js",
     "deploy": "gh-pages -d build --repo=https://x-access-token:$GH_TOKEN@github.com/maysaleba/maysaleba.github.io.git",
-    "sitemap": "babel-node ./src/sitemap-generator.js"
+    "sitemap": "node scripts/buildSitemap.js"
   },
   "eslintConfig": {
     "extends": [

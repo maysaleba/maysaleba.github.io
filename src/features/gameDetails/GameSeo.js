@@ -10,9 +10,10 @@ export default function GameSeo({ game }) {
       <meta charSet="utf-8" />
       <title>{title}</title>
       <meta name="description" content={description} />
+      <link rel="canonical" href={`https://maysaleba.com/games/${game.Slug}`} />
       <meta property="og:image" content={game.Image} />
       <meta property="og:type" content="website" />
-      <meta property="og:url" content={game.URL} />
+      <meta property="og:url" content={`https://maysaleba.com/games/${game.Slug}`} />
       <meta property="og:title" content={title} />
       <meta property="og:description" content={description} />
     </Helmet>
