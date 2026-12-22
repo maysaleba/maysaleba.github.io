@@ -1,7 +1,7 @@
 import RouteLoadingFallback from "./components/RouteLoadingFallback";
 import SteamSaleEnd, { useSaleClock } from "./SteamSaleEnd";
 import React from "react";
-import { Redirect, useParams } from "react-router-dom";
+import { Link as RouterLink, Redirect, useParams } from "react-router-dom";
 import { Helmet } from "react-helmet";
 import { Card } from "react-bootstrap";
 import Paper from "@mui/material/Paper";
@@ -11,6 +11,7 @@ import GameInformation from "./features/gameDetails/GameInformation";
 import GameLengthBadge from "./features/gameDetails/GameLengthBadge";
 import GameScreenshots, { steamScreenshotSource } from "./features/gameDetails/GameScreenshots";
 import { useSteamGame } from "./utils/steamCatalog";
+import { hasActiveSteamDeal } from "./utils/dealStatus";
 import enebaLogo from "./flags/eneba.png";
 import "./Steam.css";
 import { formatSteamPrice } from "./utils/steamPrice";
@@ -43,15 +44,20 @@ export default function SteamDetailsPage() {
   };
   const price = formatSteamPrice(item.final_price_php);
   const original = formatSteamPrice(item.original_price);
+  const onSale = hasActiveSteamDeal(item);
+  const description = item.short_description
+    || (onSale
+      ? `${game.Title} on Steam - May Sale Ba?`
+      : `${game.Title} on Steam is not on sale right now. See game details, screenshots, and current Steam deals in the Philippines.`);
 
   return (
     <main className="game-details-page steam-details">
       <Helmet>
         <title>{game.Title} on Steam - May Sale Ba?</title>
         <link rel="canonical" href={`https://maysaleba.com/steam/games/${appid}`} />
-        <meta name="description" content={item.short_description} />
+        <meta name="description" content={description} />
         <meta property="og:title" content={`${game.Title} on Steam - May Sale Ba?`} />
-        <meta property="og:description" content={item.short_description} />
+        <meta property="og:description" content={description} />
         <meta property="og:url" content={`https://maysaleba.com/steam/games/${appid}`} />
         <meta property="og:type" content="website" />
         {image && <meta property="og:image" content={image} />}
@@ -61,9 +67,18 @@ export default function SteamDetailsPage() {
       <Paper elevation={2} className="content-container">
         <Card.Header className="content-header content-header-title">
           <h1 className="m-0" style={{ font: "inherit" }}>{game.Title.toUpperCase()}</h1>
-          <SteamSaleEnd value={game.expiration_date} now={now} details />
+          {onSale && <SteamSaleEnd value={game.expiration_date} now={now} details />}
         </Card.Header>
-        <div className="price-container" style={{ margin: "auto", paddingTop: 10 }}>
+        {!onSale && (
+          <div className="info-tax-box no-deal-info-box">
+            {game.Title} isn&apos;t discounted right now. We&apos;ll show its price
+            again when it goes on sale.{" "}
+            <RouterLink className="infotax" to="/steam">
+              See all current Steam deals
+            </RouterLink>
+          </div>
+        )}
+        {onSale && <div className="price-container" style={{ margin: "auto", paddingTop: 10 }}>
           <table className="table table-align-middle item-price-table">
             <tbody>
               <tr className="item-table-best">
@@ -95,7 +110,7 @@ export default function SteamDetailsPage() {
               </tr>
             </tbody>
           </table>
-        </div>
+        </div>}
         <GameLengthBadge game={game} />
         {item.screenshots?.length > 0 && (
           <GameScreenshots

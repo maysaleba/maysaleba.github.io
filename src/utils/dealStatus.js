@@ -6,6 +6,15 @@ export function hasActiveDeal(game) {
   return Boolean(started) && started !== "0000-00-00";
 }
 
+// Steam bucket rows carry an explicit onSale flag; older exports always had a
+// price/expiration, so fall back to that when the flag is missing.
+export function hasActiveSteamDeal(game) {
+  if (!game) return false;
+  if (game.onSale === true) return true;
+  if (game.onSale === false) return false;
+  return game.final_price_php != null || Boolean(game.expiration_date);
+}
+
 // Dev-only preview of a retained "no deal" page: /games/<slug>?preview=nodeal
 export function isNoDealPreview(search = "") {
   if (process.env.NODE_ENV === "production") return false;
