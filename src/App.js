@@ -25,6 +25,7 @@ import { createCatalogFilterContext, matchesCatalogFilters } from "./utils/catal
 import { formatPriceRange, normalizeRegionFilter, parsePriceRange } from "./utils/catalogFilterValues";
 import { readQueryParam } from "./utils/catalogQuery";
 import { steamHeroCover } from "./utils/steamCover";
+import { observeStaticMetaDuplicates } from "./utils/headMeta";
 import {
   getCheapestRegionCode,
   getDeepSaleRegionalPrices,
@@ -280,6 +281,10 @@ useEffect(() => {
     window.history.scrollRestoration = "auto";
   }
 }, []);
+
+  // Drop the static index.html meta description/OG fallbacks once react-helmet
+  // renders the route-specific versions (watched so lazy pages are covered too).
+  useEffect(() => observeStaticMetaDuplicates(), []);
 
   const currentPath = window.location.pathname.replace(/\/$/, "").toLowerCase();
   const isSteamList = currentPath === "/steam";
