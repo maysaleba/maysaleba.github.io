@@ -50,6 +50,11 @@ export default function SteamDetailsPage() {
         <title>{game.Title} on Steam - May Sale Ba?</title>
         <link rel="canonical" href={`https://maysaleba.com/steam/games/${appid}`} />
         <meta name="description" content={item.short_description} />
+        <meta property="og:title" content={`${game.Title} on Steam - May Sale Ba?`} />
+        <meta property="og:description" content={item.short_description} />
+        <meta property="og:url" content={`https://maysaleba.com/steam/games/${appid}`} />
+        <meta property="og:type" content="website" />
+        {image && <meta property="og:image" content={image} />}
       </Helmet>
       <GameBackground image={game.Image} />
       <GameHero game={game} onImageError={onImageError} />

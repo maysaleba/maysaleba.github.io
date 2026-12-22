@@ -100,6 +100,10 @@ export default function ListPage({ defaults, SearchCmpProps, GameGridProps, Helm
           <meta name="description" content={HelmetProps.description} />
           <link rel="canonical" href={HelmetProps.canonical} />
           <meta name="robots" content="index,follow" />
+          <meta property="og:title" content={HelmetProps.title} />
+          <meta property="og:description" content={HelmetProps.description} />
+          <meta property="og:url" content={HelmetProps.canonical} />
+          <meta property="og:type" content="website" />
         </Helmet>
       )}
     </>

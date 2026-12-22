@@ -837,6 +837,13 @@ useEffect(() => {
               />
               <link rel="canonical" href="https://maysaleba.com/" />
               <meta name="robots" content="index,follow" />
+              <meta property="og:title" content="May Sale Ba? - Nintendo Switch, PlayStation, and Steam deals in the Philippines" />
+              <meta
+                property="og:description"
+                content="Track the latest Nintendo Switch, PlayStation, and Steam deals in the Philippines with price comparisons in PHP."
+              />
+              <meta property="og:url" content="https://maysaleba.com/" />
+              <meta property="og:type" content="website" />
             </Helmet>
           </div>
         )}
@@ -889,6 +896,13 @@ useEffect(() => {
               />
               <link rel="canonical" href="https://maysaleba.com/giftcards" />
               <meta name="robots" content="index,follow" />
+              <meta property="og:title" content="Gift Cards and Digital Store Help | May Sale Ba?" />
+              <meta
+                property="og:description"
+                content="Learn about gift card options and digital purchase guidance for Nintendo Switch, PlayStation, and Steam deals in the Philippines."
+              />
+              <meta property="og:url" content="https://maysaleba.com/giftcards" />
+              <meta property="og:type" content="website" />
             </Helmet>
           </div>
         )}
@@ -904,6 +918,13 @@ useEffect(() => {
             </Suspense>
             <Helmet>
               <meta charSet="utf-8" />
+              <meta property="og:title" content="FAQ - Nintendo, PlayStation, and Steam Deal Questions | May Sale Ba?" />
+              <meta
+                property="og:description"
+                content="Find answers about Nintendo Switch, PlayStation, and Steam deals, buying tips, and regional pricing in the Philippines."
+              />
+              <meta property="og:url" content="https://maysaleba.com/faq" />
+              <meta property="og:type" content="website" />
               <title>FAQ - Nintendo, PlayStation, and Steam Deal Questions | May Sale Ba?</title>
               <meta
                 name="description"
@@ -926,6 +947,13 @@ useEffect(() => {
             </Suspense>
             <Helmet>
               <meta charSet="utf-8" />
+              <meta property="og:title" content="Pasabuy Guide for Nintendo, PlayStation, and Steam Purchases | May Sale Ba?" />
+              <meta
+                property="og:description"
+                content="Learn how Pasabuy works for Nintendo Switch, PlayStation, and Steam purchases in the Philippines and other regions."
+              />
+              <meta property="og:url" content="https://maysaleba.com/pasabuy" />
+              <meta property="og:type" content="website" />
               <title>Pasabuy Guide for Nintendo, PlayStation, and Steam Purchases | May Sale Ba?</title>
               <meta
                 name="description"
@@ -946,6 +974,13 @@ useEffect(() => {
         <Flip />
       </Suspense>
       <Helmet>
+        <meta property="og:title" content="Coin Flip Game | May Sale Ba?" />
+        <meta
+          property="og:description"
+          content="Try a simple coin flip game while browsing Nintendo, PlayStation, and Steam deals in the Philippines."
+        />
+        <meta property="og:url" content="https://maysaleba.com/flip" />
+        <meta property="og:type" content="website" />
         <title>Coin Flip Game | May Sale Ba?</title>
         <meta
           name="description"
