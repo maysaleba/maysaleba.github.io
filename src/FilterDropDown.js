@@ -206,7 +206,7 @@ const platformIcon = (platform) => {
   );
 
 const LATEST_OPTIONS = useMemo(
-  () => ["Popular", "Best Deals", "Top Rated", "New Discounts", "Latest Release", "Price ↑", "Price ↓" ],
+  () => ["Popular", "Top Rated", "Best Deals", "New Discounts", "Latest Release", "Price ↑", "Price ↓" ],
   []
 );
 
