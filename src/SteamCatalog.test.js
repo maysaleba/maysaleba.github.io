@@ -1,5 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom";
+import { Helmet } from "react-helmet";
 import { Simulate } from "react-dom/test-utils";
 import { MemoryRouter, Route, Link } from "react-router-dom";
 import { remainingLabel } from "./SteamSaleEnd";
@@ -277,5 +278,32 @@ test("Steam details show an accessible spinner without visible loading text", ()
   );
   expect(root.querySelector('[role="status"][aria-label="Loading game"] .loading-spinner')).toBeTruthy();
   expect(root.textContent).toBe("");
+  ReactDOM.unmountComponentAtNode(root);
+});
+
+test("Steam details mark no-deal pages noindex,follow", () => {
+  useSteamGame.mockReturnValue({
+    item: { appid: "9", title: "Gone", final_price_php: null, expiration_date: null, onSale: false },
+  });
+  const root = document.createElement("div");
+  ReactDOM.render(
+    <MemoryRouter initialEntries={["/steam/games/9"]}>
+      <Route path="/steam/games/:appid"><SteamDetailsPage /></Route>
+    </MemoryRouter>, root
+  );
+  const robots = Helmet.peek().metaTags.find((tag) => tag.name === "robots");
+  expect(robots?.content).toBe("noindex,follow");
+  ReactDOM.unmountComponentAtNode(root);
+
+  useSteamGame.mockReturnValue({
+    item: { appid: "1", title: "One", final_price_php: 90.25, expiration_date: "2099-01-04T18:00:00Z", onSale: true },
+  });
+  ReactDOM.render(
+    <MemoryRouter initialEntries={["/steam/games/1"]}>
+      <Route path="/steam/games/:appid"><SteamDetailsPage /></Route>
+    </MemoryRouter>, root
+  );
+  const onSaleRobots = Helmet.peek().metaTags.find((tag) => tag.name === "robots");
+  expect(onSaleRobots?.content).toBe("index,follow");
   ReactDOM.unmountComponentAtNode(root);
 });

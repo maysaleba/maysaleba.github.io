@@ -11,6 +11,7 @@ import React from "react";
   import Paper from '@mui/material/Paper';
   import useMediaQuery from '@mui/material/useMediaQuery';
   import { Link } from 'react-router-dom';
+  import { buildCatalogQuery, normalizePathname } from './utils/catalogQuery';
 
   const GameGrid = ({  
     clearPriceRange,
@@ -276,7 +277,42 @@ import React from "react";
                       return null;
                     }
 
-                    return <PaginationItem {...item} />;
+                    const targetPage = Number(item.page);
+                    const isLink = !item.disabled && Number.isFinite(targetPage) && targetPage > 0;
+                    const queryString = isLink
+                      ? buildCatalogQuery({
+                          pathname: normalizePathname(window.location.pathname),
+                          searchQuery,
+                          publisherFilter,
+                          genreDropDown,
+                          latestDropDown,
+                          priceRangeDropDown,
+                          deckFilter,
+                          lowFilter,
+                          regionFilter,
+                          page: targetPage,
+                        })
+                      : '';
+                    const href = isLink
+                      ? `${normalizePathname(window.location.pathname)}${queryString ? `?${queryString}` : ''}`
+                      : undefined;
+
+                    return (
+                      <PaginationItem
+                        {...item}
+                        component={isLink ? 'a' : undefined}
+                        href={href}
+                        onClick={(event) => {
+                          if (!isLink) return;
+                          // Let modified clicks (new tab, etc.) follow the real href.
+                          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+                            return;
+                          }
+                          event.preventDefault();
+                          jumpPage(targetPage);
+                        }}
+                      />
+                    );
                   }}
                 />
               </div>

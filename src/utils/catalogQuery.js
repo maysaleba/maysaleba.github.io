@@ -31,3 +31,40 @@ export function readDeckFilter(params) {
   const requested = params.get("deck")?.toLowerCase();
   return DECK_RATINGS.find(rating => rating.toLowerCase() === requested) || "";
 }
+
+// Builds the list-page query string from filter state. Shared by the URL sync
+// effect and the pagination links so both emit the same parameters.
+export function buildCatalogQuery({
+  pathname = "/",
+  searchQuery = "",
+  publisherFilter = "",
+  genreDropDown = "",
+  latestDropDown = "",
+  priceRangeDropDown = "",
+  deckFilter = "",
+  lowFilter = "",
+  regionFilter = {},
+  page = 1,
+  hasPageParam = false,
+} = {}) {
+  const params = new URLSearchParams();
+  const { include = [], available = [], exclude = [] } = regionFilter || {};
+  if (searchQuery) params.set("s", searchQuery);
+  if (publisherFilter) params.set("publisher", publisherFilter);
+  if (genreDropDown) params.set("genre", genreDropDown);
+  if (latestDropDown) params.set("sort", latestDropDown);
+  if (priceRangeDropDown) params.set("price", priceRangeDropDown);
+  if (normalizePathname(pathname) === "/steam" && deckFilter) params.set("deck", deckFilter.toLowerCase());
+  if (lowFilter) params.set("low", lowFilter);
+  if (include.length) params.set("regionIn", include.join(","));
+  if (available.length) params.set("regionAv", available.join(","));
+  if (exclude.length) params.set("regionEx", exclude.join(","));
+  if (include.length === 1 && !available.length && !exclude.length) {
+    params.set("region", include[0]);
+  }
+
+  const safePage = Math.max(1, Number.isFinite(page) ? page : 1);
+  if (safePage > 1 || hasPageParam) params.set("page", String(safePage));
+
+  return params.toString();
+}

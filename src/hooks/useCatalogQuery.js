@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  buildCatalogQuery,
   normalizePathname,
   parseRegionList,
   readDeckFilter,
@@ -185,29 +186,23 @@ export default function useCatalogQuery({
     const pathname = normalizePathname(window.location.pathname);
     if (!["/allgames", "/switch", "/switch-2", "/playstation", "/steam"].includes(pathname)) return;
 
-    const params = new URLSearchParams();
-    if (searchQuery) params.set("s", searchQuery);
-    if (publisherFilter) params.set("publisher", publisherFilter);
-    if (genreDropDown) params.set("genre", genreDropDown);
-    if (latestDropDown) params.set("sort", latestDropDown);
-    if (priceRangeDropDown) params.set("price", priceRangeDropDown);
-    if (pathname === "/steam" && deckFilter) params.set("deck", deckFilter.toLowerCase());
-    if (lowFilter) params.set("low", lowFilter);
-    if (regionFilter.include.length) params.set("regionIn", regionFilter.include.join(","));
-    if (regionFilter.available.length) params.set("regionAv", regionFilter.available.join(","));
-    if (regionFilter.exclude.length) params.set("regionEx", regionFilter.exclude.join(","));
-    if (regionFilter.include.length === 1 && !regionFilter.available.length && !regionFilter.exclude.length) {
-      params.set("region", regionFilter.include[0]);
-    }
-
-    const safePage = Math.max(1, Number.isFinite(page) ? page : 1);
-    if (safePage > 1 || hadPageParamRef.current) params.set("page", String(safePage));
-
-    const queryString = params.toString();
+    const queryString = buildCatalogQuery({
+      pathname,
+      searchQuery,
+      publisherFilter,
+      genreDropDown,
+      latestDropDown,
+      priceRangeDropDown,
+      deckFilter,
+      lowFilter,
+      regionFilter,
+      page,
+      hasPageParam: hadPageParamRef.current,
+    });
     const newUrl = `${pathname}${queryString ? `?${queryString}` : ""}`;
     const oldUrl = window.location.pathname + window.location.search;
     const oldPage = new URLSearchParams(window.location.search).get("page") || "1";
-    const newPage = params.get("page") || "1";
+    const newPage = new URLSearchParams(queryString).get("page") || "1";
 
     if (oldPage !== newPage) window.history.pushState({}, "", newUrl);
     else if (oldUrl !== newUrl) window.history.replaceState({}, "", newUrl);

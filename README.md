@@ -86,3 +86,25 @@ output/steam-data directory. Alternatively set REACT_APP_STEAM_DATA_URL in
 
 The grid reads first.json.gz and catalog.json.gz. Details use App ID modulo
 512. Keep the bucket count and preview size in sync with steam-catalog.
+
+## SEO
+
+`scripts/buildSitemap.js` runs in `prebuild`. It fetches the live
+`catalog.json.gz` from the switch, playstation, and steam data roots and writes
+a generated sitemap index to `public/sitemap.xml`:
+
+- `sitemap-static.xml` — the static routes
+- `sitemap-switch.xml` / `sitemap-playstation.xml` — on-sale `/games/:slug`
+- `sitemap-steam-1.xml` / `sitemap-steam-2.xml` — on-sale `/steam/games/:appid`
+
+No-deal pages are bucket-only and stay out of the sitemap. The generated files
+are gitignored; a failed fetch only drops that platform's URLs and still leaves
+a valid sitemap.
+
+Detail pages set `<meta name="robots">` from deal state: on-sale pages are
+`index,follow`, no-deal pages are `noindex,follow` so old/shared links keep
+working without adding thin pages to the index.
+
+List pagination renders real `<a href>` links (`GameGrid.js` +
+`buildCatalogQuery`) that carry the active filters, so crawlers can follow page
+2, 3, ... instead of only seeing buttons.

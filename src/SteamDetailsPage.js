@@ -56,6 +56,7 @@ export default function SteamDetailsPage() {
         <title>{game.Title} on Steam - May Sale Ba?</title>
         <link rel="canonical" href={`https://maysaleba.com/steam/games/${appid}`} />
         <meta name="description" content={description} />
+        <meta name="robots" content={onSale ? "index,follow" : "noindex,follow"} />
         <meta property="og:title" content={`${game.Title} on Steam - May Sale Ba?`} />
         <meta property="og:description" content={description} />
         <meta property="og:url" content={`https://maysaleba.com/steam/games/${appid}`} />
