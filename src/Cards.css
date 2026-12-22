@@ -446,6 +446,13 @@ a.infotax {
   border-bottom-left-radius: 0;
 }
 
+/* Off-sale pages show only the DataBlitz row: keep the whole table square so
+   a single physical-price row doesn't read like a rounded price row set. */
+.item-price-table tr.datablitz-row:only-child td:first-child,
+.item-price-table tr.datablitz-row:only-child td:last-child {
+  border-radius: 0;
+}
+
 /* 3) Don’t draw a line under the last row */
 .item-price-table tr:last-child td {
   border-bottom: none;
@@ -2155,6 +2162,12 @@ a.infotax:hover {
   font-size: 18px;
 }
 
+/* Detail pages for games that are not on sale: the no-discount note reuses the
+   info-tax-box (Pasabuy) style, with the DataBlitz row alone in the table. */
+.no-deal-info-box {
+  margin-top: 10px;
+}
+
 .content-section {
   font-size: 14px;
 }
@@ -2281,6 +2294,28 @@ a.infotax:hover {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+}
+
+/* Keep the DataBlitz label stack (PHYSICAL / DataBlitz / availability) truly
+   centered in its cell; as an inline-block, the extra text line left a
+   baseline/descender gap below and pushed the stack upward. */
+.item-price-table tr.datablitz-row td.version:first-child .blank-medal-logo {
+  display: flex;
+  align-items: center;
+}
+
+/* "PHYSICAL" note above the DataBlitz logo, using the filter-label style. */
+.datablitz-physical-label {
+  margin-bottom: 1px;
+  padding-left: 2px;
+  font-family: 'Cairo', sans-serif;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  opacity: 0.8;
 }
 
 .datablitz-availability-under {

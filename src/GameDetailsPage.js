@@ -10,6 +10,8 @@ import xmark from "./flags/xmark.png";
 import { Link as RouterLink, Redirect } from "react-router-dom";
 import GoogleAds from "./AdSense";
 import { parseTurkeyPrice } from "./utils/regionalPrices";
+import { hasActiveDeal, isNoDealPreview } from "./utils/dealStatus";
+import { useDatablitzEntry } from "./features/gameDetails/datablitz";
 import { CircularProgressbar, buildStyles } from "react-circular-progressbar";
 import {
   DataBlitzPriceRow,
@@ -55,6 +57,43 @@ var mm = String(today.getMonth() + 1).padStart(2, "0"); //January is 0!
 var yyyy = today.getFullYear();
 
 today = yyyy + "-" + mm + "-" + dd;
+
+function platformDealsLink(game) {
+  if (game?.platform === "Playstation") {
+    return { to: "/playstation", label: "PlayStation" };
+  }
+  if (game?.platform === "Nintendo Switch 2" || /-switch-2$/.test(String(game?.Slug || ""))) {
+    return { to: "/switch-2", label: "Nintendo Switch 2" };
+  }
+  return { to: "/switch", label: "Nintendo Switch" };
+}
+
+// Off-sale detail pages: the no-discount note sits in a separate info bar
+// (same style as the Argentina/Pasabuy note). The price table only lists the
+// physical DataBlitz row when one exists.
+function NoDealPriceTable({ title, slug, dealsLink }) {
+  const { entry } = useDatablitzEntry(slug);
+  return (
+    <>
+      <Box className="info-tax-box no-deal-info-box">
+        {title} isn&apos;t discounted right now. We&apos;ll show its price again
+        when it goes on sale.{" "}
+        <RouterLink className="infotax" to={dealsLink.to}>
+          See all current {dealsLink.label} deals
+        </RouterLink>
+      </Box>
+      {entry && (
+        <div className="price-container no-deal-container" style={{ margin: "auto", paddingTop: 10 }}>
+          <table className="table table-align-middle item-price-table">
+            <tbody>
+              <DataBlitzPriceRow slug={slug} />
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
+  );
+}
 
 const GameDetailsPage = ({ makeswitch, datam, search, setSearch, match }) => {
   var usdExchange = JSON.stringify(datam.PHP) / JSON.stringify(datam.USD);
@@ -628,6 +667,8 @@ const GameDetailsPage = ({ makeswitch, datam, search, setSearch, match }) => {
 
   function HasMatch() {
     if (matchGames[0] !== undefined) {
+      const activeDeal = hasActiveDeal(matchGames[0]) && !isNoDealPreview(window.location.search);
+      const dealsLink = platformDealsLink(matchGames[0]);
       return (
         <div>
           <GameSeo game={matchGames[0]} />
@@ -645,11 +686,22 @@ const GameDetailsPage = ({ makeswitch, datam, search, setSearch, match }) => {
                 .replace("Ã¢„Â¢", "™")
                 .replace("Â„¢", "™")}
               <HasOpenCritic props={matchGames[0].SCORE} />
-              <br />
-
-              <SaleEndLabel value={matchGames[0].SaleEnds} />
+              {activeDeal && (
+                <>
+                  <br />
+                  <SaleEndLabel value={matchGames[0].SaleEnds} />
+                </>
+              )}
             </Card.Header>
-            <PricesTable psorsw={matchGames[0].platform} />
+            {activeDeal ? (
+              <PricesTable psorsw={matchGames[0].platform} />
+            ) : (
+              <NoDealPriceTable
+                title={matchGames[0].Title}
+                slug={matchGames[0].Slug}
+                dealsLink={dealsLink}
+              />
+            )}
             <div style={{ fontSize: 14 }}>
               <GameLengthBadge game={matchGames[0]} />
 
@@ -671,7 +723,13 @@ const GameDetailsPage = ({ makeswitch, datam, search, setSearch, match }) => {
                 />
               )}
 
-              <GameInformation game={matchGames[0]} />
+              <GameInformation
+                game={
+                  activeDeal
+                    ? matchGames[0]
+                    : { ...matchGames[0], SaleStarted: "", SaleEnds: "" }
+                }
+              />
             </div>
 
             <YoutubeTrailer />

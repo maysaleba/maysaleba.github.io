@@ -13,6 +13,7 @@ export default function DataBlitzPriceRow({ slug }) {
       <td className="version">
         <span className="blank-medal-logo">
           <div style={{ marginLeft: "10px" }} className="datablitz-label-stack">
+            <div className="datablitz-physical-label">Physical</div>
             <div className="dbregion-logo">DataBlitz</div>
             <div className="region-subprice datablitz-availability-under">
               <span className={`datablitz-availability-dot ${availabilityTone}`} aria-hidden="true" />

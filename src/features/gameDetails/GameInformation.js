@@ -31,7 +31,7 @@ export default function GameInformation({ game }) {
         </Row>
         <Row xs={1} sm={2}>
           <Col className="game-info-col"><span className="game-info-label">Platform: </span><PlatformLabels game={game} /></Col>
-          {game.platform !== "Steam" && (
+          {game.platform !== "Steam" && formatGameDate(game.SaleStarted) && (
             <Col className="game-info-col"><span className="game-info-label">Sale Started: </span>{formatGameDate(game.SaleStarted)}</Col>
           )}
         </Row>
