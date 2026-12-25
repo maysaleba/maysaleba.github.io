@@ -114,7 +114,7 @@ export default function SteamDetailsPage() {
           </table>
         </div>}
         <GameLengthBadge game={game} />
-        <AdBanner />
+        <AdBanner mobileFormat="rectangle" />
         {item.screenshots?.length > 0 && (
           <GameScreenshots
             key={appid}
