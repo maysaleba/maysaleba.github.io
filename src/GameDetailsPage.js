@@ -711,7 +711,7 @@ const GameDetailsPage = ({ makeswitch, datam, search, setSearch, match }) => {
                 alignItems="center"
                 style={{ paddingBottom: 16 }}
               >
-                <GoogleAds />
+                <GoogleAds mobileFormat="rectangle" />
               </Box>
 
               {matchGames[0].screenshots?.length > 0 && (
