@@ -6,6 +6,7 @@ import React from "react";
   import { Row } from "react-bootstrap";
   import "./Cards.css";
   import FilterDropDown from "./FilterDropDown";
+  import AdBanner from "./AdSense";
   import Pagination from '@mui/material/Pagination';
   import PaginationItem from '@mui/material/PaginationItem';
   import Paper from '@mui/material/Paper';
@@ -175,6 +176,9 @@ import React from "react";
           )}
 
           <hr className="filter-divider" aria-hidden="true" />
+          {!resultsLoading && !hasBlockingNotice && filteredReviews.length > 0 && (
+            <AdBanner />
+          )}
        
               {waitingForSteam ? (
                 <RouteLoadingFallback label="Loading all Steam games" />

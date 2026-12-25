@@ -10,6 +10,7 @@ import GameHero from "./features/gameDetails/GameHero";
 import GameInformation from "./features/gameDetails/GameInformation";
 import GameLengthBadge from "./features/gameDetails/GameLengthBadge";
 import GameScreenshots, { steamScreenshotSource } from "./features/gameDetails/GameScreenshots";
+import AdBanner from "./AdSense";
 import { useSteamGame } from "./utils/steamCatalog";
 import { hasActiveSteamDeal } from "./utils/dealStatus";
 import enebaLogo from "./flags/eneba.png";
@@ -113,6 +114,7 @@ export default function SteamDetailsPage() {
           </table>
         </div>}
         <GameLengthBadge game={game} />
+        <AdBanner />
         {item.screenshots?.length > 0 && (
           <GameScreenshots
             key={appid}
