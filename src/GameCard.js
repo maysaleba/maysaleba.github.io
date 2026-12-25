@@ -9,6 +9,11 @@ import { parseTurkeyPrice } from "./utils/regionalPrices";
 import { loadSwitchSaleStatus } from "./utils/switchCatalog";
 import { loadPlaystationSaleStatus } from "./utils/playstationCatalog";
 import { prefetchConsoleDetails } from "./utils/gamePrefetch";
+import {
+  hasRegionalRegularPrices,
+  isSwitchPlatform,
+  cheapestSwitchRegion,
+} from "./utils/switchPrices";
 
 // import download from "./download.gif";
 // console.log("USD\n" + usdExchange + "\nARS\n" + arsExchange + "\nAUD\n" + audExchange + "\nBRL\n" + brlExchange + "\nCAD\n" + cadExchange + "\nCLP\n" + clpExchange + "\nCOP\n" + copExchange
@@ -68,6 +73,7 @@ const GameCard = ({
   PlusPrice,
   Price,
   Currency,
+  RegularPrices,
   idPrice,
   idSalePrice,
   inPrice,
@@ -138,6 +144,46 @@ const phpCeil = (value, placeholder = "₱--") =>
 
 const safePhp = (amt, rate, placeholder = "₱--") =>
   phpCeil(Number(amt) * Number(rate), placeholder);
+
+  // Switch cards with per-region regular prices (`RegularPrices`): the strike-
+  // through and percent-off follow the cheapest region and only appear when
+  // that region is actually on sale.
+  const regionalRegularsEnabled =
+    isSwitchPlatform(Platform) && ratesReady && hasRegionalRegularPrices({ RegularPrices });
+  const regionalCheapest = regionalRegularsEnabled
+    ? cheapestSwitchRegion(
+        {
+          SalePrice,
+          CanadaPrice,
+          SwitzerlandPrice,
+          PeruPrice,
+          AustraliaPrice,
+          ColombiaPrice,
+          SouthafricaPrice,
+          BrazilPrice,
+          NorwayPrice,
+          PolandPrice,
+          NewZealandPrice,
+          MexicoPrice,
+          HongKongPrice,
+          KoreaPrice,
+          JapanPrice,
+          SingaporePrice,
+          MalaysiaPrice,
+          ThailandPrice,
+          PhilippinesPrice,
+          ArgentinaPrice,
+          RegularPrices,
+        },
+        datam
+      )
+    : null;
+  const showOriginalStrike = regionalRegularsEnabled ? Boolean(regionalCheapest?.onSale) : true;
+  const displayDiscount = regionalRegularsEnabled
+    ? regionalCheapest?.onSale
+      ? `${regionalCheapest.percentOff}%`
+      : ""
+    : Discount;
 
 
 
@@ -211,6 +257,13 @@ function getPsCheapest() {
 
   function PesoPrice(props) {
     if (props.psorsw === "Nintendo Switch" || props.psorsw === "Nintendo Switch 2") {
+      if (regionalRegularsEnabled && regionalCheapest) {
+        return (
+          <span className={`${regionalCheapest.className} price-bold`}>
+            {phpCeil(regionalCheapest.displayPhp)}
+          </span>
+        );
+      }
       var testBoolean;
       // console.log(props);
       if (Number(ArgentinaPrice) !== 0) {
@@ -381,6 +434,14 @@ if (props.psorsw === "Playstation") {
           </span>
         );
       } else {
+        if (regionalRegularsEnabled) {
+          // Strike the cheapest region's own regular price, and only when that
+          // region is on sale.
+          if (!regionalCheapest?.onSale || regionalCheapest.regularPhp == null) return null;
+          return (
+            <span className="price-light">{phpCeil(regionalCheapest.regularPhp)}</span>
+          );
+        }
         return (
           <span className="price-light">
             {safePhp(props.saleprice, regularPriceRate(Currency))}
@@ -726,14 +787,18 @@ function PlatformOverlay({ title, slug, isps4, isps5 }) {
     image={Image}
     title={formattedTitle}
     score={Score}
-    discount={Discount}
+    discount={displayDiscount}
     switch2={Slug.includes("switch-2")}
     badge={<PlatformBadge hasBadge={Platform} esrbrating={ESRBRating} slug={Slug} />}
     overlay={<PlatformOverlay slug={Slug} isps4={IsPS4} isps5={IsPS5} title={Title} />}
   >
-            <strike>
-                <PesoPrice psorsw="ogprice" saleprice={Price} esrbrating={ESRBRating} platform={Platform}/>
-            </strike>{" "}
+            {showOriginalStrike && (
+              <>
+                <strike>
+                  <PesoPrice psorsw="ogprice" saleprice={Price} esrbrating={ESRBRating} platform={Platform}/>
+                </strike>{" "}
+              </>
+            )}
             <PesoPrice
                 psorsw={Platform}
                 esrbrating={ESRBRating}

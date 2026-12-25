@@ -221,6 +221,7 @@ import React from "react";
                           PlusPrice={review.PlusPrice}
                           Price={review.Price}
                           Currency={review.Currency}
+                          RegularPrices={review.RegularPrices}
                           idPrice={review.idPrice}
                           idSalePrice={review.idSalePrice}
                           inPrice={review.inPrice}

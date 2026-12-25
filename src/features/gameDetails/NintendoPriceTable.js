@@ -21,6 +21,7 @@ export default function NintendoPriceTable({
   title,
   phpCeil,
   originalPrice,
+  originalPrices,
   enebaLogo,
   unavailableLogo,
   modalStyle,
@@ -55,6 +56,9 @@ export default function NintendoPriceTable({
             const countryInfo = countryData[country];
             if (!countryInfo) return null;
             const countryUrl = countryURLs[country];
+            const hasOriginalPrices = Boolean(originalPrices && typeof originalPrices === "object");
+            const rowOriginal = hasOriginalPrices ? originalPrices[country] : originalPrice;
+            const showOriginal = rowOriginal != null && rowOriginal !== "";
 
             return (
               <tr className="item-table-best" key={country}>
@@ -66,7 +70,9 @@ export default function NintendoPriceTable({
                       <div className="price-container-in">
                         <span className="price">
                           {phpCeil(price)}
-                          <span className="ml-2 badge badge-danger"><strike>{originalPrice}</strike></span>
+                          {showOriginal && (
+                            <span className="ml-2 badge badge-danger"><strike>{rowOriginal}</strike></span>
+                          )}
                         </span>
                         {countryUrl ? (
                           <a href={countryUrl} target="_blank" rel="noreferrer" className="no-style-link" onClick={(event) => event.stopPropagation()}>

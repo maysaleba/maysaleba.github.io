@@ -44,7 +44,11 @@ export default function DealCard({ image, onImageError, lazy, backdrop = true, t
       <Card.Body>
         <Card.Title className="card-title">{title}</Card.Title>
         <Card.Text className="card-text">
-          <Badge pill bg="danger">-{discount}</Badge>{" "}
+          {discount ? (
+            <>
+              <Badge pill bg="danger">-{discount}</Badge>{" "}
+            </>
+          ) : null}
           {children}{" "}
           {lowTag && <Badge bg={lowTag.bg} className={lowTag.className}>{lowTag.label}</Badge>}
         </Card.Text>

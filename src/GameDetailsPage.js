@@ -11,6 +11,7 @@ import { Link as RouterLink, Redirect } from "react-router-dom";
 import GoogleAds from "./AdSense";
 import { parseTurkeyPrice } from "./utils/regionalPrices";
 import { hasActiveDeal, isNoDealPreview } from "./utils/dealStatus";
+import { hasRegionalRegularPrices, switchRegionPrices } from "./utils/switchPrices";
 import { useDatablitzEntry } from "./features/gameDetails/datablitz";
 import { CircularProgressbar, buildStyles } from "react-circular-progressbar";
 import {
@@ -642,6 +643,19 @@ const GameDetailsPage = ({ makeswitch, datam, search, setSearch, match }) => {
 
       const getModalTextForCountry = getNintendoPurchaseInstructions;
 
+      // Per-region original price strike-through: use each on-sale region's own
+      // regular price when exported; regions not on sale get no strike-through.
+      const game = matchGames[0];
+      const regionalOriginals =
+        hasRegionalRegularPrices(game) && datam?.PHP
+          ? Object.fromEntries(
+              switchRegionPrices(game, datam).map((entry) => [
+                entry.label,
+                entry.onSale && entry.regularPhp != null ? phpCeil(entry.regularPhp) : null,
+              ])
+            )
+          : undefined;
+
       return (
         <NintendoPriceTable
           entries={entries}
@@ -652,6 +666,7 @@ const GameDetailsPage = ({ makeswitch, datam, search, setSearch, match }) => {
           title={matchGames[0].Title}
           phpCeil={phpCeil}
           originalPrice={<PesoPrice props={matchGames[0].Price} />}
+          originalPrices={regionalOriginals}
           enebaLogo={enebalogo}
           unavailableLogo={xmark}
           modalStyle={style}
