@@ -8,12 +8,22 @@ import { coverSrc, fetchDataUri, ogResponse } from "../../_shared/ogImage.js";
 export async function onRequest(context) {
   const { request, params, env, waitUntil } = context;
   const origin = dataOrigin(env);
+  // Kept from render() so the fallback image does not need a second lookup.
+  let lookedUp = null;
 
   return ogResponse({
     request,
     waitUntil,
+    // If the card cannot be rendered (catalog or cover image unavailable), serve
+    // the plain 1200x630 cover art instead of a non-image response: crawlers
+    // report those as "Invalid Image Content Type".
+    async fallback() {
+      const item = lookedUp || (await lookupSteamCard(params.appid, origin));
+      return item?.image_url ? coverSrc(item.image_url, { width: 1200, height: 630 }) : null;
+    },
     async render() {
       const item = await lookupSteamCard(params.appid, origin);
+      lookedUp = item;
       if (!item) throw new Error("unknown game");
 
       const rows = steamRows(item);

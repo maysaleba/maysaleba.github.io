@@ -35,10 +35,20 @@ function bytesToBase64(bytes) {
 }
 
 export async function fetchDataUri(url, fetcher = fetch) {
-  const response = await fetcher(url, { cf: { cacheTtl: 86400, cacheEverything: true } });
-  if (!response.ok) throw new Error(`image unavailable (${response.status})`);
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  return `data:image/jpeg;base64,${bytesToBase64(bytes)}`;
+  // One retry: weserv occasionally hiccups, and a failed render used to surface
+  // to Facebook as a non-image response ("Invalid Image Content Type").
+  let lastError;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const response = await fetcher(url, { cf: { cacheTtl: 86400, cacheEverything: true } });
+      if (!response.ok) throw new Error(`image unavailable (${response.status})`);
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      return `data:image/jpeg;base64,${bytesToBase64(bytes)}`;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError;
 }
 
 export function imageHeaders(cacheSeconds = 86400) {
@@ -48,32 +58,67 @@ export function imageHeaders(cacheSeconds = 86400) {
   };
 }
 
+// Last resort when the card cannot be rendered: serve the plain cover art so
+// crawlers (which treat any non-image response as "invalid content type") still
+// get a usable 1200x630 image.
+async function fallbackImage(fallbackUrl, cacheSeconds) {
+  try {
+    const response = await fetch(fallbackUrl, {
+      cf: { cacheTtl: 86400, cacheEverything: true },
+    });
+    const type = response.headers.get("content-type") || "";
+    if (response.ok && type.startsWith("image/")) {
+      return new Response(await response.arrayBuffer(), {
+        headers: {
+          "Content-Type": type,
+          "Cache-Control": `public, max-age=${Math.min(cacheSeconds, 3600)}`,
+        },
+      });
+    }
+  } catch (error) {
+    // Fall through to the redirect below.
+  }
+  return new Response(null, {
+    status: 302,
+    headers: { Location: fallbackUrl, "Cache-Control": "public, max-age=300" },
+  });
+}
+
 // Renders once per (URL, version) and reuses the PNG from Cloudflare's cache on
 // repeat scrapes. Dropping the render cost matters because crawlers hit the
 // same cards repeatedly.
 export async function ogResponse({ request, waitUntil, render, fallback = null, cacheSeconds = 86400 }) {
-  const cache = caches.default;
-  const cacheKey = new Request(request.url, { method: "GET" });
-
+  let cache = null;
+  let cacheKey = null;
   try {
+    cache = caches.default;
+    cacheKey = new Request(request.url, { method: "GET" });
     const hit = await cache.match(cacheKey);
     if (hit) return hit;
   } catch (error) {
     // Cache API unavailable: fall through and render.
+    cache = null;
   }
 
   try {
     const png = await render();
     const response = new Response(png, { headers: imageHeaders(cacheSeconds) });
-    if (waitUntil) waitUntil(cache.put(cacheKey, response.clone()).catch(() => {}));
+    if (waitUntil && cache) waitUntil(cache.put(cacheKey, response.clone()).catch(() => {}));
     return response;
   } catch (error) {
     console.error("og: render failed", error?.message || error);
     if (fallback) {
-      return new Response(null, {
-        status: 302,
-        headers: { Location: fallback, "Cache-Control": "public, max-age=300" },
-      });
+      // `fallback` may be a URL string or a lazy resolver (so the cache-hit
+      // path above never pays for the lookup).
+      let url = fallback;
+      if (typeof fallback === "function") {
+        try {
+          url = await fallback();
+        } catch (fallbackError) {
+          url = null;
+        }
+      }
+      if (url) return fallbackImage(url, cacheSeconds);
     }
     return new Response("Not found", { status: 404 });
   }

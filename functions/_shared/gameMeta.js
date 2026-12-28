@@ -173,15 +173,27 @@ function escapeHtml(value) {
 // Rewrites the static index.html head so crawlers that do not run JavaScript
 // (Facebook, X, Googlebot's first pass) see the game instead of the site.
 export function rewriteHead(response, meta) {
+  // og:image:* properties are emitted immediately after og:image (see the
+  // element.after() below) because Facebook's parser attaches them to the image
+  // it just read. Declaring the dimensions lets it lay out the preview without
+  // downloading the bitmap first, which is what its "images are processed
+  // asynchronously" warning asks for.
+  const imageProperties = meta.image
+    ? [
+        '<meta property="og:image:width" content="1200"/>',
+        '<meta property="og:image:height" content="630"/>',
+        '<meta property="og:image:type" content="image/png"/>',
+        meta.imageAlt
+          ? `<meta property="og:image:alt" content="${escapeHtml(meta.imageAlt)}"/>`
+          : "",
+      ]
+        .filter(Boolean)
+        .join("")
+    : "";
+
   const addedTags = [
     `<link rel="canonical" href="${escapeHtml(meta.url)}"/>`,
     `<meta name="robots" content="${escapeHtml(meta.robots)}"/>`,
-    // Declaring the image dimensions lets Facebook render the preview without
-    // downloading the bitmap first, so the first share already shows the card.
-    '<meta property="og:image:width" content="1200"/>',
-    '<meta property="og:image:height" content="630"/>',
-    '<meta property="og:image:type" content="image/png"/>',
-    meta.imageAlt ? `<meta property="og:image:alt" content="${escapeHtml(meta.imageAlt)}"/>` : "",
     '<meta name="twitter:card" content="summary_large_image"/>',
     `<meta name="twitter:title" content="${escapeHtml(meta.title)}"/>`,
     `<meta name="twitter:description" content="${escapeHtml(meta.description)}"/>`,
@@ -213,7 +225,10 @@ export function rewriteHead(response, meta) {
 
   if (meta.image) {
     rewriter = rewriter.on('meta[property="og:image"]', {
-      element: (element) => element.setAttribute("content", meta.image),
+      element: (element) => {
+        element.setAttribute("content", meta.image);
+        if (imageProperties) element.after(imageProperties, { html: true });
+      },
     });
   }
 

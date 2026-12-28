@@ -13,12 +13,22 @@ import { coverSrc, fetchDataUri, ogResponse } from "../../_shared/ogImage.js";
 export async function onRequest(context) {
   const { request, params, env, waitUntil } = context;
   const origin = dataOrigin(env);
+  // Kept from render() so the fallback image does not need a second lookup.
+  let lookedUp = null;
 
   return ogResponse({
     request,
     waitUntil,
+    // If the card cannot be rendered (catalog or cover image unavailable), serve
+    // the plain 1200x630 cover art instead of a non-image response: crawlers
+    // report those as "Invalid Image Content Type".
+    async fallback() {
+      const card = lookedUp || (await lookupConsoleCard(params.slug, origin));
+      return card?.Image ? coverSrc(card.Image, { width: 1200, height: 630 }) : null;
+    },
     async render() {
       const card = await lookupConsoleCard(params.slug, origin);
+      lookedUp = card;
       if (!card) throw new Error("unknown game");
 
       const isSwitch = /switch/i.test(String(card.platform || ""));
