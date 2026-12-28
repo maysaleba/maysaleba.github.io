@@ -24,6 +24,13 @@ const PUBLIC_DIR = path.join(__dirname, "..", "public");
 const SITEMAP_INDEX_FILE = path.join(PUBLIC_DIR, "sitemap.xml");
 const MAX_URLS_PER_SITEMAP = 45000;
 
+// Where the per-platform catalog repos publish their *.json.gz files. Today
+// that is maysaleba.com (GitHub Pages serves /<repo>/<data>/ for the other
+// repos under the custom domain). Once the site moves to Cloudflare Pages
+// those paths belong to Cloudflare, so set CATALOG_ORIGIN to the github.io
+// host while ORIGIN stays maysaleba.com for the URLs written into the sitemaps.
+const CATALOG_ORIGIN = (process.env.CATALOG_ORIGIN || ORIGIN).replace(/\/+$/, "");
+
 const STATIC_ROUTES = [
   "/",
   "/allgames",
@@ -40,17 +47,17 @@ const STATIC_ROUTES = [
 const CATALOGS = [
   {
     key: "switch",
-    dataUrl: `${ORIGIN}/switch-catalog/switch-data/catalog.json.gz`,
+    dataUrl: `${CATALOG_ORIGIN}/switch-catalog/switch-data/catalog.json.gz`,
     routeFor: (card) => (card.Slug ? `/games/${card.Slug}` : null),
   },
   {
     key: "playstation",
-    dataUrl: `${ORIGIN}/playstation-catalog/playstation-data/catalog.json.gz`,
+    dataUrl: `${CATALOG_ORIGIN}/playstation-catalog/playstation-data/catalog.json.gz`,
     routeFor: (card) => (card.Slug ? `/games/${card.Slug}` : null),
   },
   {
     key: "steam",
-    dataUrl: `${ORIGIN}/steam-catalog/steam-data/catalog.json.gz`,
+    dataUrl: `${CATALOG_ORIGIN}/steam-catalog/steam-data/catalog.json.gz`,
     routeFor: (card) => (card.appid ? `/steam/games/${card.appid}` : null),
   },
 ];
@@ -197,6 +204,7 @@ if (require.main === module) {
 
 module.exports = {
   ORIGIN,
+  CATALOG_ORIGIN,
   STATIC_ROUTES,
   MAX_URLS_PER_SITEMAP,
   CATALOGS,

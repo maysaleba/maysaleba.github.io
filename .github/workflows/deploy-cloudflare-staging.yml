@@ -1,0 +1,81 @@
+name: Deploy Cloudflare Pages (staging)
+
+# Manual only. `deploy.yml` keeps publishing to GitHub Pages, so maysaleba.com
+# stays live on the old host while this publishes the same build to Cloudflare
+# Pages under a *.pages.dev URL for testing.
+#
+# Secrets required:
+#   CLOUDFLARE_API_TOKEN   - API token with "Cloudflare Pages: Edit"
+#   CLOUDFLARE_ACCOUNT_ID  - account id from the Cloudflare dashboard
+on:
+  workflow_dispatch:
+    inputs:
+      project_name:
+        description: "Cloudflare Pages project"
+        required: false
+        default: "maysaleba-staging"
+      branch:
+        description: "Pages branch (non-default branches are preview deployments)"
+        required: false
+        default: "staging"
+
+concurrency:
+  group: cloudflare-staging
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout site repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "18"
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+
+      # PUBLIC_URL=/ matters: package.json homepage is
+      # "https://maysaleba.github.io/maysaleba.github.io", so CRA emits asset
+      # URLs under that path. Cloudflare Pages serves the app from the root.
+      #
+      # The three REACT_APP_*_DATA_URL values point at the github.io host
+      # because maysaleba.com/switch-catalog/... only exists while GitHub Pages
+      # owns the custom domain. Those files are CORS-enabled (`*`).
+      - name: Build production bundle
+        env:
+          PUBLIC_URL: "/"
+          REACT_APP_SWITCH_DATA_URL: "https://maysaleba.github.io/switch-catalog/switch-data"
+          REACT_APP_PLAYSTATION_DATA_URL: "https://maysaleba.github.io/playstation-catalog/playstation-data"
+          REACT_APP_STEAM_DATA_URL: "https://maysaleba.github.io/steam-catalog/steam-data"
+          CATALOG_ORIGIN: "https://maysaleba.github.io"
+          NODE_OPTIONS: "--openssl-legacy-provider"
+          CI: "false"
+        run: npm run build
+
+      # Cloudflare Pages falls back to index.html for unknown paths, which is
+      # what makes /games/:slug return 200 instead of 404. A top-level 404.html
+      # disables that fallback, so make sure none was generated.
+      - name: Remove SPA fallback blocker
+        run: rm -f build/404.html
+
+      # Keep the staging deployment out of Google. Generated here rather than
+      # committed so it can never leak into the production deployment.
+      - name: Mark staging as noindex
+        run: |
+          printf '/*\n  X-Robots-Tag: noindex, nofollow\n' > build/_headers
+          cat build/_headers
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: >-
+            pages deploy build
+            --project-name=${{ inputs.project_name }}
+            --branch=${{ inputs.branch }}
