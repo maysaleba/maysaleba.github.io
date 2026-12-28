@@ -18,6 +18,15 @@ on:
         description: "Pages branch (non-default branches are preview deployments)"
         required: false
         default: "staging"
+      data_origin:
+        description: >-
+          Origin that serves the catalog repo data. Keep maysaleba.com while
+          GitHub Pages owns the custom domain (maysaleba.github.io 301-redirects
+          there, and the redirect fails CORS). After the flip, once the custom
+          domain is removed from GitHub Pages, switch this to
+          https://maysaleba.github.io.
+        required: false
+        default: "https://maysaleba.com"
 
 concurrency:
   group: cloudflare-staging
@@ -43,16 +52,21 @@ jobs:
       # "https://maysaleba.github.io/maysaleba.github.io", so CRA emits asset
       # URLs under that path. Cloudflare Pages serves the app from the root.
       #
-      # The three REACT_APP_*_DATA_URL values point at the github.io host
-      # because maysaleba.com/switch-catalog/... only exists while GitHub Pages
-      # owns the custom domain. Those files are CORS-enabled (`*`).
+      # The REACT_APP_*_DATA_URL values must be absolute, because a pages.dev
+      # deployment has no /switch-catalog/ paths of its own. They point at
+      # whichever origin currently serves the catalog repos' Pages sites -
+      # maysaleba.com while GitHub Pages owns the domain, then
+      # https://maysaleba.github.io once the custom domain is detached.
+      # maysaleba.github.io redirects (301) to maysaleba.com right now, and a
+      # redirect without Access-Control-Allow-Origin fails the CORS check, so
+      # the github.io URL cannot be used until that redirect is gone.
       - name: Build production bundle
         env:
           PUBLIC_URL: "/"
-          REACT_APP_SWITCH_DATA_URL: "https://maysaleba.github.io/switch-catalog/switch-data"
-          REACT_APP_PLAYSTATION_DATA_URL: "https://maysaleba.github.io/playstation-catalog/playstation-data"
-          REACT_APP_STEAM_DATA_URL: "https://maysaleba.github.io/steam-catalog/steam-data"
-          CATALOG_ORIGIN: "https://maysaleba.github.io"
+          REACT_APP_SWITCH_DATA_URL: ${{ inputs.data_origin }}/switch-catalog/switch-data
+          REACT_APP_PLAYSTATION_DATA_URL: ${{ inputs.data_origin }}/playstation-catalog/playstation-data
+          REACT_APP_STEAM_DATA_URL: ${{ inputs.data_origin }}/steam-catalog/steam-data
+          CATALOG_ORIGIN: ${{ inputs.data_origin }}
           NODE_OPTIONS: "--openssl-legacy-provider"
           CI: "false"
         run: npm run build
