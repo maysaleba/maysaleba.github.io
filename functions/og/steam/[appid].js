@@ -8,6 +8,9 @@ import { coverSrc, fetchDataUri, ogResponse } from "../../_shared/ogImage.js";
 export async function onRequest(context) {
   const { request, params, env, waitUntil } = context;
   const origin = dataOrigin(env);
+  // The card URL ends in `.png` (so crawlers see a real image extension); the
+  // lookup itself works on the bare app id.
+  const appid = String(params.appid || "").replace(/\.(png|jpe?g)$/i, "");
   // Kept from render() so the fallback image does not need a second lookup.
   let lookedUp = null;
 
@@ -18,11 +21,11 @@ export async function onRequest(context) {
     // the plain 1200x630 cover art instead of a non-image response: crawlers
     // report those as "Invalid Image Content Type".
     async fallback() {
-      const item = lookedUp || (await lookupSteamCard(params.appid, origin));
+      const item = lookedUp || (await lookupSteamCard(appid, origin));
       return item?.image_url ? coverSrc(item.image_url, { width: 1200, height: 630 }) : null;
     },
     async render() {
-      const item = await lookupSteamCard(params.appid, origin);
+      const item = await lookupSteamCard(appid, origin);
       lookedUp = item;
       if (!item) throw new Error("unknown game");
 

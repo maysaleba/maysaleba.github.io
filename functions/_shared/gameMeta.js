@@ -112,17 +112,25 @@ export function socialImage(source) {
   return `https://images.weserv.nl/?url=${encodeURIComponent(url)}&w=1200&h=630&fit=cover&output=jpg&q=80`;
 }
 
-// The card URLs are deliberately static (no cache-busting query string).
-// Crawlers key og:image results by URL, so a URL that changed with every sale
-// change meant the same preview pointed at a moving target: Facebook would
-// re-fetch, and a failure recorded against one variant stuck around for the
-// others. Freshness is handled by Cache-Control on the image response instead.
+// Static version of the card artwork. Crawlers key og:image results by URL
+// (including failed fetches), so this is a constant bumped by hand whenever the
+// renderer changes in a way crawlers must re-fetch for. It must not vary per
+// sale: a URL that moved with every price change only meant one variant's
+// failure said nothing about the others.
+const OG_CARD_VERSION = "2";
+
+// The card URL deliberately ends in `.png` (…/hades-switch.png?v=2), the same
+// shape eShop Prices uses for its own cards (…/games/17496.jpg?v=2): a real
+// image extension plus a static version parameter. An extensionless path served
+// by a Function is the one meaningful difference between their card and ours,
+// and crawlers report the mismatch as "invalid content type".
 export function consoleCardImage(origin, card) {
-  return `${origin}/og/games/${encodeURIComponent(card.Slug)}`;
+  const name = `${encodeURIComponent(card.Slug)}.png`;
+  return `${origin}/og/games/${name}?v=${OG_CARD_VERSION}`;
 }
 
 export function steamCardImage(origin, appid) {
-  return `${origin}/og/steam/${encodeURIComponent(appid)}`;
+  return `${origin}/og/steam/${encodeURIComponent(appid)}.png?v=${OG_CARD_VERSION}`;
 }
 
 export function buildConsoleMeta(card, { origin = SITE_ORIGIN } = {}) {
