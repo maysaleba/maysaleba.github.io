@@ -1,4 +1,4 @@
-// /og/steam/:appid -> 1200x630 PNG Open Graph card for a Steam game. The Steam
+// /og/steam/:appid -> 1200x630 JPEG Open Graph card for a Steam game. The Steam
 // catalog export is Philippines-only, so the card shows a single price row.
 import { dataOrigin, lookupSteamCard } from "../../_shared/gameMeta.js";
 import { renderCard } from "../../_shared/ogCard.js";
@@ -8,7 +8,7 @@ import { coverSrc, fetchDataUri, ogResponse } from "../../_shared/ogImage.js";
 export async function onRequest(context) {
   const { request, params, env, waitUntil } = context;
   const origin = dataOrigin(env);
-  // The card URL ends in `.png` (so crawlers see a real image extension); the
+  // The card URL ends in `.jpg` (so crawlers see a real image extension); the
   // lookup itself works on the bare app id.
   const appid = String(params.appid || "").replace(/\.(png|jpe?g)$/i, "");
   // Kept from render() so the fallback image does not need a second lookup.

@@ -9,7 +9,22 @@
 // "explicit display: flex" rule) and satori wants width/height attributes on
 // <img> rather than only CSS sizes.
 import { ImageResponse } from "workers-og";
+import { decode as decodePng } from "fast-png";
+import jpeg from "jpeg-js";
 import { FLAGS, FONTS, MEDALS } from "./ogAssets.js";
+
+// resvg only writes PNG, and a lossless PNG of a photo-backed card is ~600 KB.
+// Re-encoding it as JPEG at quality 80 brings that to ~90 KB, matching what
+// comparable sites serve, so previews download quickly.
+const CARD_JPEG_QUALITY = 80;
+
+// jpeg-js returns its output through Node's Buffer. Functions here run without
+// the nodejs_compat flag, so provide the one method the encoder calls.
+if (typeof globalThis.Buffer === "undefined") {
+  globalThis.Buffer = {
+    from: (value) => (value instanceof Uint8Array ? value : Uint8Array.from(value)),
+  };
+}
 
 const COLORS = {
   pageBg: "#6464bf",
@@ -310,11 +325,34 @@ function cardTree({ platform, title, percent, rows, art, backdrop }) {
   );
 }
 
+// jpeg-js walks the source as RGBA (4 bytes per pixel), while resvg emits a
+// 4-channel PNG too. Widening a 3-channel PNG keeps the encoder correct if that
+// ever changes.
+function rgbaPixels(image) {
+  if (image.channels === 4) return image.data;
+  const out = new Uint8Array(image.width * image.height * 4);
+  const step = image.channels;
+  for (let src = 0, dst = 0; src < image.data.length; src += step, dst += 4) {
+    out[dst] = image.data[src];
+    out[dst + 1] = image.data[src + 1];
+    out[dst + 2] = image.data[src + 2];
+    out[dst + 3] = 255;
+  }
+  return out;
+}
+
 export async function renderCard(options) {
   const response = new ImageResponse(cardTree(options), {
     width: 1200,
     height: 630,
     fonts: fonts(),
   });
-  return new Uint8Array(await response.arrayBuffer());
+  const png = new Uint8Array(await response.arrayBuffer());
+  const image = decodePng(png);
+  // The card is fully opaque, so the alpha channel is ignored by the encoder.
+  const encoded = jpeg.encode(
+    { data: rgbaPixels(image), width: image.width, height: image.height },
+    CARD_JPEG_QUALITY
+  );
+  return new Uint8Array(encoded.data);
 }

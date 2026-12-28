@@ -59,7 +59,7 @@ export async function fetchDataUri(url, fetcher = fetch) {
 // against the cost of re-rendering every crawler hit.
 export function imageHeaders(cacheSeconds = 3600) {
   return {
-    "Content-Type": "image/png",
+    "Content-Type": "image/jpeg",
     "Cache-Control": `public, max-age=${cacheSeconds}`,
     "X-Content-Type-Options": "nosniff",
     "X-Og-Source": "render",
@@ -91,14 +91,14 @@ async function fallbackImage(fallbackUrl, cacheSeconds) {
   });
 }
 
-// Last-resort image served by this site itself (public/fbthumbnail.png). Using
+// Last-resort image served by this site itself (public/fbthumbnail.jpg). Using
 // a static asset means a render failure can never surface as a text/html or
 // text/plain response, which crawlers report as "invalid content type".
-const STATIC_FALLBACK = "/fbthumbnail.png";
+const STATIC_FALLBACK = "/fbthumbnail.jpg";
 
-// Renders once per (URL, version) and reuses the PNG from Cloudflare's cache on
-// repeat scrapes. Dropping the render cost matters because crawlers hit the
-// same cards repeatedly.
+// Renders once per URL and reuses the JPEG from Cloudflare's cache on repeat
+// scrapes. Dropping the render cost matters because crawlers hit the same cards
+// repeatedly.
 export async function ogResponse({ request, waitUntil, render, fallback = null, cacheSeconds = 3600 }) {
   let cache = null;
   let cacheKey = null;

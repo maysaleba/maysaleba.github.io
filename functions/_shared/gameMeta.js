@@ -117,20 +117,19 @@ export function socialImage(source) {
 // renderer changes in a way crawlers must re-fetch for. It must not vary per
 // sale: a URL that moved with every price change only meant one variant's
 // failure said nothing about the others.
-const OG_CARD_VERSION = "2";
+const OG_CARD_VERSION = "3";
 
-// The card URL deliberately ends in `.png` (…/hades-switch.png?v=2), the same
+// The card URL deliberately ends in `.jpg` (…/hades-switch.jpg?v=3), the same
 // shape eShop Prices uses for its own cards (…/games/17496.jpg?v=2): a real
-// image extension plus a static version parameter. An extensionless path served
-// by a Function is the one meaningful difference between their card and ours,
-// and crawlers report the mismatch as "invalid content type".
+// image extension matching the bytes actually served (the card is JPEG) plus a
+// static version parameter.
 export function consoleCardImage(origin, card) {
-  const name = `${encodeURIComponent(card.Slug)}.png`;
+  const name = `${encodeURIComponent(card.Slug)}.jpg`;
   return `${origin}/og/games/${name}?v=${OG_CARD_VERSION}`;
 }
 
 export function steamCardImage(origin, appid) {
-  return `${origin}/og/steam/${encodeURIComponent(appid)}.png?v=${OG_CARD_VERSION}`;
+  return `${origin}/og/steam/${encodeURIComponent(appid)}.jpg?v=${OG_CARD_VERSION}`;
 }
 
 export function buildConsoleMeta(card, { origin = SITE_ORIGIN } = {}) {
@@ -188,7 +187,7 @@ export function rewriteHead(response, meta) {
     ? [
         '<meta property="og:image:width" content="1200"/>',
         '<meta property="og:image:height" content="630"/>',
-        '<meta property="og:image:type" content="image/png"/>',
+        '<meta property="og:image:type" content="image/jpeg"/>',
         meta.imageAlt
           ? `<meta property="og:image:alt" content="${escapeHtml(meta.imageAlt)}"/>`
           : "",
