@@ -1,0 +1,320 @@
+﻿// Renders the 1200x630 Open Graph card with satori (-> SVG) and resvg (SVG ->
+// PNG) through workers-og. The layout and colours mirror the site's detail
+// page: blurred cover backdrop, dark top scrim, bottom fade into the page
+// colour, white content panel, and the site's price table (medal, flag,
+// region, price button).
+//
+// Elements are built as plain objects rather than an HTML string: workers-og's
+// HTML parser keeps inter-tag whitespace as text nodes (which trips satori's
+// "explicit display: flex" rule) and satori wants width/height attributes on
+// <img> rather than only CSS sizes.
+import { ImageResponse } from "workers-og";
+import { FLAGS, FONTS, MEDALS } from "./ogAssets.js";
+
+const COLORS = {
+  pageBg: "#6464bf",
+  panel: "#ffffff",
+  text: "#171717",
+  muted: "#5f5f6f",
+  chipBg: "#f4f0fb",
+  chipText: "#2b2340",
+  badgeBg: "#ffc107",
+  badgeText: "#343a40",
+  rowBg: "#f0e9f8",
+  rowBorder: "#d3d3e8",
+  buttonBg: "#5a33ff",
+  buttonText: "#ffffff",
+  // .info-tax-box / .no-deal-info-box on the site
+  infoBg: "#fff4d6",
+  infoText: "#5e4b00",
+  infoBorder: "#f0d68a",
+  infoLink: "#8a5a00",
+};
+
+const GRADIENTS = {
+  scrim:
+    "linear-gradient(180deg, rgba(0,0,0,0.52) 0%, rgba(0,0,0,0.34) 42%, rgba(0,0,0,0) 100%)",
+  fade:
+    "linear-gradient(0deg, rgba(100,100,191,1) 0%, rgba(100,100,191,0.951) 15.5%, " +
+    "rgba(100,100,191,0.825) 29%, rgba(100,100,191,0.648) 41.2%, rgba(100,100,191,0.45) 52.9%, " +
+    "rgba(100,100,191,0.259) 64.7%, rgba(100,100,191,0.104) 77.5%, rgba(100,100,191,0) 100%)",
+};
+
+let cachedFonts = null;
+
+function base64ToBytes(base64) {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+function fonts() {
+  if (!cachedFonts) {
+    cachedFonts = [
+      { name: "Roboto", data: base64ToBytes(FONTS.regular).buffer, weight: 400, style: "normal" },
+      { name: "Roboto", data: base64ToBytes(FONTS.medium).buffer, weight: 500, style: "normal" },
+      { name: "Roboto", data: base64ToBytes(FONTS.bold).buffer, weight: 700, style: "normal" },
+    ];
+  }
+  return cachedFonts;
+}
+
+export function platformLabel(platform) {
+  const value = String(platform || "").trim();
+  if (/switch 2/i.test(value)) return "Nintendo Switch 2";
+  if (/switch/i.test(value)) return "Nintendo Switch";
+  if (/playstation/i.test(value)) return "PlayStation";
+  if (/steam/i.test(value)) return "Steam";
+  return value;
+}
+
+// Satori throws "Expected <div> to have explicit display: flex" for any div whose
+// children prop is an array (even a single item or an empty one) when display is
+// not flex, so childless divs must omit `children` entirely.
+const div = (style, children) => ({
+  type: "div",
+  props: children && children.length ? { style, children } : { style },
+});
+const text = (value, style) => ({ type: "div", props: { style, children: value } });
+const img = (src, style, width, height) => ({
+  type: "img",
+  props: { src, width, height, style },
+});
+
+function priceRow(row, index, total) {
+  const radius =
+    total === 1
+      ? "13px"
+      : index === 0
+        ? "13px 13px 0 0"
+        : index === total - 1
+          ? "0 0 13px 13px"
+          : "0";
+  const medal = MEDALS[row.medal] || MEDALS.gold;
+  const flag = FLAGS[row.flag] || "";
+
+  const nameParts = [
+    img(medal, { width: 26, height: 26 }, 26, 26),
+    ...(flag ? [img(flag, { width: 22, height: 22, marginLeft: 10 }, 22, 22)] : []),
+    text(row.name, {
+      fontFamily: "Roboto",
+      fontSize: 22,
+      color: COLORS.text,
+      marginLeft: 10,
+      whiteSpace: "nowrap",
+    }),
+  ];
+
+  return div(
+    {
+      display: "flex",
+      alignItems: "center",
+      padding: "12px 14px",
+      backgroundColor: COLORS.rowBg,
+      borderBottom: `1px solid ${COLORS.rowBorder}`,
+      borderRadius: radius,
+    },
+    [
+      div({ display: "flex", alignItems: "center", width: 206 }, nameParts),
+      div({ display: "flex", flex: 1 }),
+      div(
+        {
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          width: 282,
+          height: 56,
+          backgroundColor: COLORS.buttonBg,
+          borderRadius: 6,
+        },
+        [
+          text(row.price, {
+            fontFamily: "Roboto",
+            fontSize: 28,
+            fontWeight: 700,
+            color: COLORS.buttonText,
+          }),
+        ]
+      ),
+    ]
+  );
+}
+
+// Off-sale pages carry no price fields at all (the site itself shows the
+// .no-deal-info-box instead of the price table), so the card repeats that box
+// rather than rendering an empty table. The card carries just the sentence -
+// the "see all deals" link from the page makes no sense on an image.
+function noDealBox({ title }) {
+  return div(
+    {
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: COLORS.infoBg,
+      border: `1px solid ${COLORS.infoBorder}`,
+      borderRadius: 8,
+      padding: "20px 22px",
+      marginTop: 8,
+    },
+    [
+      text(
+        `${title} isn't discounted right now. We'll show its price again when it goes on sale.`,
+        {
+          display: "flex",
+          fontFamily: "Roboto",
+          fontSize: 26,
+          lineHeight: 1.35,
+          color: COLORS.infoText,
+          textAlign: "center",
+        }
+      ),
+    ]
+  );
+}
+
+function cardTree({ platform, title, percent, rows, art, backdrop }) {
+  const chip = platformLabel(platform).toUpperCase();
+
+  const panelChildren = [
+    div({ display: "flex" }, [
+      div(
+        {
+          display: "flex",
+          alignItems: "center",
+          backgroundColor: COLORS.chipBg,
+          color: COLORS.chipText,
+          fontFamily: "Roboto",
+          fontSize: 19,
+          fontWeight: 700,
+          padding: "6px 14px",
+          borderRadius: 999,
+        },
+        [chip]
+      ),
+    ]),
+    div({ display: "flex", marginTop: 14 }, [
+      div(
+        {
+          display: "flex",
+          fontFamily: "Roboto",
+          fontSize: 40,
+          fontWeight: 700,
+          lineHeight: 1.08,
+          color: COLORS.text,
+          maxHeight: 88,
+          overflow: "hidden",
+        },
+        [String(title || "").toUpperCase()]
+      ),
+    ]),
+  ];
+
+  if (percent > 0) {
+    panelChildren.push(
+      div({ display: "flex", marginTop: 12 }, [
+        div(
+          {
+            display: "flex",
+            alignItems: "center",
+            backgroundColor: COLORS.badgeBg,
+            color: COLORS.badgeText,
+            fontFamily: "Roboto",
+            fontSize: 21,
+            fontWeight: 700,
+            padding: "6px 14px",
+            borderRadius: 4,
+            marginBottom: 20,
+          },
+          [`\u2212${percent}%`]
+        ),
+      ])
+    );
+  }
+
+  panelChildren.push(
+    rows.length
+      ? div(
+          { display: "flex", flexDirection: "column", marginTop: 6 },
+          rows.map((row, index) => priceRow(row, index, rows.length))
+        )
+      : noDealBox({ title }),
+    div({ display: "flex", marginTop: 16 }, [
+      text("maysaleba.com", {
+        fontFamily: "Roboto",
+        fontSize: 15,
+        color: COLORS.muted,
+      }),
+    ])
+  );
+
+  return div(
+    {
+      position: "relative",
+      display: "flex",
+      width: 1200,
+      height: 630,
+      backgroundColor: COLORS.pageBg,
+      fontFamily: "Roboto",
+    },
+    [
+      img(
+        backdrop,
+        { position: "absolute", top: 0, left: 0, width: 1200, height: 630 },
+        1200,
+        630
+      ),
+      div({
+        position: "absolute",
+        top: 0,
+        left: 0,
+        width: 1200,
+        height: 214,
+        backgroundImage: GRADIENTS.scrim,
+      }),
+      div({
+        position: "absolute",
+        bottom: 0,
+        left: 0,
+        width: 1200,
+        height: 315,
+        backgroundImage: GRADIENTS.fade,
+      }),
+      div(
+        {
+          position: "relative",
+          display: "flex",
+          alignItems: "center",
+          width: 1200,
+          height: 630,
+          padding: 48,
+        },
+        [
+          img(art, { width: 430, height: 430, borderRadius: 18 }, 430, 430),
+          div(
+            {
+              display: "flex",
+              flex: 1,
+              flexDirection: "column",
+              backgroundColor: COLORS.panel,
+              borderRadius: 24,
+              padding: "26px 30px",
+              marginLeft: 44,
+              boxShadow: "0 12px 44px rgba(0,0,0,0.30)",
+            },
+            panelChildren
+          ),
+        ]
+      ),
+    ]
+  );
+}
+
+export async function renderCard(options) {
+  const response = new ImageResponse(cardTree(options), {
+    width: 1200,
+    height: 630,
+    fonts: fonts(),
+  });
+  return new Uint8Array(await response.arrayBuffer());
+}

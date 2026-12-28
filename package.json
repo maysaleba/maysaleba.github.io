@@ -11,8 +11,8 @@
     "@mui/styles": "^5.0.2",
     "axios": "^0.26.1",
     "bootstrap": "^5.1.3",
-    "pako": "^1.0.11",
     "gh-pages": "^3.2.3",
+    "pako": "^1.0.11",
     "react": "^17.0.2",
     "react-bootstrap": "^2.0.0-rc.0",
     "react-circular-progressbar": "^2.0.4",
@@ -28,7 +28,7 @@
   "scripts": {
     "prestart": "node scripts/buildDatablitzData.js",
     "start": "node --openssl-legacy-provider ./node_modules/react-scripts/scripts/start.js",
-    "prebuild": "node scripts/buildDatablitzData.js && node scripts/buildSitemap.js",
+    "prebuild": "node scripts/buildDatablitzData.js && node scripts/buildSitemap.js && node scripts/buildOgAssets.js",
     "build": "node --openssl-legacy-provider ./node_modules/react-scripts/scripts/build.js",
     "test": "node --openssl-legacy-provider ./node_modules/react-scripts/scripts/test.js",
     "eject": "react-scripts eject",
@@ -58,6 +58,7 @@
     "babel-cli": "^6.26.0",
     "babel-preset-es2015": "^6.24.1",
     "babel-preset-react": "^6.24.1",
-    "babel-register": "^6.26.0"
+    "babel-register": "^6.26.0",
+    "workers-og": "^0.0.27"
   }
 }

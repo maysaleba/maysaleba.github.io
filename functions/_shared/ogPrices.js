@@ -1,0 +1,114 @@
+// Price rows for the OG card. Mirrors what the site's detail pages show so the
+// card and the page never disagree:
+//   - Switch: src/utils/switchPrices.js (same module the site uses) with the
+//     regions that have no Eneba gift card hidden, exactly like the collapsed
+//     price table on the page.
+//   - PlayStation: the six storefronts from GameDetailsPage#getPsRows.
+//   - Steam: the Philippines price only (Steam catalog export is PH-only).
+import { switchRegionPrices } from "../../src/utils/switchPrices.js";
+
+const RATES_URL =
+  "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json";
+
+// Regions without a gift card are collapsed out of the site's top-3 table.
+const NO_GIFT_CARD = new Set([
+  "Colombia",
+  "Malaysia",
+  "Peru",
+  "New Zealand",
+  "Singapore",
+  "South Africa",
+  "Thailand",
+]);
+
+export const MEDAL_YARD = ["gold", "silver", "bronze"];
+
+export async function loadRates(fetcher = fetch) {
+  const response = await fetcher(RATES_URL, {
+    cf: { cacheTtl: 21600, cacheEverything: true },
+  });
+  if (!response.ok) throw new Error(`rates unavailable (${response.status})`);
+  const json = await response.json();
+  const usd = json?.usd || {};
+  const rates = {};
+  for (const [currency, value] of Object.entries(usd)) {
+    rates[currency.toUpperCase()] = value;
+  }
+  return rates;
+}
+
+export function pesoSuffix(value) {
+  const amount = Number(value);
+  return Number.isFinite(amount) && amount > 0 ? `\u20b1${Math.ceil(amount)}` : "";
+}
+
+// Same parsing as src/utils/regionalPrices.js#parseTurkeyPrice.
+export function parseTurkeyPrice(value) {
+  if (value === undefined || value === null || value === "" || value === "null") return "";
+  return Number(String(value).replace(".", "")) / 100;
+}
+
+export function switchRows(card, rates) {
+  return switchRegionPrices(card, rates)
+    .filter((row) => !row.excluded && !NO_GIFT_CARD.has(row.label))
+    .filter((row) => Number.isFinite(row.displayPhp) && row.displayPhp > 0)
+    .sort((a, b) => a.displayPhp - b.displayPhp)
+    .slice(0, 3)
+    .map((row, index) => ({
+      medal: MEDAL_YARD[index],
+      flag: row.code,
+      name: row.label,
+      price: pesoSuffix(row.displayPhp),
+    }));
+}
+
+const PS_STOREFRONTS = [
+  { flag: "ID", name: "Indonesia", currency: "IDR", sale: "idSalePrice", price: "idPrice" },
+  { flag: "IN", name: "India", currency: "INR", sale: "inSalePrice", price: "inPrice" },
+  { flag: "SG", name: "Singapore", currency: "SGD", sale: "sgSalePrice", price: "sgPrice" },
+  { flag: "TR", name: "Turkey", currency: "TRY", sale: "trSalePrice", price: "trPrice", turkey: true },
+  { flag: "US", name: "United States", currency: "USD", sale: "usSalePrice", price: "usPrice" },
+  { flag: "HK", name: "Hong Kong", currency: "HKD", sale: "hkSalePrice", price: "hkPrice" },
+];
+
+export function playstationRows(card, rates) {
+  const php = Number(rates?.PHP);
+  if (!Number.isFinite(php)) return [];
+  return PS_STOREFRONTS.map((store) => {
+    const saleRaw = store.turkey ? parseTurkeyPrice(card[store.sale]) : card[store.sale];
+    const priceRaw = store.turkey ? parseTurkeyPrice(card[store.price]) : card[store.price];
+    const sale = Number(saleRaw || priceRaw);
+    const rate = Number(rates?.[store.currency]);
+    if (!Number.isFinite(sale) || sale <= 0 || !Number.isFinite(rate) || rate <= 0) return null;
+    return { ...store, salePhp: sale * (php / rate) };
+  })
+    .filter(Boolean)
+    .filter((row) => Number.isFinite(row.salePhp) && row.salePhp > 0)
+    .sort((a, b) => a.salePhp - b.salePhp)
+    .slice(0, 3)
+    .map((row, index) => ({
+      medal: MEDAL_YARD[index],
+      flag: row.flag,
+      name: row.name,
+      price: pesoSuffix(row.salePhp),
+    }));
+}
+
+export function steamRows(item) {
+  const price = pesoSuffix(item?.final_price_php);
+  if (!price) return [];
+  return [{ medal: "gold", flag: "PH", name: "Philippines", price }];
+}
+
+// "45%" -> 45, "" -> 0. Steam rows have no PercentOff field, so derive it from
+// the formatted original price when present.
+export function discountPercent(card) {
+  const direct = Number(String(card?.PercentOff || "").replace(/[^0-9.]/g, ""));
+  if (Number.isFinite(direct) && direct > 0) return Math.round(direct);
+  const original = Number(String(card?.original_price || "").replace(/[^0-9.]/g, ""));
+  const final = Number(card?.final_price_php);
+  if (Number.isFinite(original) && original > 0 && Number.isFinite(final) && final < original) {
+    return Math.round((1 - final / original) * 100);
+  }
+  return 0;
+}

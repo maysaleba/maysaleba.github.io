@@ -18,6 +18,9 @@
 /public/sitemap.xml
 /public/sitemap-*.xml
 
+# local wrangler state (pages dev)
+/.wrangler
+
 # misc
 .DS_Store
 .env.local
