@@ -24,17 +24,28 @@ const NO_GIFT_CARD = new Set([
 export const MEDAL_YARD = ["gold", "silver", "bronze"];
 
 export async function loadRates(fetcher = fetch) {
-  const response = await fetcher(RATES_URL, {
-    cf: { cacheTtl: 21600, cacheEverything: true },
-  });
-  if (!response.ok) throw new Error(`rates unavailable (${response.status})`);
-  const json = await response.json();
-  const usd = json?.usd || {};
-  const rates = {};
-  for (const [currency, value] of Object.entries(usd)) {
-    rates[currency.toUpperCase()] = value;
+  // No cacheEverything/cacheTtl override: that could pin a transient error
+  // response in the cache for hours, breaking every card in that colo. The CDN
+  // already serves this file with long cache headers on success.
+  let lastError;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const response = await fetcher(RATES_URL);
+      if (!response.ok) throw new Error(`rates unavailable (${response.status})`);
+      const json = await response.json();
+      const usd = json?.usd || {};
+      const rates = {};
+      for (const [currency, value] of Object.entries(usd)) {
+        rates[currency.toUpperCase()] = value;
+      }
+      if (!rates.PHP) throw new Error("rates missing PHP");
+      return rates;
+    } catch (error) {
+      lastError = error;
+      if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 150));
+    }
   }
-  return rates;
+  throw lastError;
 }
 
 export function pesoSuffix(value) {

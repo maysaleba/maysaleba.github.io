@@ -28,19 +28,31 @@ export function steamBucket(appid, count = BUCKET_COUNT) {
   return Number(appid) % count;
 }
 
+// Deliberately no `cf: { cacheEverything: true, cacheTtl }` here: those flags
+// force Cloudflare to cache the subrequest response regardless of status, so a
+// momentary 5xx/429 from GitHub Pages would stick for the whole TTL and every
+// card in that colo 404'd until it expired. GitHub Pages already sends
+// Cache-Control: max-age=600 on the 200s, which the default cache honours.
 async function fetchGzipJson(url, fetcher = fetch) {
-  const response = await fetcher(url, {
-    cf: { cacheTtl: 300, cacheEverything: true },
-  });
-  if (!response.ok) throw new Error(`Data unavailable (${response.status})`);
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  const isGzip = bytes[0] === 0x1f && bytes[1] === 0x8b;
-  const body = isGzip
-    ? await new Response(
-        new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))
-      ).text()
-    : new TextDecoder().decode(bytes);
-  return JSON.parse(body);
+  let lastError;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const response = await fetcher(url);
+      if (!response.ok) throw new Error(`Data unavailable (${response.status})`);
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      const isGzip = bytes[0] === 0x1f && bytes[1] === 0x8b;
+      const body = isGzip
+        ? await new Response(
+            new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))
+          ).text()
+        : new TextDecoder().decode(bytes);
+      return JSON.parse(body);
+    } catch (error) {
+      lastError = error;
+      if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+  }
+  throw lastError;
 }
 
 // /games/:slug covers both the Switch and PlayStation catalogs; the site tries

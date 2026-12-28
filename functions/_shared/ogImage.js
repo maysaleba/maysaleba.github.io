@@ -37,10 +37,13 @@ function bytesToBase64(bytes) {
 export async function fetchDataUri(url, fetcher = fetch) {
   // One retry: weserv occasionally hiccups, and a failed render used to surface
   // to Facebook as a non-image response ("Invalid Image Content Type").
+  // No cacheEverything/cacheTtl override: weserv already sends
+  // Cache-Control: max-age=31536000, and forcing the cache would also pin a
+  // transient error response in place.
   let lastError;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      const response = await fetcher(url, { cf: { cacheTtl: 86400, cacheEverything: true } });
+      const response = await fetcher(url);
       if (!response.ok) throw new Error(`image unavailable (${response.status})`);
       const bytes = new Uint8Array(await response.arrayBuffer());
       return `data:image/jpeg;base64,${bytesToBase64(bytes)}`;
@@ -58,14 +61,12 @@ export function imageHeaders(cacheSeconds = 86400) {
   };
 }
 
-// Last resort when the card cannot be rendered: serve the plain cover art so
-// crawlers (which treat any non-image response as "invalid content type") still
-// get a usable 1200x630 image.
+// Serves the fallback artwork. Bytes are proxied rather than redirected so the
+// crawler always gets an image response from this URL; the redirect is kept as
+// a last resort if even the proxy fetch fails.
 async function fallbackImage(fallbackUrl, cacheSeconds) {
   try {
-    const response = await fetch(fallbackUrl, {
-      cf: { cacheTtl: 86400, cacheEverything: true },
-    });
+    const response = await fetch(fallbackUrl);
     const type = response.headers.get("content-type") || "";
     if (response.ok && type.startsWith("image/")) {
       return new Response(await response.arrayBuffer(), {
@@ -83,6 +84,11 @@ async function fallbackImage(fallbackUrl, cacheSeconds) {
     headers: { Location: fallbackUrl, "Cache-Control": "public, max-age=300" },
   });
 }
+
+// Last-resort image served by this site itself (public/fbthumbnail.png). Using
+// a static asset means a render failure can never surface as a text/html or
+// text/plain response, which crawlers report as "invalid content type".
+const STATIC_FALLBACK = "/fbthumbnail.png";
 
 // Renders once per (URL, version) and reuses the PNG from Cloudflare's cache on
 // repeat scrapes. Dropping the render cost matters because crawlers hit the
@@ -107,19 +113,19 @@ export async function ogResponse({ request, waitUntil, render, fallback = null, 
     return response;
   } catch (error) {
     console.error("og: render failed", error?.message || error);
-    if (fallback) {
-      // `fallback` may be a URL string or a lazy resolver (so the cache-hit
-      // path above never pays for the lookup).
-      let url = fallback;
-      if (typeof fallback === "function") {
-        try {
-          url = await fallback();
-        } catch (fallbackError) {
-          url = null;
-        }
+    // `fallback` may be a URL string or a lazy resolver (so the cache-hit path
+    // above never pays for the lookup).
+    let url = null;
+    if (typeof fallback === "function") {
+      try {
+        url = await fallback();
+      } catch (fallbackError) {
+        url = null;
       }
-      if (url) return fallbackImage(url, cacheSeconds);
+    } else if (fallback) {
+      url = fallback;
     }
-    return new Response("Not found", { status: 404 });
+    if (!url) url = `${new URL(request.url).origin}${STATIC_FALLBACK}`;
+    return fallbackImage(url, cacheSeconds);
   }
 }
