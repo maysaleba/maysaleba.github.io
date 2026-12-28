@@ -57,7 +57,9 @@ export async function fetchDataUri(url, fetcher = fetch) {
 export function imageHeaders(cacheSeconds = 86400) {
   return {
     "Content-Type": "image/png",
-    "Cache-Control": `public, max-age=${cacheSeconds}`,
+    "Cache-Control": `public, max-age=${cacheSeconds}, immutable`,
+    "X-Content-Type-Options": "nosniff",
+    "X-Og-Source": "render",
   };
 }
 
@@ -73,6 +75,7 @@ async function fallbackImage(fallbackUrl, cacheSeconds) {
         headers: {
           "Content-Type": type,
           "Cache-Control": `public, max-age=${Math.min(cacheSeconds, 3600)}`,
+          "X-Og-Source": "fallback",
         },
       });
     }
@@ -100,7 +103,11 @@ export async function ogResponse({ request, waitUntil, render, fallback = null, 
     cache = caches.default;
     cacheKey = new Request(request.url, { method: "GET" });
     const hit = await cache.match(cacheKey);
-    if (hit) return hit;
+    if (hit) {
+      const headers = new Headers(hit.headers);
+      headers.set("X-Og-Source", "cache");
+      return new Response(hit.body, { status: hit.status, headers });
+    }
   } catch (error) {
     // Cache API unavailable: fall through and render.
     cache = null;
@@ -111,8 +118,7 @@ export async function ogResponse({ request, waitUntil, render, fallback = null, 
     const response = new Response(png, { headers: imageHeaders(cacheSeconds) });
     if (waitUntil && cache) waitUntil(cache.put(cacheKey, response.clone()).catch(() => {}));
     return response;
-  } catch (error) {
-    console.error("og: render failed", error?.message || error);
+  } catch (error) {    console.error("og: render failed", error?.message || error);
     // `fallback` may be a URL string or a lazy resolver (so the cache-hit path
     // above never pays for the lookup).
     let url = null;

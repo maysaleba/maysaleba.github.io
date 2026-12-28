@@ -115,13 +115,19 @@ export function socialImage(source) {
 // Cache-busting token for the rendered card. Facebook keys images by URL, so a
 // new sale (percent, price or end date) yields a fresh URL and therefore a
 // fresh preview instead of the previous sale's cached image.
+// Bumped whenever the card renderer changes in a way crawlers must re-fetch
+// for. Facebook caches og:image results per URL (including failed fetches), so
+// changing the renderer without changing the URL leaves shares pointing at the
+// stale result.
+const OG_CARD_VERSION = "2";
+
 export function versionToken(...values) {
   const token = values
     .filter((value) => value != null && String(value) !== "")
     .join("-")
     .replace(/[^A-Za-z0-9._-]+/g, "")
     .slice(0, 48);
-  return token || "1";
+  return token ? `${OG_CARD_VERSION}-${token}` : OG_CARD_VERSION;
 }
 
 export function consoleCardImage(origin, card) {
