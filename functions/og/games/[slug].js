@@ -1,5 +1,5 @@
 // /og/games/:slug -> 1200x630 PNG Open Graph card for a Switch or PlayStation
-// game. Rendered on demand (Workers Paid) and cached at the edge per version.
+// game. Rendered on demand (Workers Paid) and cached at the edge for an hour.
 import { dataOrigin, lookupConsoleCard } from "../../_shared/gameMeta.js";
 import { renderCard } from "../../_shared/ogCard.js";
 import {

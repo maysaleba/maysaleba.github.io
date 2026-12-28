@@ -112,37 +112,17 @@ export function socialImage(source) {
   return `https://images.weserv.nl/?url=${encodeURIComponent(url)}&w=1200&h=630&fit=cover&output=jpg&q=80`;
 }
 
-// Cache-busting token for the rendered card. Facebook keys images by URL, so a
-// new sale (percent, price or end date) yields a fresh URL and therefore a
-// fresh preview instead of the previous sale's cached image.
-// Bumped whenever the card renderer changes in a way crawlers must re-fetch
-// for. Facebook caches og:image results per URL (including failed fetches), so
-// changing the renderer without changing the URL leaves shares pointing at the
-// stale result.
-const OG_CARD_VERSION = "2";
-
-export function versionToken(...values) {
-  const token = values
-    .filter((value) => value != null && String(value) !== "")
-    .join("-")
-    .replace(/[^A-Za-z0-9._-]+/g, "")
-    .slice(0, 48);
-  return token ? `${OG_CARD_VERSION}-${token}` : OG_CARD_VERSION;
-}
-
+// The card URLs are deliberately static (no cache-busting query string).
+// Crawlers key og:image results by URL, so a URL that changed with every sale
+// change meant the same preview pointed at a moving target: Facebook would
+// re-fetch, and a failure recorded against one variant stuck around for the
+// others. Freshness is handled by Cache-Control on the image response instead.
 export function consoleCardImage(origin, card) {
-  const version = versionToken(
-    card.PercentOff,
-    card.PhilippinesPrice,
-    card.usSalePrice || card.SalePrice,
-    card.SaleEnds
-  );
-  return `${origin}/og/games/${encodeURIComponent(card.Slug)}?v=${version}`;
+  return `${origin}/og/games/${encodeURIComponent(card.Slug)}`;
 }
 
-export function steamCardImage(origin, item, appid) {
-  const version = versionToken(item.final_price_php, item.expiration_date);
-  return `${origin}/og/steam/${encodeURIComponent(appid)}?v=${version}`;
+export function steamCardImage(origin, appid) {
+  return `${origin}/og/steam/${encodeURIComponent(appid)}`;
 }
 
 export function buildConsoleMeta(card, { origin = SITE_ORIGIN } = {}) {
@@ -172,7 +152,7 @@ export function buildSteamMeta(item, appid, { origin = SITE_ORIGIN } = {}) {
         ? `${item.title} on Steam - May Sale Ba?`
         : `${item.title} on Steam is not on sale right now. See game details, screenshots, and current Steam deals in the Philippines.`),
     url: `${SITE_ORIGIN}/steam/games/${appid}`,
-    image: steamCardImage(origin, item, appid),
+    image: steamCardImage(origin, appid),
     imageAlt: onSale
       ? `${item.title} on Steam - Philippine Peso price`
       : `${item.title} on Steam is not on sale right now`,

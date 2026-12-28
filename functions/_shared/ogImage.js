@@ -54,10 +54,13 @@ export async function fetchDataUri(url, fetcher = fetch) {
   throw lastError;
 }
 
-export function imageHeaders(cacheSeconds = 86400) {
+// The card URL is static, so the response must not be marked immutable: a new
+// sale has to be able to replace a cached card. One hour balances freshness
+// against the cost of re-rendering every crawler hit.
+export function imageHeaders(cacheSeconds = 3600) {
   return {
     "Content-Type": "image/png",
-    "Cache-Control": `public, max-age=${cacheSeconds}, immutable`,
+    "Cache-Control": `public, max-age=${cacheSeconds}`,
     "X-Content-Type-Options": "nosniff",
     "X-Og-Source": "render",
   };
@@ -96,7 +99,7 @@ const STATIC_FALLBACK = "/fbthumbnail.png";
 // Renders once per (URL, version) and reuses the PNG from Cloudflare's cache on
 // repeat scrapes. Dropping the render cost matters because crawlers hit the
 // same cards repeatedly.
-export async function ogResponse({ request, waitUntil, render, fallback = null, cacheSeconds = 86400 }) {
+export async function ogResponse({ request, waitUntil, render, fallback = null, cacheSeconds = 3600 }) {
   let cache = null;
   let cacheKey = null;
   try {
