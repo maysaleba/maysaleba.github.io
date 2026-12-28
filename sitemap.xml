@@ -1,8 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <sitemap> <loc>https://maysaleba.com/sitemap-static.xml</loc> </sitemap>
-  <sitemap> <loc>https://maysaleba.com/sitemap-switch.xml</loc> </sitemap>
-  <sitemap> <loc>https://maysaleba.com/sitemap-playstation.xml</loc> </sitemap>
-  <sitemap> <loc>https://maysaleba.com/sitemap-steam-1.xml</loc> </sitemap>
-  <sitemap> <loc>https://maysaleba.com/sitemap-steam-2.xml</loc> </sitemap>
 </sitemapindex>
