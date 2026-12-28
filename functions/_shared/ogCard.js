@@ -11,7 +11,7 @@
 import { ImageResponse } from "workers-og";
 import { decode as decodePng } from "fast-png";
 import jpeg from "jpeg-js";
-import { FLAGS, FONTS, MEDALS } from "./ogAssets.js";
+import { FLAGS, FONTS, MEDALS, SWITCH2_LOGO } from "./ogAssets.js";
 
 // resvg only writes PNG, and a lossless PNG of a photo-backed card is ~600 KB.
 // Re-encoding it as JPEG at quality 80 brings that to ~90 KB, matching what
@@ -53,6 +53,19 @@ const GRADIENTS = {
     "linear-gradient(0deg, rgba(100,100,191,1) 0%, rgba(100,100,191,0.951) 15.5%, " +
     "rgba(100,100,191,0.825) 29%, rgba(100,100,191,0.648) 41.2%, rgba(100,100,191,0.45) 52.9%, " +
     "rgba(100,100,191,0.259) 64.7%, rgba(100,100,191,0.104) 77.5%, rgba(100,100,191,0) 100%)",
+};
+
+// .platform-top-badge-outside-in on the detail page: a #E60012 bar sitting on
+// top of the cover card, corners rounded to match it, Switch 2 logo centred.
+// The site draws the mark ~24x13.6px inside a 20px bar; the card layout is a
+// ~2x zoom of that, so the bar is 40px and the mark 50x27 (the asset is
+// cropped to the glyph's own bounds, so these are the drawn dimensions).
+const SWITCH2_BAR = {
+  height: 40,
+  color: "#E60012",
+  logoWidth: 50,
+  logoHeight: 27,
+  coverRadius: 18,
 };
 
 let cachedFonts = null;
@@ -188,8 +201,12 @@ function noDealBox({ title }) {
   );
 }
 
-function cardTree({ platform, title, percent, rows, art, backdrop }) {
-  const chip = platformLabel(platform).toUpperCase();
+function cardTree({ platform, slug, title, percent, rows, art, backdrop }) {
+  const label = platformLabel(platform);
+  const chip = label.toUpperCase();
+  // Mirrors the detail page's Switch 2 check (GameHero.js / GameDetailsPage.js):
+  // the platform, or the slug the store uses for its Switch 2 listings.
+  const isSwitch2 = label === "Nintendo Switch 2" || /-switch-2$/i.test(String(slug || ""));
 
   const panelChildren = [
     div({ display: "flex" }, [
@@ -263,6 +280,47 @@ function cardTree({ platform, title, percent, rows, art, backdrop }) {
     ])
   );
 
+  // Detail page: Switch 2 sits in a red bar on top of the cover, and the cover
+  // keeps square top corners so the two read as one card.
+  const cover = isSwitch2
+    ? div(
+        { display: "flex", flexDirection: "column", width: 430, height: 430 + SWITCH2_BAR.height },
+        [
+          div(
+            {
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: 430,
+              height: SWITCH2_BAR.height,
+              backgroundColor: SWITCH2_BAR.color,
+              borderTopLeftRadius: SWITCH2_BAR.coverRadius,
+              borderTopRightRadius: SWITCH2_BAR.coverRadius,
+            },
+            [
+              img(
+                SWITCH2_LOGO,
+                { width: SWITCH2_BAR.logoWidth, height: SWITCH2_BAR.logoHeight },
+                SWITCH2_BAR.logoWidth,
+                SWITCH2_BAR.logoHeight
+              ),
+            ]
+          ),
+          img(
+            art,
+            {
+              width: 430,
+              height: 430,
+              borderBottomLeftRadius: SWITCH2_BAR.coverRadius,
+              borderBottomRightRadius: SWITCH2_BAR.coverRadius,
+            },
+            430,
+            430
+          ),
+        ]
+      )
+    : img(art, { width: 430, height: 430, borderRadius: 18 }, 430, 430);
+
   return div(
     {
       position: "relative",
@@ -305,7 +363,7 @@ function cardTree({ platform, title, percent, rows, art, backdrop }) {
           padding: 48,
         },
         [
-          img(art, { width: 430, height: 430, borderRadius: 18 }, 430, 430),
+          cover,
           div(
             {
               display: "flex",

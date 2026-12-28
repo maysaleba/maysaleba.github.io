@@ -49,6 +49,7 @@ export async function onRequest(context) {
 
       return renderCard({
         platform: card.platform,
+        slug: card.Slug,
         title: card.Title,
         percent: discountPercent(card),
         rows,
