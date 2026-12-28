@@ -1,0 +1,91 @@
+name: Deploy Cloudflare Pages
+
+# Production deploy for maysaleba.com once the site is switched to Cloudflare
+# Pages.
+#
+# Safety gate: the push trigger only runs when the repository variable
+# CF_PRODUCTION_ENABLED is set to "true". Until the custom domain is detached
+# from GitHub Pages (see deploy.yml) and attached to this Pages project, leave
+# it unset so normal commits cannot publish stale/broken builds.
+#
+# Manual runs (workflow_dispatch) always run, so the flip can be done by hand:
+#   1. create the Pages project (npx wrangler pages project create maysaleba)
+#   2. run this workflow with data_origin=https://maysaleba.github.io
+#   3. set CF_PRODUCTION_ENABLED=true for push-to-deploy
+#
+# Secrets required (same as the staging workflow):
+#   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+on:
+  workflow_dispatch:
+    inputs:
+      project_name:
+        description: "Cloudflare Pages project"
+        required: false
+        default: "maysaleba"
+      branch:
+        description: "Pages branch (the project's production branch)"
+        required: false
+        default: "main"
+      data_origin:
+        description: >-
+          Origin serving the catalog repo data. Must be https://maysaleba.github.io
+          once the custom domain is detached from GitHub Pages: while GitHub Pages
+          still owns maysaleba.com, the github.io host 301-redirects there and the
+          redirect fails the CORS check.
+        required: false
+        default: "https://maysaleba.github.io"
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: cloudflare-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Push deploys stay dormant until the switch is complete.
+    if: github.event_name == 'workflow_dispatch' || vars.CF_PRODUCTION_ENABLED == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout site repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "18"
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+
+      # PUBLIC_URL=/ because package.json homepage points at
+      # https://maysaleba.github.io/maysaleba.github.io and Cloudflare Pages
+      # serves the app from the root.
+      - name: Build production bundle
+        env:
+          PUBLIC_URL: "/"
+          REACT_APP_SWITCH_DATA_URL: ${{ inputs.data_origin || 'https://maysaleba.github.io' }}/switch-catalog/switch-data
+          REACT_APP_PLAYSTATION_DATA_URL: ${{ inputs.data_origin || 'https://maysaleba.github.io' }}/playstation-catalog/playstation-data
+          REACT_APP_STEAM_DATA_URL: ${{ inputs.data_origin || 'https://maysaleba.github.io' }}/steam-catalog/steam-data
+          CATALOG_ORIGIN: ${{ inputs.data_origin || 'https://maysaleba.github.io' }}
+          NODE_OPTIONS: "--openssl-legacy-provider"
+          CI: "false"
+        run: npm run build
+
+      # Cloudflare Pages answers unknown paths with index.html (200), which is
+      # what makes /games/:slug indexable. A root 404.html would disable that.
+      - name: Remove SPA fallback blocker
+        run: rm -f build/404.html
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "3"
+          command: >-
+            pages deploy build
+            --project-name=${{ inputs.project_name || 'maysaleba' }}
+            --branch=${{ inputs.branch || 'main' }}
