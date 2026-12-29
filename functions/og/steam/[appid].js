@@ -31,7 +31,9 @@ export async function onRequest(context) {
 
       const rows = steamRows(item);
 
-      const art = coverSrc(item.image_url, { width: 630, height: 630 });
+      // library_600x900 art is 2:3, so ask weserv for that shape rather than
+      // letting the square slot crop ~17% off the top and bottom.
+      const art = coverSrc(item.image_url, { width: 712, height: 1068 });
       const backdrop = coverSrc(item.image_url, { width: 1200, height: 630, blur: 18 });
       const [artData, backdropData] = await Promise.all([
         fetchDataUri(art),
@@ -45,6 +47,7 @@ export async function onRequest(context) {
         rows,
         art: artData,
         backdrop: backdropData,
+        deckStatus: item.steam_deck_status,
       });
     },
   });

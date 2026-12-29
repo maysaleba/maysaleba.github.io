@@ -11,7 +11,7 @@
 import { ImageResponse } from "workers-og";
 import { decode as decodePng } from "fast-png";
 import jpeg from "jpeg-js";
-import { FLAGS, FONTS, MEDALS, SWITCH2_LOGO } from "./ogAssets.js";
+import { BADGES, DECK, FLAGS, FONTS, MEDALS, SWITCH2_LOGO } from "./ogAssets.js";
 
 // resvg only writes PNG, and a lossless PNG of a photo-backed card is ~600 KB.
 // Re-encoding it as JPEG at quality 80 brings that to ~90 KB, matching what
@@ -66,6 +66,30 @@ const SWITCH2_BAR = {
   logoWidth: 50,
   logoHeight: 27,
   coverRadius: 18,
+};
+
+// The Switch / PlayStation store covers are square, while Steam's
+// library_600x900 art is a 2:3 portrait: drawing it in the square slot meant
+// `fit=cover` cropped ~17% off the top and bottom, which is where the logo and
+// the bottom of the key art sit. Steam gets its own 2:3 slot instead.
+const COVER = {
+  square: { width: 430, height: 430 },
+  steam: { width: 356, height: 534 },
+  radius: 18,
+};
+
+// The badge overlay mirrors the detail page: the Switch and PlayStation discs
+// sit 6px inside a 236px cover, the Steam logo and Deck status icon 6px inside
+// a 180px-wide cover with a 4px gap. The card's cover is larger, so the marks
+// scale with it — 55/57/44/40px at an 11-12px inset.
+const COVER_BADGE = {
+  switch: { width: 55, height: 55 },
+  playstation: { width: 57, height: 57 },
+  steam: { width: 44, height: 44 },
+  deck: { width: 40, height: 40 },
+  inset: 11,
+  steamInset: 12,
+  steamGap: 8,
 };
 
 let cachedFonts = null;
@@ -201,12 +225,73 @@ function noDealBox({ title }) {
   );
 }
 
-function cardTree({ platform, slug, title, percent, rows, art, backdrop }) {
+// Badges drawn over the top-left corner of the cover, matching the detail
+// page: Switch / PlayStation get their platform disc, Steam gets the Steam
+// disc plus the Deck status icon (SteamBadges.js).
+function coverBadgeNodes(label, deckStatus) {
+  if (label === "Steam") {
+    const status = String(deckStatus || "").trim().toLowerCase();
+    const deck = DECK[status] || DECK.unknown;
+    const { steam, deck: deckSize, steamInset, steamGap } = COVER_BADGE;
+    return [
+      img(
+        BADGES.steam,
+        {
+          position: "absolute",
+          top: steamInset,
+          left: steamInset,
+          width: steam.width,
+          height: steam.height,
+        },
+        steam.width,
+        steam.height
+      ),
+      img(
+        deck,
+        {
+          position: "absolute",
+          top: steamInset,
+          left: steamInset + steam.width + steamGap,
+          width: deckSize.width,
+          height: deckSize.height,
+        },
+        deckSize.width,
+        deckSize.height
+      ),
+    ];
+  }
+
+  const badge = label.startsWith("Nintendo Switch")
+    ? { src: BADGES.switch, size: COVER_BADGE.switch }
+    : label === "PlayStation"
+      ? { src: BADGES.playstation, size: COVER_BADGE.playstation }
+      : null;
+  if (!badge) return [];
+
+  return [
+    img(
+      badge.src,
+      {
+        position: "absolute",
+        top: COVER_BADGE.inset,
+        left: COVER_BADGE.inset,
+        width: badge.size.width,
+        height: badge.size.height,
+      },
+      badge.size.width,
+      badge.size.height
+    ),
+  ];
+}
+
+function cardTree({ platform, slug, title, percent, rows, art, backdrop, deckStatus }) {
   const label = platformLabel(platform);
   const chip = label.toUpperCase();
   // Mirrors the detail page's Switch 2 check (GameHero.js / GameDetailsPage.js):
   // the platform, or the slug the store uses for its Switch 2 listings.
   const isSwitch2 = label === "Nintendo Switch 2" || /-switch-2$/i.test(String(slug || ""));
+  const cover = label === "Steam" ? COVER.steam : COVER.square;
+  const badges = coverBadgeNodes(label, deckStatus);
 
   const panelChildren = [
     div({ display: "flex" }, [
@@ -281,17 +366,23 @@ function cardTree({ platform, slug, title, percent, rows, art, backdrop }) {
   );
 
   // Detail page: Switch 2 sits in a red bar on top of the cover, and the cover
-  // keeps square top corners so the two read as one card.
-  const cover = isSwitch2
+  // keeps square top corners so the two read as one card. The badge overlay
+  // sits inside the cover box in every case, positioned against it.
+  const coverNode = isSwitch2
     ? div(
-        { display: "flex", flexDirection: "column", width: 430, height: 430 + SWITCH2_BAR.height },
+        {
+          display: "flex",
+          flexDirection: "column",
+          width: cover.width,
+          height: cover.height + SWITCH2_BAR.height,
+        },
         [
           div(
             {
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              width: 430,
+              width: cover.width,
               height: SWITCH2_BAR.height,
               backgroundColor: SWITCH2_BAR.color,
               borderTopLeftRadius: SWITCH2_BAR.coverRadius,
@@ -306,20 +397,37 @@ function cardTree({ platform, slug, title, percent, rows, art, backdrop }) {
               ),
             ]
           ),
-          img(
-            art,
-            {
-              width: 430,
-              height: 430,
-              borderBottomLeftRadius: SWITCH2_BAR.coverRadius,
-              borderBottomRightRadius: SWITCH2_BAR.coverRadius,
-            },
-            430,
-            430
+          div(
+            { position: "relative", display: "flex", width: cover.width, height: cover.height },
+            [
+              img(
+                art,
+                {
+                  width: cover.width,
+                  height: cover.height,
+                  borderBottomLeftRadius: SWITCH2_BAR.coverRadius,
+                  borderBottomRightRadius: SWITCH2_BAR.coverRadius,
+                },
+                cover.width,
+                cover.height
+              ),
+              ...badges,
+            ]
           ),
         ]
       )
-    : img(art, { width: 430, height: 430, borderRadius: 18 }, 430, 430);
+    : div(
+        { position: "relative", display: "flex", width: cover.width, height: cover.height },
+        [
+          img(
+            art,
+            { width: cover.width, height: cover.height, borderRadius: COVER.radius },
+            cover.width,
+            cover.height
+          ),
+          ...badges,
+        ]
+      );
 
   return div(
     {
@@ -363,7 +471,7 @@ function cardTree({ platform, slug, title, percent, rows, art, backdrop }) {
           padding: 48,
         },
         [
-          cover,
+          coverNode,
           div(
             {
               display: "flex",
