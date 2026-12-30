@@ -165,6 +165,9 @@ function MetaRouteTracker() {
 function CatalogLoader() {
   const { pathname, search } = useLocation();
   const path = pathname.replace(/\/$/, "").toLowerCase();
+  // "" = default scope (all Switch games, including those not on sale).
+  // Lifted here so the /allgames Switch catalog can load every card.
+  const [saleScope, setSaleScope] = useState("");
   const active = path === "/steam";
   const steamRoute = active || path.startsWith("/steam/");
   const isSwitchDetail = path.startsWith("/games/");
@@ -189,7 +192,12 @@ function CatalogLoader() {
   // The /steam list loads its own chunked data inside CatalogApp, so the loader
   // only needs the full Steam catalog when the home summary is unavailable.
   const steam = useSteamCatalog(steamHomeMissing, search);
-  const switchData = useSwitchCatalog(switchActive, search);
+  const routeSearchQuery = readQueryParam(new URLSearchParams(search), "s", "");
+  // Off-sale Switch cards load for the "All games" toggle and for searches
+  // (which default to showing every game).
+  const switchIncludeOffSale = saleScope === "all"
+    || (saleScope !== "sale" && Boolean(routeSearchQuery));
+  const switchData = useSwitchCatalog(switchActive, search, switchIncludeOffSale);
   const playstationActive = !steamRoute && !isSwitchDetail && !isSwitchList && !isPlaystationList
     && (!isHome || playstationHomeMissing);
   const playstationData = usePlaystationCatalog(playstationActive, search);
@@ -281,6 +289,8 @@ function CatalogLoader() {
       partial={steam.partial || switchData.partial || playstationData.partial}
       catalogIssues={catalogIssues}
       homeStatus={homeStatus}
+      saleScope={saleScope}
+      setSaleScope={setSaleScope}
     />
   );
 }
@@ -295,7 +305,7 @@ export function buildCatalogNotices(issues = []) {
   }));
 }
 
-function CatalogApp({ steamCatalog, switchCatalog, playstationCatalog = [], homeSwitch = null, homeSteam = null, homePlaystation = null, partial, catalogIssues = [], homeStatus = null }) {
+function CatalogApp({ steamCatalog, switchCatalog, playstationCatalog = [], homeSwitch = null, homeSteam = null, homePlaystation = null, partial, catalogIssues = [], homeStatus = null, saleScope = "", setSaleScope = () => {} }) {
 useEffect(() => {
   if ("scrollRestoration" in window.history) {
     window.history.scrollRestoration = "auto";
@@ -373,6 +383,10 @@ useEffect(() => {
   const [lowFilter, setLowFilter] = useState("");
   const [searchQuery, setSearchQuery] = useState(query || "");
   const [publisherFilter, setPublisherFilter] = useState("");
+  // Switch lists default to on-sale only; searches default to every game so
+  // off-sale titles match too. The toggle overrides either default.
+  const effectiveSaleScope = saleScope || (searchQuery ? "all" : "sale");
+  const showAllSwitchGames = effectiveSaleScope === "all";
   // Pagination state lives here so the Steam/Switch data hooks can pick the page chunk.
   const [page, setPage] = useState(() => {
     const value = parseInt(new URLSearchParams(window.location.search).get("page") || "1", 10);
@@ -408,6 +422,7 @@ useEffect(() => {
     page,
     lowFilter,
     searchQuery,
+    showAll: showAllSwitchGames,
     publisherFilter,
     filterField,
     deckFilter,
@@ -424,9 +439,13 @@ useEffect(() => {
       || popularCover(homeSwitch?.trending || []) || homeSwitch?.trending?.[0]?.Image,
     [switchList.cover, switchRows, homeSwitch]
   );
+  // "All games" shows off-sale Switch cards (catalog-all.json.gz); the default
+  // deals views keep filtering them out.
   const switchDeals = useMemo(
-    () => switchRows.filter((review) => review.SaleStarted !== "0000-00-00"),
-    [switchRows]
+    () => switchRows.filter(
+      (review) => showAllSwitchGames || review.SaleStarted !== "0000-00-00"
+    ),
+    [switchRows, showAllSwitchGames]
   );
 
   // ---------- PLAYSTATION DATA (chunked list view) ----------
@@ -538,6 +557,7 @@ useEffect(() => {
     setPublisherFilter("");
     setDeckFilter("");
     setLowFilter("");
+    setSaleScope("");
   };
 
   const clearGenre = () => setFilterField("");
@@ -691,6 +711,7 @@ useEffect(() => {
     regionFilter,
     deckFilter,
     lowFilter,
+    saleScope,
     saleStatus,
     filteredReviews,
     totalCount: filteredTotal,
@@ -706,6 +727,7 @@ useEffect(() => {
     setRegionFilter,
     setDeckFilter,
     setLowFilter,
+    setSaleScope,
     onLatestChange,
     onPriceRangeChange,
   });
@@ -775,6 +797,9 @@ useEffect(() => {
     lowFilter,
     setDeckFilter,
     setLowFilter,
+    saleScope,
+    effectiveSaleScope,
+    setSaleScope,
     // for ListPage init defaults
     setPlatformField,
     setPlatformDropDown,

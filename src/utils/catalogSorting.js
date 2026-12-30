@@ -31,6 +31,15 @@ function steamOrder(a, b) {
   return (a.steam_rank ?? Number.MAX_SAFE_INTEGER) - (b.steam_rank ?? Number.MAX_SAFE_INTEGER);
 }
 
+// Off-sale Switch cards carry the "0000-00-00" no-sale sentinel; sort them
+// after every real sale start instead of producing NaN comparisons.
+function saleStartTime(card) {
+  const started = card?.SaleStarted;
+  if (!started || started === "0000-00-00") return -Infinity;
+  const time = new Date(started).getTime();
+  return Number.isFinite(time) ? time : -Infinity;
+}
+
 export const CATALOG_SORTERS = {
   Popular: (a, b) => b.Popularity - a.Popularity,
   "Top Rated": (a, b) => a.platform === "Steam" && b.platform === "Steam"
@@ -38,7 +47,7 @@ export const CATALOG_SORTERS = {
     : b.SCORE - a.SCORE,
   "New Discounts": (a, b) => a.platform === "Steam" && b.platform === "Steam"
     ? b.detectedAt - a.detectedAt || b.newDiscountScore - a.newDiscountScore || steamOrder(a, b)
-    : new Date(b.SaleStarted) - new Date(a.SaleStarted) || b.SCORE - a.SCORE,
+    : saleStartTime(b) - saleStartTime(a) || b.SCORE - a.SCORE,
   "Latest Release": (a, b) =>
     new Date(b.ReleaseDate) - new Date(a.ReleaseDate),
   "Price ↓": (a, b) => a._lowestPHP - b._lowestPHP,

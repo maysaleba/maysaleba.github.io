@@ -1,4 +1,7 @@
 export const LOW_FILTER_VALUES = ["new_low", "matches_low", "not_low"];
+// Switch lists can include off-sale titles ("all"). An absent value means
+// "auto": show all games when searching, on-sale only otherwise.
+export const SALE_SCOPE_VALUES = ["sale", "all"];
 
 // Route paths are compared without a trailing slash. GitHub Pages redirects
 // directory routes (/steam -> /steam/), so normalize before matching.
@@ -25,6 +28,11 @@ export function readLowFilter(params) {
   return LOW_FILTER_VALUES.includes(value) ? value : "";
 }
 
+export function readSaleScope(params) {
+  const value = params.get("show");
+  return SALE_SCOPE_VALUES.includes(value) ? value : "";
+}
+
 export const DECK_RATINGS = ["Verified", "Playable", "Unsupported", "Unknown"];
 
 export function readDeckFilter(params) {
@@ -43,6 +51,7 @@ export function buildCatalogQuery({
   priceRangeDropDown = "",
   deckFilter = "",
   lowFilter = "",
+  saleScope = "",
   regionFilter = {},
   page = 1,
   hasPageParam = false,
@@ -56,6 +65,7 @@ export function buildCatalogQuery({
   if (priceRangeDropDown) params.set("price", priceRangeDropDown);
   if (normalizePathname(pathname) === "/steam" && deckFilter) params.set("deck", deckFilter.toLowerCase());
   if (lowFilter) params.set("low", lowFilter);
+  if (SALE_SCOPE_VALUES.includes(saleScope)) params.set("show", saleScope);
   if (include.length) params.set("regionIn", include.join(","));
   if (available.length) params.set("regionAv", available.join(","));
   if (exclude.length) params.set("regionEx", exclude.join(","));

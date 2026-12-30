@@ -91,7 +91,7 @@ function formatCount(value) {
 
 function formatDealCount(value) {
   const total = Number(value) || 0;
-  return `${formatCount(total)} ${total === 1 ? "deal" : "deals"} found`;
+  return `${formatCount(total)} ${total === 1 ? "game" : "games"} found`;
 }
 
 function ConsoleCard({ review, datam }) {

@@ -4,6 +4,7 @@ import {
   readDeckFilter,
   readLowFilter,
   readQueryParam,
+  readSaleScope,
 } from "./catalogQuery";
 
 test("normalizePathname strips trailing slashes for route matching", () => {
@@ -21,6 +22,15 @@ test("catalog query param readers", () => {
   expect(readLowFilter(new URLSearchParams("low=bogus"))).toBe("");
   expect(readDeckFilter(params)).toBe("Verified");
   expect(readQueryParam(params, "s")).toBe("god of war");
+});
+
+test("sale scope param round-trips as show=all|sale", () => {
+  expect(readSaleScope(new URLSearchParams("show=all"))).toBe("all");
+  expect(readSaleScope(new URLSearchParams("show=sale"))).toBe("sale");
+  expect(readSaleScope(new URLSearchParams("show=bogus"))).toBe("");
+  expect(readSaleScope(new URLSearchParams(""))).toBe("");
+  expect(buildCatalogQuery({ pathname: "/switch", saleScope: "all" })).toContain("show=all");
+  expect(buildCatalogQuery({ pathname: "/switch", saleScope: "" })).not.toContain("show=");
 });
 
 test("buildCatalogQuery mirrors the list page URL parameters", () => {

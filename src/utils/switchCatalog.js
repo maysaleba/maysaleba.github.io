@@ -13,6 +13,7 @@ const defaultRoot =
 const dataRoot = (process.env.REACT_APP_SWITCH_DATA_URL || defaultRoot).replace(/\/+$/, "");
 const firstPath = `${dataRoot}/first.json.gz`;
 const catalogPath = `${dataRoot}/catalog.json.gz`;
+const allCatalogPath = `${dataRoot}/catalog-all.json.gz`;
 const homePath = `${dataRoot}/home.json.gz`;
 const statusPath = `${dataRoot}/status.json.gz`;
 const metaPath = `${dataRoot}/meta.json.gz`;
@@ -126,19 +127,32 @@ function useSwitchFile(path, options) {
   };
 }
 
-export function useSwitchCatalog(active, search = "") {
-  const catalog = useSwitchFile(active ? catalogPath : null);
+export function useSwitchCatalog(active, search = "", showAll = false) {
+  // Searches and the "All games" toggle also match off-sale games, which only
+  // live in catalog-all.json.gz.
+  const searching = showAll || Boolean(new URLSearchParams(search).get("s"));
+  const catalog = useSwitchFile(active ? (searching ? allCatalogPath : catalogPath) : null);
+  // Older deploys have no catalog-all.json.gz; fall back to the deals catalog.
+  const dealsFallback = useSwitchFile(active && searching && catalog.error ? catalogPath : null);
+  const resolved = catalog.error && searching
+    ? {
+        rows: dealsFallback.rows,
+        loading: dealsFallback.loading || !dealsFallback.error,
+        error: dealsFallback.error,
+        retry: dealsFallback.retry,
+      }
+    : catalog;
   const preview = useSwitchFile(
-    active && (catalog.loading || catalog.error) && isDefaultSwitchPage(search) ? firstPath : null
+    active && (resolved.loading || resolved.error) && isDefaultSwitchPage(search) ? firstPath : null
   );
-  if (catalog.loading && preview.rows.length) {
-    return { ...catalog, rows: preview.rows, loading: false, partial: true };
+  if (resolved.loading && preview.rows.length) {
+    return { ...resolved, rows: preview.rows, loading: false, partial: true };
   }
   // Keep the small preview usable when the full catalog request fails.
-  if (catalog.error && preview.rows.length) {
-    return { ...catalog, rows: preview.rows, partial: false };
+  if (resolved.error && preview.rows.length) {
+    return { ...resolved, rows: preview.rows, partial: false };
   }
-  return catalog;
+  return resolved;
 }
 
 // Which static file feeds the /switch or /switch-2 list for the current filters
@@ -150,6 +164,7 @@ export function switchListSource({
   page = 1,
   lowFilter = "",
   searchQuery = "",
+  showAll = false,
   publisherFilter = "",
   filterField = "",
   deckFilter = "",
@@ -164,7 +179,12 @@ export function switchListSource({
       (Array.isArray(regionFilter.exclude) && regionFilter.exclude.length > 0) ||
       typeof regionFilter === "string"
     );
-  const narrowed = Boolean(lowFilter || searchQuery || publisherFilter || filterField || deckFilter)
+  // "All games" (and every search, which defaults to showing off-sale titles)
+  // loads the every-card catalog instead of the deals-only one.
+  if (showAll || searchQuery) {
+    return { kind: "all", path: allCatalogPath, offset: 0 };
+  }
+  const narrowed = Boolean(lowFilter || publisherFilter || filterField || deckFilter)
     || priceRangeDropDown !== "All Price Range"
     || hasRegionFilter;
   if (
@@ -260,8 +280,10 @@ export function useSwitchList(active, options = {}) {
   const [failures, setFailures] = useState({});
   const failed = Boolean(wantedKey && failures[wantedKey]);
   const staleMeta = Boolean(meta && meta.chunkSize !== SWITCH_CHUNK_SIZE);
+  // Chunks need meta.json.gz; a search falls back to the deals catalog only
+  // when catalog-all.json.gz cannot be loaded.
   const fallback = Boolean(wanted && wantedKind !== "catalog"
-    && (failed || metaState.error || staleMeta));
+    && (failed || (wantedKind === "chunk" && (metaState.error || staleMeta))));
   const source = !wanted ? null : fallback
     ? { kind: "catalog", path: catalogPath, offset: 0 }
     : wanted;

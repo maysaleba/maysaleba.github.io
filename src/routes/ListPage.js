@@ -3,7 +3,13 @@ import { Helmet } from "react-helmet";
 import { useLocation } from "react-router-dom";
 import GameGrid from "../GameGrid";
 import Search from "../Search";
-import { parseRegionList, readDeckFilter, readLowFilter, readQueryParam } from "../utils/catalogQuery";
+import {
+  parseRegionList,
+  readDeckFilter,
+  readLowFilter,
+  readQueryParam,
+  readSaleScope,
+} from "../utils/catalogQuery";
 
 export default function ListPage({ defaults, SearchCmpProps, GameGridProps, HelmetProps }) {
   const location = useLocation();
@@ -23,6 +29,7 @@ export default function ListPage({ defaults, SearchCmpProps, GameGridProps, Helm
     onRegionChange,
     setDeckFilter,
     setLowFilter,
+    setSaleScope,
     jumpPage,
   } = GameGridProps;
 
@@ -41,6 +48,7 @@ export default function ListPage({ defaults, SearchCmpProps, GameGridProps, Helm
     setRegionFilter,
     setDeckFilter,
     setLowFilter,
+    setSaleScope,
     jumpPage,
   };
 
@@ -86,6 +94,7 @@ export default function ListPage({ defaults, SearchCmpProps, GameGridProps, Helm
     actions.onRegionChange(region);
     actions.setRegionFilter(region);
     actions.setLowFilter(readLowFilter(params));
+    actions.setSaleScope?.(readSaleScope(params));
     actions.jumpPage(Number.isFinite(page) ? page : 1);
   }, [location.search, defaults.platform]);
 

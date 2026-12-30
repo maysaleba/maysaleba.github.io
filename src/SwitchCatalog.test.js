@@ -27,7 +27,7 @@ test("Switch default page detection ignores unfiltered searches", () => {
   expect(isDefaultSwitchPage("?low=new_low")).toBe(false);
 });
 
-test("Switch list loads small page chunks for the default views", () => {
+test("Switch on-sale-only view loads small page chunks", () => {
   const root = `${process.env.PUBLIC_URL || ""}/switch-data`;
   expect(switchListSource({ route: "/switch", sort: "Popular", page: 1 })).toEqual({
     kind: "chunk", offset: 0, path: `${root}/popular-0.json.gz`,
@@ -46,7 +46,6 @@ test("Switch list loads small page chunks for the default views", () => {
   });
   for (const options of [
     { sort: "Best Deals" },
-    { searchQuery: "zelda" },
     { filterField: "Action" },
     { lowFilter: "new_low" },
     { priceRangeDropDown: "Under 100" },
@@ -56,4 +55,28 @@ test("Switch list loads small page chunks for the default views", () => {
       kind: "catalog", offset: 0, path: `${root}/catalog.json.gz`,
     });
   }
+});
+
+test("Switch search loads the every-card catalog so off-sale games match", () => {
+  const root = `${process.env.PUBLIC_URL || ""}/switch-data`;
+  const expected = { kind: "all", offset: 0, path: `${root}/catalog-all.json.gz` };
+  expect(switchListSource({ route: "/switch", sort: "Popular", searchQuery: "zelda" })).toEqual(expected);
+  expect(switchListSource({ route: "/switch-2", sort: "New Discounts", searchQuery: "zelda" })).toEqual(expected);
+  // Search wins over the default chunk views and other filters.
+  expect(switchListSource({ route: "/switch", sort: "Popular", page: 3, searchQuery: "mario" })).toEqual(expected);
+  expect(switchListSource({ route: "/switch", sort: "Popular", filterField: "Action", searchQuery: "mario" })).toEqual(expected);
+});
+
+test("Switch all-games default loads the every-card catalog", () => {
+  const root = `${process.env.PUBLIC_URL || ""}/switch-data`;
+  const expected = { kind: "all", offset: 0, path: `${root}/catalog-all.json.gz` };
+  expect(switchListSource({ route: "/switch", sort: "Popular", showAll: true })).toEqual(expected);
+  expect(switchListSource({ route: "/switch-2", sort: "New Discounts", page: 2, showAll: true })).toEqual(expected);
+  // Toggling on-sale only (showAll: false) restores the chunk views.
+  expect(switchListSource({ route: "/switch", sort: "Popular", showAll: false })).toEqual({
+    kind: "chunk", offset: 0, path: `${root}/popular-0.json.gz`,
+  });
+  expect(switchListSource({ route: "/switch-2", sort: "Popular", showAll: false })).toEqual({
+    kind: "chunk", offset: 0, path: `${root}/switch2-popular-0.json.gz`,
+  });
 });

@@ -52,6 +52,9 @@ import React from "react";
     lowFilter,
     setDeckFilter,
     setLowFilter,
+    saleScope,
+    effectiveSaleScope,
+    setSaleScope,
     steamError,
     onSteamRetry,
     waitingForSwitch,
@@ -142,6 +145,8 @@ import React from "react";
               setDeckFilter={setDeckFilter}
               lowFilter={lowFilter}
               setLowFilter={setLowFilter}
+              saleScope={effectiveSaleScope}
+              setSaleScope={setSaleScope}
             />
           </div>
 
@@ -171,7 +176,7 @@ import React from "react";
             <p className="results-stats">
               Showing <strong>{formatNumber(rangeStart)}–{formatNumber(rangeEnd)}</strong> of{" "}
               <strong>{formatNumber(resultsTotal)}</strong>{" "}
-              {resultsTotal === 1 ? "deal" : "deals"}
+              {resultsTotal === 1 ? "game" : "games"}
             </p>
           )}
 
@@ -251,8 +256,8 @@ import React from "react";
                 </>
               ) : hasBlockingNotice ? null : (
                 <div className="empty-state">
-                  <h4>No deals match your current filters.</h4>
-                  <p>Try widening your search or clearing the active filters to see more deals.</p>
+                  <h4>No games match your current filters.</h4>
+                  <p>Try widening your search or clearing the active filters to see more games.</p>
                   {hasActiveFilters && (
                     <button type="button" className="empty-state-action" onClick={clearFilter}>
                       Clear filters
@@ -294,6 +299,7 @@ import React from "react";
                           priceRangeDropDown,
                           deckFilter,
                           lowFilter,
+                          saleScope,
                           regionFilter,
                           page: targetPage,
                         })

@@ -1415,6 +1415,117 @@ label:focus,
   line-height: 1;
 }
 
+/* --- On sale / All games switch (Switch lists) --- */
+.scope-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 4px;
+  border: 1px solid rgba(90, 51, 255, 0.28);
+  background-color: var(--surface-soft-bg);
+  color: var(--text-main);
+  font-family: 'Cairo', sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 rgba(90, 51, 255, 0.2);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease,
+    box-shadow 0.12s ease, transform 0.12s ease;
+}
+
+:root.dark-mode .scope-switch {
+  border-color: rgba(255, 255, 255, 0.18);
+  background-color: #3a3b3c;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+}
+
+.scope-switch:hover,
+.scope-switch:focus-visible {
+  background-color: #e6dcf5;
+  border-color: rgba(90, 51, 255, 0.45);
+  color: var(--text-main);
+  outline: none;
+}
+
+:root.dark-mode .scope-switch:hover,
+:root.dark-mode .scope-switch:focus-visible {
+  background-color: #4a4b4d;
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.scope-switch:active {
+  box-shadow: 0 1px 0 rgba(90, 51, 255, 0.2);
+  transform: translateY(2px);
+}
+
+:root.dark-mode .scope-switch:active {
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+}
+
+.scope-switch.is-active,
+.scope-switch.is-active:hover,
+.scope-switch.is-active:focus-visible {
+  background-color: rgba(90, 51, 255, 0.14);
+  border-color: rgba(90, 51, 255, 0.55);
+  color: #4b2ee0;
+}
+
+:root.dark-mode .scope-switch.is-active,
+:root.dark-mode .scope-switch.is-active:hover,
+:root.dark-mode .scope-switch.is-active:focus-visible {
+  background-color: rgba(255, 186, 32, 0.12);
+  border-color: rgba(255, 186, 32, 0.5);
+  color: #ffba20;
+}
+
+.scope-switch-label {
+  line-height: 1.4;
+}
+
+.scope-switch-track {
+  position: relative;
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 16px;
+  border-radius: 999px;
+  background-color: rgba(120, 120, 140, 0.35);
+  transition: background-color 0.18s ease;
+}
+
+.scope-switch.is-active .scope-switch-track {
+  background-color: #4b2ee0;
+}
+
+:root.dark-mode .scope-switch-track {
+  background-color: rgba(255, 255, 255, 0.25);
+}
+
+:root.dark-mode .scope-switch.is-active .scope-switch-track {
+  background-color: #ffba20;
+}
+
+.scope-switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  transition: transform 0.18s ease;
+}
+
+.scope-switch.is-active .scope-switch-knob {
+  transform: translateX(14px);
+}
+
 .filter-menu {
   min-width: 176px !important;
   width: max-content !important;
@@ -1455,6 +1566,11 @@ label:focus,
     min-width: 0;
   }
 
+  /* The Switch scope switch is the 7th filter; let it span the last row. */
+  .filter-field-scope {
+    grid-column: 1 / -1;
+  }
+
   .filter-pill {
     width: 100%;
     min-width: 0;
@@ -1470,6 +1586,14 @@ label:focus,
     gap: 4px;
     padding: 0 6px !important;
     font-size: 12px !important;
+  }
+
+  .scope-switch {
+    width: 100%;
+    height: 38px;
+    gap: 6px;
+    padding: 0 6px;
+    font-size: 12px;
   }
 
   .filter-toggle-content {

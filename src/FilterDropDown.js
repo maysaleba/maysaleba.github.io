@@ -63,10 +63,21 @@ const FilterDropDown = (props) => {
     lowFilter,
     setDeckFilter,
     setLowFilter,
+    saleScope = "sale",
+    setSaleScope,
   } = props;
 
   const isSteam = platformDropDown === "Steam";
   const isPS = (platformDropDown || "").toLowerCase() === "playstation";
+
+  // Only the Switch catalogs carry off-sale titles. Default is on-sale only
+  // (knob right, active); flipping the switch left shows all games.
+  const showAllGames = (saleScope || "sale") === "all";
+  const showScopeToggle = Boolean(setSaleScope)
+    && (platformDropDown === "Switch" || platformDropDown === "Switch 2" || platformDropDown === "All Platforms");
+  const scopeToggleLabel = showAllGames
+    ? "Showing all Switch games. Turn on to show on-sale games only."
+    : "Showing on-sale Switch games only. Turn off to show all games.";
 
   const LOW_OPTIONS = [
     { label: "All deals", short: "All deals", value: "", icon: "mdi:trending-down" },
@@ -672,6 +683,28 @@ const AnyIcon = () => (
               ))}
             </Dropdown.Menu>
           </Dropdown>
+        </div>
+      )}
+
+      {/* On sale / all games switch (Switch lists can include off-sale titles) */}
+      {showScopeToggle && (
+        <div className="filter-field filter-field-scope">
+          <span className="filter-field-label">Show</span>
+          <button
+            type="button"
+            id="scope-switch"
+            role="switch"
+            aria-checked={!showAllGames}
+            aria-label={scopeToggleLabel}
+            title={scopeToggleLabel}
+            className={`scope-switch ${showAllGames ? "" : "is-active"}`}
+            onClick={() => setSaleScope(showAllGames ? "sale" : "all")}
+          >
+            <span className="scope-switch-label">{showAllGames ? "All games" : "On sale only"}</span>
+            <span className="scope-switch-track" aria-hidden="true">
+              <span className="scope-switch-knob" />
+            </span>
+          </button>
         </div>
       )}
     </div>
