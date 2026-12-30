@@ -216,11 +216,10 @@ const platformIcon = (platform) => {
       // Steam has its own data source, so selecting it clears every console;
       // selecting a console while Steam is active switches to that console.
       next = value === "Steam" ? ["Steam"] : [value];
-    } else if (!explicitPlatformSelection.length && platformDropDown === "All Platforms") {
-      // From the implicit all-platform default, a first console choice means
-      // that platform alone. Users can add more consoles with subsequent checks.
-      next = [value];
     } else if (selectedPlatforms.includes(value)) {
+      // Checkbox semantics: clicking a checked console unchecks just that one.
+      // This also covers the implicit "All Platforms" default, where every
+      // console is shown checked (e.g. /allgames after a search).
       next = selectedPlatforms.filter((platform) => platform !== value);
     } else {
       next = [...selectedPlatforms, value];
