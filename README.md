@@ -108,3 +108,40 @@ working without adding thin pages to the index.
 List pagination renders real `<a href>` links (`GameGrid.js` +
 `buildCatalogQuery`) that carry the active filters, so crawlers can follow page
 2, 3, ... instead of only seeing buttons.
+
+## Meta Pixel + Conversions API
+
+The site fires Meta events from `src/utils/metaPixel.js` and forwards a
+server-side copy to the Conversions API through `functions/api/fb-capi.js`
+(same `event_id` for both, so Meta deduplicates the pair).
+
+Events:
+
+- `PageView` — browser only, on every route change (`MetaRouteTracker` in
+  `App.js`; the app is a SPA so the browser never reloads).
+- `ViewContent` — browser + CAPI, once per game on `/games/:slug` and
+  `/steam/games/:appid`, with `content_ids`, `content_name`, `platform`,
+  `value` (the cheapest PHP price the page shows) and `currency: PHP`.
+- `OutboundClick` — browser + CAPI, on purchase links to Eneba, Nintendo,
+  PlayStation, Steam, DataBlitz, Shopee, Lazada or SEAGM (a capture-phase
+  listener, so it survives the navigation the click starts).
+- `Lead` — browser + CAPI, on Eneba/affiliate gift-card clicks.
+
+Configuration:
+
+The dataset id `1481865003572647` is public (it is in the page source), so it
+is the production default in both `src/utils/metaPixel.js` and
+`functions/api/fb-capi.js`. Local dev (`npm start`) stays silent — the default
+only applies to production builds. Both env vars remain as overrides.
+
+| Name | Where | What |
+|---|---|---|
+| `FB_CAPI_TOKEN` | Cloudflare Pages secret (maysaleba project) | System-user token with `ads_management` (dataset token) for the Conversions API. **Required** for the server-side copy; never put this in the repo or the GitHub workflows. |
+| `FB_PIXEL_ID` | Cloudflare Pages env var | Override for the dataset id the CAPI endpoint posts to. Optional — defaults to the public id above. |
+| `FB_PIXEL_ID` | GitHub repo variable | Passed to the builds as `REACT_APP_FB_PIXEL_ID` by `deploy-cloudflare.yml`, `deploy-cloudflare-staging.yml` and `deploy.yml`. Optional override for the browser pixel id. |
+
+Without `FB_CAPI_TOKEN` the endpoint answers `204` and drops the event, so local
+`wrangler pages dev` runs keep working unconfigured (the browser pixel still
+fires). `public/_routes.json` lists `/api/*` so Pages routes the endpoint to
+the Function. `OutboundClick` is a custom event (`trackCustom`); the rest are
+standard Meta events.

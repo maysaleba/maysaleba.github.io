@@ -36,6 +36,7 @@ jobs:
       - name: Deploy with gh-pages
         env:
           REACT_APP_STEAM_DATA_URL: ${{ vars.REACT_APP_STEAM_DATA_URL }}
+          REACT_APP_FB_PIXEL_ID: ${{ vars.FB_PIXEL_ID }}
           GH_TOKEN: ${{ secrets.PERSONAL_ACCESS_TOKEN }}
           NODE_OPTIONS: --openssl-legacy-provider
           CI: false

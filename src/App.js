@@ -26,6 +26,7 @@ import { formatPriceRange, normalizeRegionFilter, parsePriceRange } from "./util
 import { readQueryParam } from "./utils/catalogQuery";
 import { steamHeroCover } from "./utils/steamCover";
 import { observeStaticMetaDuplicates } from "./utils/headMeta";
+import { installOutboundTracking, trackPageView } from "./utils/metaPixel";
 import {
   getCheapestRegionCode,
   getDeepSaleRegionalPrices,
@@ -139,7 +140,26 @@ function CatalogBackground({ playstationDeals, playstationCover, steamCover, swi
 }
 
 export default function Main() {
-  return <Router><CatalogLoader /></Router>;
+  return (
+    <Router>
+      <MetaRouteTracker />
+      <CatalogLoader />
+    </Router>
+  );
+}
+
+// The app is a SPA, so the browser never reloads between routes: a Meta
+// PageView has to be sent on every pathname change. The outbound-link listener
+// is installed once for the lifetime of the page.
+function MetaRouteTracker() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    installOutboundTracking();
+  }, []);
+  useEffect(() => {
+    trackPageView();
+  }, [pathname]);
+  return null;
 }
 
 function CatalogLoader() {

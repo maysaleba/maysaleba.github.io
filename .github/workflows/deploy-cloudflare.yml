@@ -70,6 +70,7 @@ jobs:
           REACT_APP_PLAYSTATION_DATA_URL: ${{ inputs.data_origin || 'https://maysaleba.github.io' }}/playstation-catalog/playstation-data
           REACT_APP_STEAM_DATA_URL: ${{ inputs.data_origin || 'https://maysaleba.github.io' }}/steam-catalog/steam-data
           CATALOG_ORIGIN: ${{ inputs.data_origin || 'https://maysaleba.github.io' }}
+          REACT_APP_FB_PIXEL_ID: ${{ vars.FB_PIXEL_ID }}
           NODE_OPTIONS: "--openssl-legacy-provider"
           CI: "false"
         run: npm run build

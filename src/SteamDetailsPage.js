@@ -17,6 +17,7 @@ import enebaLogo from "./flags/eneba.png";
 import "./Steam.css";
 import { formatSteamPrice } from "./utils/steamPrice";
 import { useSteamCover } from "./utils/steamCover";
+import useMetaViewContent from "./hooks/useMetaViewContent";
 
 const steamWalletUrl = "https://www.eneba.com/store?text=Steam%20Wallet%20PHP&af_id=maysaleba&currency=PHP&region=global";
 
@@ -25,6 +26,15 @@ export default function SteamDetailsPage() {
   const { appid } = useParams();
   const { item, loading, error, retry } = useSteamGame(appid);
   const { image, onImageError } = useSteamCover(item?.image_url);
+  // Meta ViewContent — fired before the loading/redirect returns so the hook
+  // runs on every render; the hook itself no-ops until the item is loaded.
+  // The id waits for the item too, so the event carries the title and price.
+  useMetaViewContent({
+    contentId: item ? `steam-${appid}` : undefined,
+    contentName: item?.title,
+    value: item?.final_price_php,
+    platform: "Steam",
+  });
   if (loading) return <RouteLoadingFallback label="Loading game" />;
   if (error) return <div role="alert">Steam game could not load. <button onClick={retry}>Retry</button></div>;
   if (!item) return <Redirect to="/steam" />;

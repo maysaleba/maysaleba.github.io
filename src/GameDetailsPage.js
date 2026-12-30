@@ -9,10 +9,11 @@ import enebalogo from "./flags/eneba.png";
 import xmark from "./flags/xmark.png";
 import { Link as RouterLink, Redirect } from "react-router-dom";
 import GoogleAds from "./AdSense";
-import { parseTurkeyPrice } from "./utils/regionalPrices";
+import { getLowestPhpPrice, parseTurkeyPrice } from "./utils/regionalPrices";
 import { hasActiveDeal, isNoDealPreview } from "./utils/dealStatus";
 import { hasRegionalRegularPrices, switchRegionPrices } from "./utils/switchPrices";
 import { useDatablitzEntry } from "./features/gameDetails/datablitz";
+import useMetaViewContent from "./hooks/useMetaViewContent";
 import { CircularProgressbar, buildStyles } from "react-circular-progressbar";
 import {
   DataBlitzPriceRow,
@@ -130,6 +131,16 @@ const GameDetailsPage = ({ makeswitch, datam, search, setSearch, match }) => {
   ];
   const matchGames = games.filter((game) => {
     return game.Slug === slugParam;
+  });
+  // Meta ViewContent: the cheapest PHP price the page can show, so the event
+  // carries the same value the price table ranks by. Fires once per game.
+  const viewGame = matchGames[0];
+  const viewLowestPhp = viewGame ? getLowestPhpPrice(viewGame, datam) : undefined;
+  useMetaViewContent({
+    contentId: viewGame ? slugParam : undefined,
+    contentName: viewGame?.Title,
+    value: Number.isFinite(viewLowestPhp) ? viewLowestPhp : undefined,
+    platform: viewGame?.platform,
   });
   const phpCeil = (value, placeholder = "₱--") =>
     Number.isFinite(Number(value))
