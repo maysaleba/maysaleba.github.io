@@ -5,7 +5,11 @@
 //     price table on the page.
 //   - PlayStation: the six storefronts from GameDetailsPage#getPsRows.
 //   - Steam: the Philippines price only (Steam catalog export is PH-only).
-import { switchRegionPrices } from "../../src/utils/switchPrices.js";
+import {
+  isSwitchFreeGame,
+  switchFreeRegions,
+  switchRegionPrices,
+} from "../../src/utils/switchPrices.js";
 
 const RATES_URL =
   "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json";
@@ -69,6 +73,19 @@ export function parseTurkeyPrice(value) {
 }
 
 export function switchRows(card, rates) {
+  // Free games (every region price 0) show "Free" rows instead of the
+  // no-deal box the card would otherwise draw when there are no prices.
+  if (isSwitchFreeGame(card)) {
+    return switchFreeRegions(card)
+      .filter((row) => !row.excluded && !NO_GIFT_CARD.has(row.label))
+      .slice(0, 3)
+      .map((row, index) => ({
+        medal: MEDAL_YARD[index],
+        flag: row.code,
+        name: row.label,
+        price: "Free",
+      }));
+  }
   return switchRegionPrices(card, rates)
     .filter((row) => !row.excluded && !NO_GIFT_CARD.has(row.label))
     .filter((row) => Number.isFinite(row.displayPhp) && row.displayPhp > 0)

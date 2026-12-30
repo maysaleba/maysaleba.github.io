@@ -11,7 +11,12 @@ import { Link as RouterLink, Redirect } from "react-router-dom";
 import GoogleAds from "./AdSense";
 import { getLowestPhpPrice, parseTurkeyPrice } from "./utils/regionalPrices";
 import { hasActiveDeal, isNoDealPreview } from "./utils/dealStatus";
-import { hasRegionalRegularPrices, switchRegionPrices } from "./utils/switchPrices";
+import {
+  hasRegionalRegularPrices,
+  isSwitchFreeGame,
+  switchFreeRegions,
+  switchRegionPrices,
+} from "./utils/switchPrices";
 import { useDatablitzEntry } from "./features/gameDetails/datablitz";
 import useMetaViewContent from "./hooks/useMetaViewContent";
 import { CircularProgressbar, buildStyles } from "react-circular-progressbar";
@@ -131,6 +136,7 @@ const CONSOLE_PRICE_FIELDS = [
 
 function hasRegularRegionPrices(game) {
   if (!game) return false;
+  if (isSwitchFreeGame(game)) return true;
   return CONSOLE_PRICE_FIELDS.some((field) => {
     const value = game[field];
     return value != null && String(value).trim() !== "" && Number(value) > 0;
@@ -493,10 +499,12 @@ const GameDetailsPage = ({ makeswitch, datam, search, setSearch, match }) => {
         }
       }
 
-      // console.log(pricesobj);
-      // console.log(zarExchange)
-      // console.log(plnExchange)
-      const entries = Object.entries(pricesobj).sort(([, a], [, b]) => a - b);
+      // Free games (every region price is 0) list each region as "Free"
+      // instead of ranking PHP prices; the card has no PHP amount to sort by.
+      const freeRegions = isSwitchFreeGame(matchGames[0]) ? switchFreeRegions(matchGames[0]) : [];
+      const entries = freeRegions.length
+        ? freeRegions.map((region) => [region.label, 0])
+        : Object.entries(pricesobj).sort(([, a], [, b]) => a - b);
       var artag = 0;
 
       function InfoTax() {
@@ -721,6 +729,7 @@ const GameDetailsPage = ({ makeswitch, datam, search, setSearch, match }) => {
           getModalText={getModalTextForCountry}
           title={matchGames[0].Title}
           phpCeil={phpCeil}
+          free={freeRegions.length > 0}
           originalPrice={props.regular ? null : <PesoPrice props={matchGames[0].Price} />}
           originalPrices={props.regular ? undefined : regionalOriginals}
           enebaLogo={enebalogo}

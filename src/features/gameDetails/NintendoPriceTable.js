@@ -2,12 +2,12 @@ import React, { useState } from "react";
 import { Box, Modal, Typography } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 
-function CountryInfo({ name, price, currency, className }) {
-  const formattedPrice = price ? Number(price).toLocaleString() : null;
+function CountryInfo({ name, price, currency, className, free }) {
+  const formattedPrice = free ? "Free" : price ? Number(price).toLocaleString() : null;
   return (
     <div style={{ marginLeft: "10px" }} className={className}>
       {name}
-      {formattedPrice && currency && <><br /><div className="region-subprice">{currency} {formattedPrice}</div></>}
+      {formattedPrice && currency && <><br /><div className="region-subprice">{free ? formattedPrice : `${currency} ${formattedPrice}`}</div></>}
     </div>
   );
 }
@@ -28,6 +28,7 @@ export default function NintendoPriceTable({
   modalBackdropStyle,
   infoTax,
   physicalRow,
+  free = false,
 }) {
   const [open, setOpen] = useState(false);
   const [modalText, setModalText] = useState("");
@@ -62,14 +63,14 @@ export default function NintendoPriceTable({
 
             return (
               <tr className="item-table-best" key={country}>
-                <td className="version"><span className={logoClass}><CountryInfo {...countryInfo} /></span></td>
+                <td className="version"><span className={logoClass}><CountryInfo {...countryInfo} free={free} /></span></td>
                 <td className="version"></td>
                 <td className="version">
                   <div role="button" tabIndex={0} className="region-price-action" onClick={(event) => handleOpen(event, country)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") handleOpen(event, country); }}>
                     <div className="btn btn-block btn-secondary">
                       <div className="price-container-in">
                         <span className="price">
-                          {phpCeil(price)}
+                          {free ? "Free" : phpCeil(price)}
                           {showOriginal && (
                             <span className="ml-2 badge badge-danger"><strike>{rowOriginal}</strike></span>
                           )}

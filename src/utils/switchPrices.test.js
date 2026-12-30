@@ -1,7 +1,9 @@
 import {
   cheapestSwitchRegion,
   hasRegionalRegularPrices,
+  isSwitchFreeGame,
   isSwitchPlatform,
+  switchFreeRegions,
   switchRegionPrices,
 } from "./switchPrices";
 
@@ -88,4 +90,26 @@ test("cheapestSwitchRegion ignores excluded countries", () => {
     rates
   );
   expect(cheapest.code).toBe("US");
+});
+
+test("isSwitchFreeGame detects cards priced 0 in every region they sell in", () => {
+  // Warframe-shaped card: regions without a listing are empty strings.
+  const warframe = {
+    SalePrice: "0",
+    CanadaPrice: "0",
+    JapanPrice: "0",
+    PhilippinesPrice: "",
+    PeruPrice: "",
+  };
+  expect(isSwitchFreeGame(warframe)).toBe(true);
+  expect(switchFreeRegions(warframe).map((r) => r.code)).toEqual(["US", "CA", "JP"]);
+
+  // A mix of 0 and paid regions is not free.
+  expect(isSwitchFreeGame({ SalePrice: "0", CanadaPrice: "25" })).toBe(false);
+  expect(switchFreeRegions({ SalePrice: "0", CanadaPrice: "25" })).toEqual([]);
+
+  // Cards with no price data at all (off-sale, unlisted) are not free.
+  expect(isSwitchFreeGame({ SalePrice: "", CanadaPrice: "" })).toBe(false);
+  expect(isSwitchFreeGame({})).toBe(false);
+  expect(isSwitchFreeGame(null)).toBe(false);
 });

@@ -37,6 +37,35 @@ export function hasRegionalRegularPrices(card) {
   );
 }
 
+// A free game (e.g. Warframe, Fortnite) is exported with a price of "0" in
+// every region it is sold in. Region fields for regions that do not sell the
+// game are empty, so a card counts as free when it has at least one region
+// price and none of them is above zero.
+export function isSwitchFreeGame(card) {
+  if (!card) return false;
+  let sawPrice = false;
+  for (const region of SWITCH_PRICE_REGIONS) {
+    const raw = card[region.field];
+    if (raw == null || String(raw).trim() === "") continue;
+    const amount = Number(raw);
+    if (!Number.isFinite(amount)) continue;
+    if (amount > 0) return false;
+    sawPrice = true;
+  }
+  return sawPrice;
+}
+
+// Regions a free card is priced in, in SWITCH_PRICE_REGIONS order.
+export function switchFreeRegions(card) {
+  if (!isSwitchFreeGame(card)) return [];
+  return SWITCH_PRICE_REGIONS.filter((region) => {
+    const raw = card[region.field];
+    if (raw == null || String(raw).trim() === "") return false;
+    const amount = Number(raw);
+    return Number.isFinite(amount) && amount === 0;
+  });
+}
+
 function convertToPhp(amount, region, rates) {
   if (!Number.isFinite(amount) || amount <= 0) return null;
   const php = Number(rates?.PHP);

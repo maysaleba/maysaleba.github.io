@@ -12,6 +12,7 @@ import { prefetchConsoleDetails } from "./utils/gamePrefetch";
 import {
   hasRegionalRegularPrices,
   isSwitchPlatform,
+  isSwitchFreeGame,
   cheapestSwitchRegion,
 } from "./utils/switchPrices";
 
@@ -145,45 +146,53 @@ const phpCeil = (value, placeholder = "₱--") =>
 const safePhp = (amt, rate, placeholder = "₱--") =>
   phpCeil(Number(amt) * Number(rate), placeholder);
 
+  const switchPriceCard = {
+    SalePrice,
+    CanadaPrice,
+    SwitzerlandPrice,
+    PeruPrice,
+    AustraliaPrice,
+    ColombiaPrice,
+    SouthafricaPrice,
+    BrazilPrice,
+    NorwayPrice,
+    PolandPrice,
+    NewZealandPrice,
+    MexicoPrice,
+    HongKongPrice,
+    KoreaPrice,
+    JapanPrice,
+    SingaporePrice,
+    MalaysiaPrice,
+    ThailandPrice,
+    PhilippinesPrice,
+    ArgentinaPrice,
+    RegularPrices,
+  };
+  // Free-to-play titles (every region priced at 0) show "Free" instead of a
+  // converted price, so no strike-through or percent-off applies.
+  const switchFreeGame = isSwitchPlatform(Platform) && isSwitchFreeGame(switchPriceCard);
+
   // Switch cards with per-region regular prices (`RegularPrices`): the strike-
   // through and percent-off follow the cheapest region and only appear when
   // that region is actually on sale.
   const regionalRegularsEnabled =
     isSwitchPlatform(Platform) && ratesReady && hasRegionalRegularPrices({ RegularPrices });
   const regionalCheapest = regionalRegularsEnabled
-    ? cheapestSwitchRegion(
-        {
-          SalePrice,
-          CanadaPrice,
-          SwitzerlandPrice,
-          PeruPrice,
-          AustraliaPrice,
-          ColombiaPrice,
-          SouthafricaPrice,
-          BrazilPrice,
-          NorwayPrice,
-          PolandPrice,
-          NewZealandPrice,
-          MexicoPrice,
-          HongKongPrice,
-          KoreaPrice,
-          JapanPrice,
-          SingaporePrice,
-          MalaysiaPrice,
-          ThailandPrice,
-          PhilippinesPrice,
-          ArgentinaPrice,
-          RegularPrices,
-        },
-        datam
-      )
+    ? cheapestSwitchRegion(switchPriceCard, datam)
     : null;
-  const showOriginalStrike = regionalRegularsEnabled ? Boolean(regionalCheapest?.onSale) : true;
-  const displayDiscount = regionalRegularsEnabled
-    ? regionalCheapest?.onSale
-      ? `${regionalCheapest.percentOff}%`
-      : ""
-    : Discount;
+  const showOriginalStrike = switchFreeGame
+    ? false
+    : regionalRegularsEnabled
+      ? Boolean(regionalCheapest?.onSale)
+      : true;
+  const displayDiscount = switchFreeGame
+    ? ""
+    : regionalRegularsEnabled
+      ? regionalCheapest?.onSale
+        ? `${regionalCheapest.percentOff}%`
+        : ""
+      : Discount;
 
 
 
@@ -257,6 +266,9 @@ function getPsCheapest() {
 
   function PesoPrice(props) {
     if (props.psorsw === "Nintendo Switch" || props.psorsw === "Nintendo Switch 2") {
+      if (switchFreeGame) {
+        return <span className="price-bold">Free</span>;
+      }
       if (regionalRegularsEnabled && regionalCheapest) {
         return (
           <span className={`${regionalCheapest.className} price-bold`}>
