@@ -59,17 +59,4 @@ export const CATALOG_SORTERS = {
     new Date(b.ReleaseDate) - new Date(a.ReleaseDate),
 };
 
-export function normalizeGenre(genre = "") {
-  return genre
-    .toLowerCase()
-    .replaceAll("role playing games", "role-playing, rpg")
-    .replaceAll("driving/racing", "racing")
-    .replaceAll("sport", "sports")
-    .replaceAll("music/rhythm", "music")
-    .replaceAll("simulator", "simulation")
-    .replaceAll("brain training", "puzzle")
-    .replaceAll("board game", "strategy")
-    .replaceAll("party", "multiplayer")
-    .replaceAll("family", "unique")
-    .replaceAll("casual", "unique");
-}
+export { normalizeGenre } from "./catalogGenres";

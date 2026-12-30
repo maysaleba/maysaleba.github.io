@@ -1,4 +1,4 @@
-import { normalizeGenre } from "./catalogSorting";
+import { genreFilterTokens, genreMatchesFilter } from "./catalogGenres";
 import { CONTENT_TYPE_VALUES } from "./catalogQuery";
 import { isSwitchFreeGame } from "./switchPrices";
 
@@ -62,17 +62,9 @@ export function createCatalogFilterContext({
   rates,
   saleStatus,
 }) {
-  const cleanFilterField = filterField
-    .replace(/[^a-zA-Z0-9é, -]/g, "")
-    .replace("é", "e")
-    .replace(/\s/g, "")
-    .toLowerCase();
-
   return {
     searchText: normalizeSearchText(searchQuery),
-    filterGenres: cleanFilterField
-      ? cleanFilterField.split(",").map((genre) => genre.trim()).filter(Boolean)
-      : [],
+    filterGenres: genreFilterTokens(filterField),
     publisherTerms: publisherFilter
       .split(",")
       .map((publisher) => publisher.trim().toLowerCase())
@@ -121,10 +113,7 @@ export function matchesCatalogFilters(review, context, helpers) {
     return false;
   }
 
-  if (
-    filterGenres.length &&
-    !filterGenres.some((genre) => normalizeGenre(review.genre || "").includes(genre))
-  ) {
+  if (!genreMatchesFilter(review.genre || review.Genre || "", filterGenres)) {
     return false;
   }
 

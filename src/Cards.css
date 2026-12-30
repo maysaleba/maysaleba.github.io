@@ -1614,6 +1614,12 @@ label:focus,
   box-shadow: 0 10px 28px rgba(15, 15, 40, 0.14) !important;
 }
 
+.filter-menu.genre-menu {
+  max-height: min(70vh, 620px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .filter-menu .dropdown-item {
   border-radius: 0 !important;
   padding: 7px 10px !important;
@@ -1722,7 +1728,7 @@ label:focus,
 
 @media (max-width: 575.98px) {
   /* Fixed 3-column grid: the six filters always stay in two rows, and long
-     values (e.g. "Role-Playing, RPG") truncate with an ellipsis instead of
+     values (e.g. "Role-Playing") truncate with an ellipsis instead of
      wrapping the bar into a third row. */
   .filter-bar {
     display: grid;

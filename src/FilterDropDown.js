@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Dropdown } from "react-bootstrap";
 import { deckIcons } from "./SteamBadges";
 import { CONTENT_TYPE_VALUES, DECK_RATINGS } from "./utils/catalogQuery";
+import { GENRE_OPTIONS } from "./utils/catalogGenres";
 import Slider from "@mui/material/Slider";
 import { withRouter } from "react-router-dom";
 import "./Cards.css";
@@ -320,29 +321,6 @@ const LATEST_OPTIONS = useMemo(
   () => ["Popular", "Top Rated", "Best Deals", "New Discounts", "Latest Release", "Price ↑", "Price ↓" ],
   []
 );
-
-  const GENRE_OPTIONS = useMemo(
-    () => [
-      "All Genres",
-      "Action",
-      "Adventure",
-      "Arcade",
-      "Fighting",
-      "First-Person",
-      "Multiplayer",
-      "Music",
-      "Platformer",
-      "Puzzle",
-      "Racing",
-      "Role-Playing, RPG",
-      "Shooter",
-      "Simulation",
-      "Sports",
-      "Strategy",
-      "Unique",
-    ],
-    []
-  );
 
 const REGION_LABEL = {
   "": "Any",
@@ -811,7 +789,7 @@ const AnyIcon = () => (
               <span className="filter-toggle-text">{genreDropDown}</span>
             </span>
           </Dropdown.Toggle>
-          <Dropdown.Menu className="filter-menu" style={{ zIndex: 2000 }}>
+          <Dropdown.Menu className="filter-menu genre-menu" style={{ zIndex: 2000 }}>
             {GENRE_OPTIONS.map((label) => (
               <Dropdown.Item
                 as="button"
