@@ -53,6 +53,15 @@ export function pesoSuffix(value) {
   return Number.isFinite(amount) && amount > 0 ? `\u20b1${Math.ceil(amount)}` : "";
 }
 
+// Price may be a number (Switch/PS region fields) or a formatted string
+// (Steam's original_price, e.g. "₱1,250.00"). Empty/null is 0, never NaN.
+function priceAmount(value) {
+  if (value === null || value === undefined || value === "") return 0;
+  if (typeof value === "number") return Number.isFinite(value) && value > 0 ? value : 0;
+  const amount = Number(String(value).replace(/[^0-9.]/g, ""));
+  return Number.isFinite(amount) && amount > 0 ? amount : 0;
+}
+
 // Same parsing as src/utils/regionalPrices.js#parseTurkeyPrice.
 export function parseTurkeyPrice(value) {
   if (value === undefined || value === null || value === "" || value === "null") return "";
@@ -106,19 +115,23 @@ export function playstationRows(card, rates) {
 }
 
 export function steamRows(item) {
-  const price = pesoSuffix(item?.final_price_php);
+  // Off-sale archived cards only have original_price; on-sale cards carry
+  // final_price_php (and original_price as the strike-through).
+  const final = priceAmount(item?.final_price_php);
+  const price = pesoSuffix(final > 0 ? final : priceAmount(item?.original_price));
   if (!price) return [];
   return [{ medal: "gold", flag: "PH", name: "Philippines", price }];
 }
 
 // "45%" -> 45, "" -> 0. Steam rows have no PercentOff field, so derive it from
-// the formatted original price when present.
+// the formatted original price when present. Both prices must exist for a
+// discount: an off-sale Steam card has original_price but no final_price_php.
 export function discountPercent(card) {
   const direct = Number(String(card?.PercentOff || "").replace(/[^0-9.]/g, ""));
   if (Number.isFinite(direct) && direct > 0) return Math.round(direct);
-  const original = Number(String(card?.original_price || "").replace(/[^0-9.]/g, ""));
-  const final = Number(card?.final_price_php);
-  if (Number.isFinite(original) && original > 0 && Number.isFinite(final) && final < original) {
+  const original = priceAmount(card?.original_price);
+  const final = priceAmount(card?.final_price_php);
+  if (original > 0 && final > 0 && final < original) {
     return Math.round((1 - final / original) * 100);
   }
   return 0;

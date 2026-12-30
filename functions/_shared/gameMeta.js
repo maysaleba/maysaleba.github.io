@@ -117,7 +117,7 @@ export function socialImage(source) {
 // renderer changes in a way crawlers must re-fetch for. It must not vary per
 // sale: a URL that moved with every price change only meant one variant's
 // failure said nothing about the others.
-const OG_CARD_VERSION = "5";
+const OG_CARD_VERSION = "6";
 
 // The card URL deliberately ends in `.jpg` (…/hades-switch.jpg?v=3), the same
 // shape eShop Prices uses for its own cards (…/games/17496.jpg?v=2): a real

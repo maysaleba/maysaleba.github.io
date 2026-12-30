@@ -70,9 +70,10 @@ function platformDealsLink(game) {
   return { to: "/switch", label: "Nintendo Switch" };
 }
 
-// Off-sale detail pages: the no-discount note sits in a separate info bar
-// (same style as the Argentina/Pasabuy note). The price table only lists the
-// physical DataBlitz row when one exists.
+// Off-sale detail pages with no price data at all: the no-discount note sits in
+// a separate info bar (same style as the Argentina/Pasabuy note) and the price
+// table only lists the physical DataBlitz row when one exists. When the card
+// carries regular prices the ranked price table replaces this note instead.
 function NoDealPriceTable({ title, slug, dealsLink }) {
   const { entry } = useDatablitzEntry(slug);
   return (
@@ -95,6 +96,45 @@ function NoDealPriceTable({ title, slug, dealsLink }) {
       )}
     </>
   );
+}
+
+// Region price fields on a console card. Off-sale rows keep the regular price
+// in these fields so the same ranked price table can render them.
+const CONSOLE_PRICE_FIELDS = [
+  "SalePrice",
+  "CanadaPrice",
+  "SwitzerlandPrice",
+  "PeruPrice",
+  "AustraliaPrice",
+  "ColombiaPrice",
+  "SouthafricaPrice",
+  "BrazilPrice",
+  "NorwayPrice",
+  "PolandPrice",
+  "NewZealandPrice",
+  "MexicoPrice",
+  "HongKongPrice",
+  "KoreaPrice",
+  "JapanPrice",
+  "SingaporePrice",
+  "MalaysiaPrice",
+  "ThailandPrice",
+  "PhilippinesPrice",
+  "ArgentinaPrice",
+  "idPrice",
+  "inPrice",
+  "sgPrice",
+  "trPrice",
+  "usPrice",
+  "hkPrice",
+];
+
+function hasRegularRegionPrices(game) {
+  if (!game) return false;
+  return CONSOLE_PRICE_FIELDS.some((field) => {
+    const value = game[field];
+    return value != null && String(value).trim() !== "" && Number(value) > 0;
+  });
 }
 
 const GameDetailsPage = ({ makeswitch, datam, search, setSearch, match }) => {
@@ -328,7 +368,12 @@ const GameDetailsPage = ({ makeswitch, datam, search, setSearch, match }) => {
         const sale = Number(r.saleRaw || r.priceRaw);
         const original = Number(r.priceRaw);
         const salePhp = sale * r.rate;
-        const originalPhp = original * r.rate;
+        // Only a real discount gets a strike-through: an off-sale card keeps the
+        // regular price in idPrice/usPrice with an empty *SalePrice, and a
+        // region that is not discounted has sale == price.
+        const hasDiscount =
+          Number(r.saleRaw) > 0 && Number.isFinite(Number(r.priceRaw)) && Number(r.saleRaw) < Number(r.priceRaw);
+        const originalPhp = hasDiscount ? original * r.rate : 0;
 
         return {
           ...r,
@@ -676,8 +721,8 @@ const GameDetailsPage = ({ makeswitch, datam, search, setSearch, match }) => {
           getModalText={getModalTextForCountry}
           title={matchGames[0].Title}
           phpCeil={phpCeil}
-          originalPrice={<PesoPrice props={matchGames[0].Price} />}
-          originalPrices={regionalOriginals}
+          originalPrice={props.regular ? null : <PesoPrice props={matchGames[0].Price} />}
+          originalPrices={props.regular ? undefined : regionalOriginals}
           enebaLogo={enebalogo}
           unavailableLogo={xmark}
           modalStyle={style}
@@ -695,6 +740,8 @@ const GameDetailsPage = ({ makeswitch, datam, search, setSearch, match }) => {
     if (matchGames[0] !== undefined) {
       const activeDeal = hasActiveDeal(matchGames[0]) && !isNoDealPreview(window.location.search);
       const dealsLink = platformDealsLink(matchGames[0]);
+      // Off-sale pages still rank the regular prices when the card carries them.
+      const showRegularPrices = !activeDeal && hasRegularRegionPrices(matchGames[0]);
       return (
         <div>
           <GameSeo game={matchGames[0]} />
@@ -721,6 +768,8 @@ const GameDetailsPage = ({ makeswitch, datam, search, setSearch, match }) => {
             </Card.Header>
             {activeDeal ? (
               <PricesTable psorsw={matchGames[0].platform} />
+            ) : showRegularPrices ? (
+              <PricesTable psorsw={matchGames[0].platform} regular />
             ) : (
               <NoDealPriceTable
                 title={matchGames[0].Title}

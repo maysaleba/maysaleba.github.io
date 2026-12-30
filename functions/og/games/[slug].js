@@ -36,8 +36,9 @@ export async function onRequest(context) {
 
       const isSwitch = /switch/i.test(String(card.platform || ""));
       const rates = await loadRates();
-      // Off-sale games have no price fields; the card falls back to the
-      // "isn't discounted right now" box the site shows in that case.
+      // Off-sale cards carry regular prices now, so the price rows render the
+      // same way as a sale card (percent = 0); the "isn't discounted" box only
+      // shows when there are no price rows at all.
       const rows = isSwitch ? switchRows(card, rates) : playstationRows(card, rates);
 
       const art = coverSrc(card.Image, { width: 630, height: 630 });

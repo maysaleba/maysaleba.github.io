@@ -56,6 +56,10 @@ export default function SteamDetailsPage() {
   const price = formatSteamPrice(item.final_price_php);
   const original = formatSteamPrice(item.original_price);
   const onSale = hasActiveSteamDeal(item);
+  // Off-sale pages keep the archived regular price, so the single PH row can
+  // still show what the game normally costs.
+  const regularPrice = onSale ? "" : original;
+  const rowPrice = onSale ? price : regularPrice;
   const description = item.short_description
     || (onSale
       ? `${game.Title} on Steam - May Sale Ba?`
@@ -81,7 +85,7 @@ export default function SteamDetailsPage() {
           <h1 className="m-0" style={{ font: "inherit" }}>{game.Title.toUpperCase()}</h1>
           {onSale && <SteamSaleEnd value={game.expiration_date} now={now} details />}
         </Card.Header>
-        {!onSale && (
+        {!onSale && !regularPrice && (
           <div className="info-tax-box no-deal-info-box">
             {game.Title} isn&apos;t discounted right now. We&apos;ll show its price
             again when it goes on sale.{" "}
@@ -90,7 +94,7 @@ export default function SteamDetailsPage() {
             </RouterLink>
           </div>
         )}
-        {onSale && <div className="price-container" style={{ margin: "auto", paddingTop: 10 }}>
+        {(onSale || regularPrice) && <div className="price-container" style={{ margin: "auto", paddingTop: 10 }}>
           <table className="table table-align-middle item-price-table">
             <tbody>
               <tr className="item-table-best">
@@ -105,10 +109,10 @@ export default function SteamDetailsPage() {
                     <div className="btn btn-block btn-secondary position-relative">
                       <div className="price-container-in">
                         <a href={game.URL} target="_blank" rel="noopener noreferrer"
-                          aria-label={`View ${game.Title} on Steam for ${price}`}
+                          aria-label={`View ${game.Title} on Steam for ${rowPrice}`}
                           className="price stretched-link text-reset text-decoration-none p-0 fw-bold">
-                          {price}
-                          {original && <del className="ml-2 badge badge-danger">{original}</del>}
+                          {rowPrice}
+                          {onSale && original && <del className="ml-2 badge badge-danger">{original}</del>}
                         </a>
                         <a href={steamWalletUrl} target="_blank" rel="sponsored noopener noreferrer"
                           className="no-style-link position-relative" style={{ zIndex: 2 }}
