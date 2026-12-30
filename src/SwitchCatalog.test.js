@@ -67,16 +67,31 @@ test("Switch search loads the every-card catalog so off-sale games match", () =>
   expect(switchListSource({ route: "/switch", sort: "Popular", filterField: "Action", searchQuery: "mario" })).toEqual(expected);
 });
 
-test("Switch all-games default loads the every-card catalog", () => {
+test("Switch all-games popular view uses the fast popular-all chunks", () => {
   const root = `${process.env.PUBLIC_URL || ""}/switch-data`;
-  const expected = { kind: "all", offset: 0, path: `${root}/catalog-all.json.gz` };
-  expect(switchListSource({ route: "/switch", sort: "Popular", showAll: true })).toEqual(expected);
-  expect(switchListSource({ route: "/switch-2", sort: "New Discounts", page: 2, showAll: true })).toEqual(expected);
-  // Toggling on-sale only (showAll: false) restores the chunk views.
-  expect(switchListSource({ route: "/switch", sort: "Popular", showAll: false })).toEqual({
-    kind: "chunk", offset: 0, path: `${root}/popular-0.json.gz`,
-  });
-  expect(switchListSource({ route: "/switch-2", sort: "Popular", showAll: false })).toEqual({
-    kind: "chunk", offset: 0, path: `${root}/switch2-popular-0.json.gz`,
-  });
+  expect(switchListSource({
+    route: "/switch", sort: "Popular", showAll: true, allChunkCount: 5,
+  })).toEqual({ kind: "chunk", offset: 0, path: `${root}/popular-all-0.json.gz` });
+  expect(switchListSource({
+    route: "/switch", sort: "Popular", page: 11, showAll: true, allChunkCount: 5,
+  })).toEqual({ kind: "chunk", offset: 400, path: `${root}/popular-all-1.json.gz` });
+  expect(switchListSource({
+    route: "/switch-2", sort: "Popular", showAll: true, allChunkCount: 5,
+  })).toEqual({ kind: "chunk", offset: 0, path: `${root}/switch2-popular-all-0.json.gz` });
+  // Pages past the exported chunks, other sorts, and filters load the full
+  // all-games catalog.
+  const all = { kind: "all", offset: 0, path: `${root}/catalog-all.json.gz` };
+  expect(switchListSource({
+    route: "/switch", sort: "Popular", page: 51, showAll: true, allChunkCount: 5,
+  })).toEqual(all);
+  expect(switchListSource({
+    route: "/switch", sort: "Best Deals", showAll: true, allChunkCount: 5,
+  })).toEqual(all);
+  expect(switchListSource({
+    route: "/switch", sort: "Popular", showAll: true, filterField: "Action", allChunkCount: 5,
+  })).toEqual(all);
+  // Default (on sale only) still uses the deal chunks.
+  expect(switchListSource({
+    route: "/switch", sort: "Popular", showAll: false,
+  })).toEqual({ kind: "chunk", offset: 0, path: `${root}/popular-0.json.gz` });
 });

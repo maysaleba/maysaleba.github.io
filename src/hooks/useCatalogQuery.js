@@ -179,6 +179,10 @@ export default function useCatalogQuery({
     if (!hydrated || initialPageConsumedRef.current) return;
     if (lowFilter && waitForSaleStatus && !saleStatus) return;
     if (!dataReady) return;
+    // Non-chunked lists derive their filtered rows in an effect after the data
+    // loads, so the first ready render can still report a 0 total. Wait for
+    // the real count before clamping a deep-linked page down to page 1.
+    if (total === 0 && page > 1) return;
 
     const initial = initialPageRef.current || 1;
     const max = Math.max(1, Math.ceil(total / 40));

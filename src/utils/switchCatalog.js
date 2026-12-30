@@ -165,6 +165,7 @@ export function switchListSource({
   lowFilter = "",
   searchQuery = "",
   showAll = false,
+  allChunkCount = Infinity,
   publisherFilter = "",
   filterField = "",
   deckFilter = "",
@@ -179,27 +180,42 @@ export function switchListSource({
       (Array.isArray(regionFilter.exclude) && regionFilter.exclude.length > 0) ||
       typeof regionFilter === "string"
     );
-  // "All games" (and every search, which defaults to showing off-sale titles)
-  // loads the every-card catalog instead of the deals-only one.
-  if (showAll || searchQuery) {
-    return { kind: "all", path: allCatalogPath, offset: 0 };
-  }
   const narrowed = Boolean(lowFilter || publisherFilter || filterField || deckFilter)
     || priceRangeDropDown !== "All Price Range"
     || hasRegionFilter;
-  if (
-    !narrowed &&
-    (route === "/switch" || route === "/switch-2") &&
-    (sort === "Popular" || sort === "New Discounts")
-  ) {
-    const pageNumber = Math.max(1, Math.floor(Number(page) || 1));
-    const chunk = Math.floor((pageNumber - 1) / CHUNK_PAGES);
-    const prefix = `${route === "/switch-2" ? "switch2-" : ""}${sort === "New Discounts" ? "new-discounts" : "popular"}`;
+  const isListRoute = route === "/switch" || route === "/switch-2";
+  const pageNumber = Math.max(1, Math.floor(Number(page) || 1));
+  const chunk = Math.floor((pageNumber - 1) / CHUNK_PAGES);
+  const prefix = route === "/switch-2" ? "switch2-" : "";
+  if (!narrowed && !searchQuery && isListRoute && sort === "Popular") {
+    if (!showAll) {
+      return {
+        kind: "chunk",
+        path: `${dataRoot}/${prefix}popular-${chunk}.json.gz`,
+        offset: chunk * SWITCH_CHUNK_SIZE,
+      };
+    }
+    // All-games popular chunks cover only the first few pages; deeper pages
+    // load the full all-games catalog.
+    if (chunk < allChunkCount) {
+      return {
+        kind: "chunk",
+        path: `${dataRoot}/${prefix}popular-all-${chunk}.json.gz`,
+        offset: chunk * SWITCH_CHUNK_SIZE,
+      };
+    }
+  }
+  if (!narrowed && !searchQuery && !showAll && isListRoute && sort === "New Discounts") {
     return {
       kind: "chunk",
-      path: `${dataRoot}/${prefix}-${chunk}.json.gz`,
+      path: `${dataRoot}/${prefix}new-discounts-${chunk}.json.gz`,
       offset: chunk * SWITCH_CHUNK_SIZE,
     };
+  }
+  // "All games" (and every search, which defaults to showing off-sale titles)
+  // falls back to the every-card catalog.
+  if (showAll || searchQuery) {
+    return { kind: "all", path: allCatalogPath, offset: 0 };
   }
   return { kind: "catalog", path: catalogPath, offset: 0 };
 }
@@ -213,6 +229,12 @@ async function readSwitchMeta(path = metaPath, signal) {
   return {
     total: data.total,
     switch2Total: data.switch2Total,
+    allTotal: Number.isFinite(data.allTotal) ? data.allTotal : null,
+    switch2AllTotal: Number.isFinite(data.switch2AllTotal) ? data.switch2AllTotal : null,
+    allChunkCount: Number.isFinite(data.allChunkCount) ? data.allChunkCount : null,
+    switch2AllChunkCount: Number.isFinite(data.switch2AllChunkCount)
+      ? data.switch2AllChunkCount
+      : null,
     chunkSize: data.chunkSize,
     cover: typeof data.cover === "string" ? data.cover : null,
   };
@@ -270,22 +292,39 @@ export function useSwitchList(active, options = {}) {
   const metaState = useSwitchMeta(Boolean(active));
   const meta = metaState.meta;
   const route = options.route === "/switch-2" ? "/switch-2" : "/switch";
-  const routeTotal = meta ? (route === "/switch-2" ? meta.switch2Total : meta.total) : null;
+  const isSwitch2 = route === "/switch-2";
+  const showAll = Boolean(options.showAll);
+  const allChunkCount = meta
+    ? (isSwitch2 ? meta.switch2AllChunkCount : meta.allChunkCount) ?? 0
+    : Infinity;
+  const allTotal = meta ? (isSwitch2 ? meta.switch2AllTotal : meta.allTotal) : null;
+  const routeTotal = meta
+    ? (showAll && allTotal != null
+      ? allTotal
+      : (isSwitch2 ? meta.switch2Total : meta.total))
+    : null;
   const pageNumber = Math.max(1, Math.floor(Number(options.page) || 1));
   const maxPage = routeTotal !== null ? Math.max(1, Math.ceil(routeTotal / SWITCH_PAGE_SIZE)) : null;
   const requestPage = maxPage ? Math.min(pageNumber, maxPage) : pageNumber;
-  const wanted = active ? switchListSource({ ...options, route, page: requestPage }) : null;
+  const wanted = active
+    ? switchListSource({ ...options, route, page: requestPage, allChunkCount })
+    : null;
   const wantedKey = wanted ? `${wanted.kind}:${wanted.path}` : "";
   const wantedKind = wanted ? wanted.kind : "";
   const [failures, setFailures] = useState({});
   const failed = Boolean(wantedKey && failures[wantedKey]);
-  const staleMeta = Boolean(meta && meta.chunkSize !== SWITCH_CHUNK_SIZE);
-  // Chunks need meta.json.gz; a search falls back to the deals catalog only
-  // when catalog-all.json.gz cannot be loaded.
+  // Chunks need current metadata (and the all-games totals for showAll); a
+  // failed chunk falls back to the full catalog for the active scope.
+  const staleMeta = Boolean(meta && (
+    meta.chunkSize !== SWITCH_CHUNK_SIZE || (showAll && meta.allTotal == null)
+  ));
   const fallback = Boolean(wanted && wantedKind !== "catalog"
     && (failed || (wantedKind === "chunk" && (metaState.error || staleMeta))));
+  const fallbackPath = wantedKind === "all"
+    ? catalogPath
+    : showAll ? allCatalogPath : catalogPath;
   const source = !wanted ? null : fallback
-    ? { kind: "catalog", path: catalogPath, offset: 0 }
+    ? { kind: "catalog", path: fallbackPath, offset: 0 }
     : wanted;
   // Chunk offsets depend on meta.total clamping, so wait for meta before requesting a chunk.
   const ready = Boolean(source && (source.kind !== "chunk" || meta));
@@ -325,9 +364,10 @@ export function useSwitchGame(slug) {
 }
 
 // Compact home page summary exported by switch-catalog/exportSwitch.js:
-// { count, trending: [cards], new: [cards] }. The home count must match the
-// /switch route total, which is the raw row count from meta.json.gz (home.count
-// is deduplicated by title, so PS4/PS5-style editions would be under-counted).
+// { count, totalAll, trending: [cards], new: [cards] }. The home page shows the
+// raw all-games total (on sale + off sale) from meta.json.gz so it matches the
+// /switch "All games" total; older deploys fall back to home.totalAll and then
+// to the on-sale total.
 export function useSwitchHome(active) {
   const file = useSwitchFile(active ? homePath : null, { expectArray: false });
   const metaState = useSwitchMeta(active);
@@ -335,10 +375,15 @@ export function useSwitchHome(active) {
   const valid = Boolean(
     loaded && typeof loaded === "object" && Array.isArray(loaded.trending) && Array.isArray(loaded.new)
   );
-  const metaTotal = metaState.meta ? metaState.meta.total : null;
+  const metaTotal = metaState.meta
+    ? (metaState.meta.allTotal ?? metaState.meta.total)
+    : null;
   const metaLoading = Boolean(active && !metaTotal && !metaState.error);
+  const fallbackTotal = Number.isFinite(Number(loaded?.totalAll)) && Number(loaded?.totalAll) > 0
+    ? Number(loaded.totalAll)
+    : loaded?.count;
   return {
-    data: valid ? { ...loaded, total: metaTotal ?? loaded.count } : null,
+    data: valid ? { ...loaded, total: metaTotal ?? fallbackTotal } : null,
     loading: file.loading || metaLoading,
     error: Boolean(file.error) || Boolean(loaded && !valid),
     retry: () => { file.retry(); metaState.retry(); },

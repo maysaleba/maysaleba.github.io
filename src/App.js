@@ -23,7 +23,7 @@ import { createCatalogRoutes } from "./routes/catalogRoutes";
 import { CATALOG_SORTERS, sortCatalog } from "./utils/catalogSorting";
 import { createCatalogFilterContext, matchesCatalogFilters } from "./utils/catalogFilters";
 import { formatPriceRange, normalizeRegionFilter, parsePriceRange } from "./utils/catalogFilterValues";
-import { readQueryParam } from "./utils/catalogQuery";
+import { readQueryParam, readSaleScope } from "./utils/catalogQuery";
 import { steamHeroCover } from "./utils/steamCover";
 import { observeStaticMetaDuplicates } from "./utils/headMeta";
 import { installOutboundTracking, trackPageView } from "./utils/metaPixel";
@@ -165,9 +165,12 @@ function MetaRouteTracker() {
 function CatalogLoader() {
   const { pathname, search } = useLocation();
   const path = pathname.replace(/\/$/, "").toLowerCase();
-  // "" = default scope (all Switch games, including those not on sale).
-  // Lifted here so the /allgames Switch catalog can load every card.
-  const [saleScope, setSaleScope] = useState("");
+  // "" = default scope (on-sale lists, every game for searches). Seeded from the
+  // URL so landing on ?show=all requests the all-games data on the first render.
+  // Lifted here so the /allgames and home Switch catalogs can load every card.
+  const [saleScope, setSaleScope] = useState(() =>
+    readSaleScope(new URLSearchParams(window.location.search))
+  );
   const active = path === "/steam";
   const steamRoute = active || path.startsWith("/steam/");
   const isSwitchDetail = path.startsWith("/games/");
@@ -193,10 +196,12 @@ function CatalogLoader() {
   // only needs the full Steam catalog when the home summary is unavailable.
   const steam = useSteamCatalog(steamHomeMissing, search);
   const routeSearchQuery = readQueryParam(new URLSearchParams(search), "s", "");
-  // Off-sale Switch cards load for the "All games" toggle and for searches
-  // (which default to showing every game).
+  // Off-sale Switch cards load for the "All games" toggle, for searches
+  // (which default to showing every game), and for the home fallback where
+  // Trending includes off-sale games.
   const switchIncludeOffSale = saleScope === "all"
-    || (saleScope !== "sale" && Boolean(routeSearchQuery));
+    || (saleScope !== "sale" && Boolean(routeSearchQuery))
+    || isHome;
   const switchData = useSwitchCatalog(switchActive, search, switchIncludeOffSale);
   const playstationActive = !steamRoute && !isSwitchDetail && !isSwitchList && !isPlaystationList
     && (!isHome || playstationHomeMissing);
@@ -384,8 +389,11 @@ useEffect(() => {
   const [searchQuery, setSearchQuery] = useState(query || "");
   const [publisherFilter, setPublisherFilter] = useState("");
   // Switch lists default to on-sale only; searches default to every game so
-  // off-sale titles match too. The toggle overrides either default.
-  const effectiveSaleScope = saleScope || (searchQuery ? "all" : "sale");
+  // off-sale titles match too. The toggle overrides either default. Read the
+  // URL scope as a fallback so an SPA navigation to ?show=all (e.g. home
+  // Trending "See all") requests the right data on the very first render.
+  const urlSaleScope = readSaleScope(new URLSearchParams(window.location.search));
+  const effectiveSaleScope = saleScope || urlSaleScope || (searchQuery ? "all" : "sale");
   const showAllSwitchGames = effectiveSaleScope === "all";
   // Pagination state lives here so the Steam/Switch data hooks can pick the page chunk.
   const [page, setPage] = useState(() => {

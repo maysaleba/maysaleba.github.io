@@ -16,6 +16,9 @@ const CONSOLE_PREVIEW_COUNT = 6;
 const STEAM_PREVIEW_COUNT = 6;
 
 const TRENDING_QUERY = "?genre=All+Genres&sort=Popular&price=All+Price+Range";
+// Switch Trending also includes off-sale games, so its "See all" opens the
+// list with the all-games scope switched on.
+const SWITCH_TRENDING_QUERY = `${TRENDING_QUERY}&show=all`;
 const NEW_QUERY = "?genre=All+Genres&sort=New+Discounts&price=All+Price+Range";
 
 const CONSOLE_SYSTEMS = [
@@ -49,15 +52,16 @@ function uniqueByTitle(rows) {
   });
 }
 
-// "Trending" matches the catalog Popular sort; "New" keeps the legacy home
-// page quality filter (rated games only) and newest SaleStarted first.
-function buildPreviewLists(rows, count) {
-  const onSale = rows.filter(isValidSale);
+// "Trending" matches the catalog Popular sort across every priced game when
+// includeOffSale is set (Switch); "New" keeps the legacy home page quality
+// filter (rated games only) and newest SaleStarted first.
+function buildPreviewLists(rows, count, includeOffSale = false) {
+  const trendingRows = includeOffSale ? rows : rows.filter(isValidSale);
   const trending = uniqueByTitle(
-    [...onSale].sort(CATALOG_SORTERS.Popular)
+    [...trendingRows].sort(CATALOG_SORTERS.Popular)
   ).slice(0, count);
   const fresh = uniqueByTitle(
-    [...onSale].filter(hasReviewScore).sort(CATALOG_SORTERS["New Discounts"])
+    [...rows.filter(isValidSale)].filter(hasReviewScore).sort(CATALOG_SORTERS["New Discounts"])
   ).slice(0, count);
   return { trending, fresh };
 }
@@ -73,7 +77,7 @@ function countDeals(rows) {
 // exported by the data repos; fall back to the full catalog rows when it is
 // unavailable. `total` is the raw row count matching the route stats; older
 // exports only have the deduplicated `count`, which is kept as a fallback.
-function resolvePreview(home, rows, count) {
+function resolvePreview(home, rows, count, includeOffSale = false) {
   if (home && Array.isArray(home.trending) && Array.isArray(home.new)) {
     const rawTotal = Number(home.total);
     const total = Number.isFinite(rawTotal) && rawTotal > 0
@@ -81,8 +85,10 @@ function resolvePreview(home, rows, count) {
       : Number(home.count) || 0;
     return { count: total, trending: home.trending, fresh: home.new };
   }
-  const { trending, fresh } = buildPreviewLists(rows, count);
-  return { count: countDeals(rows), trending, fresh };
+  const { trending, fresh } = buildPreviewLists(rows, count, includeOffSale);
+  // Switch counts every priced game (on sale + off sale) like the exported
+  // home.totalAll; other systems keep counting active deals.
+  return { count: includeOffSale ? rows.length : countDeals(rows), trending, fresh };
 }
 
 function formatCount(value) {
@@ -146,7 +152,11 @@ function PanelLoading() {
 
 function ConsolePanel({ system, rows, home, datam, status = {} }) {
   const { loading = false, notice = null } = status || {};
-  const { count: totalTitles, trending, fresh } = resolvePreview(home, rows, CONSOLE_PREVIEW_COUNT);
+  const includeOffSale = system.key === "switch";
+  const trendingQuery = includeOffSale ? SWITCH_TRENDING_QUERY : TRENDING_QUERY;
+  const { count: totalTitles, trending, fresh } = resolvePreview(
+    home, rows, CONSOLE_PREVIEW_COUNT, includeOffSale
+  );
   const blocking = Boolean(notice?.blocking);
 
   const render = (games) =>
@@ -180,7 +190,7 @@ function ConsolePanel({ system, rows, home, datam, status = {} }) {
           <Block
             label="Trending"
             route={system.route}
-            query={TRENDING_QUERY}
+            query={trendingQuery}
             emptyLabel="No active deals."
           >
             {trending.length ? <div className="home-games-list">{render(trending)}</div> : null}
