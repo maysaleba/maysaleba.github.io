@@ -21,7 +21,9 @@ const TRENDING_QUERY = "?sort=Popular";
 // families: combined trending/new discounts on /switch with both platforms
 // selected, and per-platform latest releases on /switch and /switch-2.
 const SWITCH_TRENDING_QUERY = "?platforms=Switch%2CSwitch+2&sort=Popular&show=all";
-const SWITCH_NEW_QUERY = "?platforms=Switch%2CSwitch+2&sort=New+Discounts";
+// New Discounts stays on-sale only so its combined home-new-discounts chunk
+// (built from deals) still applies on the all-games /switch route.
+const SWITCH_NEW_QUERY = "?platforms=Switch%2CSwitch+2&sort=New+Discounts&show=sale";
 const NEW_QUERY = "?sort=New+Discounts";
 const LATEST_QUERY = "?sort=Latest+Release&show=all";
 

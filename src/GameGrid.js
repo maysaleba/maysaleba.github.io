@@ -57,6 +57,7 @@ import React from "react";
     setTypeFilter,
     saleScope,
     effectiveSaleScope,
+    defaultSaleScope,
     setSaleScope,
     steamError,
     onSteamRetry,
@@ -153,6 +154,8 @@ import React from "react";
               typeFilter={typeFilter}
               setTypeFilter={setTypeFilter}
               saleScope={effectiveSaleScope}
+              defaultSaleScope={defaultSaleScope}
+              searchQuery={searchQuery}
               setSaleScope={setSaleScope}
             />
           </div>

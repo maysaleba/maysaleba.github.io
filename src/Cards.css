@@ -1223,12 +1223,89 @@ label:focus,
   float: none;
 }
 
+/* --- Collapsible filter section (FilterDropDown) --- */
+.filter-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+}
+
+.filter-collapse-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 4px;
+  border: 1px solid rgba(90, 51, 255, 0.28);
+  background-color: var(--surface-soft-bg);
+  color: var(--text-main);
+  font-family: 'Cairo', sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 rgba(90, 51, 255, 0.2);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease,
+    box-shadow 0.12s ease, transform 0.12s ease;
+}
+
+.filter-collapse-toggle:hover,
+.filter-collapse-toggle:focus-visible {
+  background-color: #e6dcf5;
+  border-color: rgba(90, 51, 255, 0.45);
+  color: var(--text-main);
+  outline: none;
+}
+
+.filter-collapse-toggle:active {
+  box-shadow: 0 1px 0 rgba(90, 51, 255, 0.2);
+  transform: translateY(1px);
+}
+
+:root.dark-mode .filter-collapse-toggle {
+  border-color: rgba(255, 255, 255, 0.18);
+  background-color: #3a3b3c;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+}
+
+:root.dark-mode .filter-collapse-toggle:hover,
+:root.dark-mode .filter-collapse-toggle:focus-visible {
+  background-color: #4a4b4d;
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+/* Number badge shown while collapsed when filters are active. */
+.filter-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background-color: #5a33ff;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+:root.dark-mode .filter-count-badge {
+  background-color: #ffba20;
+  color: #1b1b1b;
+}
+
 /* --- Compact filter bar (FilterDropDown) --- */
 .filter-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 8px 6px;
   width: 100%;
   margin-bottom: 10px;
@@ -1660,11 +1737,8 @@ label:focus,
     min-width: 0;
   }
 
-  /* The Switch scope switch is the last filter; let it occupy the final two
-     columns of the grid so the toggle has room for its label. */
-  .filter-field-scope {
-    grid-column: span 2;
-  }
+  /* The Sale only toggle is the last filter; it fits one grid column like the
+     rest of the compact mobile controls. */
 
   .filter-pill {
     width: 100%;
@@ -1681,6 +1755,13 @@ label:focus,
     gap: 4px;
     padding: 0 6px !important;
     font-size: 12px !important;
+  }
+
+  .filter-collapse-toggle {
+    height: 38px;
+    gap: 4px;
+    padding: 0 8px;
+    font-size: 12px;
   }
 
   .scope-switch {
@@ -1846,28 +1927,55 @@ label:focus,
   opacity: 0.7;
 }
 
-.price-slider-reset {
+/* Free is its own toggle beside Reset price instead of a slider range. */
+.price-slider-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.price-slider-reset,
+.price-slider-free {
   align-items: center;
   background: transparent;
   border: 1px solid var(--section-border);
   border-radius: 4px;
   color: var(--text-muted);
   display: inline-flex;
+  flex: 1 1 0;
   font-family: inherit;
   font-size: 12px;
   gap: 5px;
   justify-content: center;
-  margin: 12px auto 0;
+  margin: 0;
   padding: 5px 9px;
-  width: 100%;
+  white-space: nowrap;
 }
 
 .price-slider-reset:hover,
-.price-slider-reset:focus-visible {
+.price-slider-reset:focus-visible,
+.price-slider-free:hover,
+.price-slider-free:focus-visible {
   background: var(--surface-soft-bg);
   border-color: var(--button-bg);
   color: var(--text-main);
   outline: none;
+}
+
+.price-slider-free.is-active,
+.price-slider-free.is-active:hover,
+.price-slider-free.is-active:focus-visible {
+  background: rgba(90, 51, 255, 0.14);
+  border-color: rgba(90, 51, 255, 0.55);
+  color: #4b2ee0;
+}
+
+:root.dark-mode .price-slider-free.is-active,
+:root.dark-mode .price-slider-free.is-active:hover,
+:root.dark-mode .price-slider-free.is-active:focus-visible {
+  background: rgba(255, 186, 32, 0.12);
+  border-color: rgba(255, 186, 32, 0.5);
+  color: #ffba20;
 }
 
 .dropdown-menu {

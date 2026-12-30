@@ -7,6 +7,7 @@ import {
   parseTypeList,
   readDeckFilter,
   readLowFilter,
+  readPriceParam,
   readQueryParam,
   readSaleScope,
 } from "../utils/catalogQuery";
@@ -22,7 +23,7 @@ function readCatalogQuery() {
     publisher: readQueryParam(params, "publisher", ""),
     genre: readQueryParam(params, "genre", "All Genres"),
     sort: readQueryParam(params, "sort", "Popular"),
-    price: readQueryParam(params, "price", "All Price Range"),
+    price: readPriceParam(params),
     region: {
       include: regionIn.length ? regionIn : regionLegacy ? [regionLegacy] : [],
       available: parseRegionList(params.get("regionAv") || params.get("regionTop3")),

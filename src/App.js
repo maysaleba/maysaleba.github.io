@@ -25,12 +25,14 @@ import { createCatalogFilterContext, matchesCatalogFilters } from "./utils/catal
 import { formatPriceRange, normalizeRegionFilter, parsePriceRange } from "./utils/catalogFilterValues";
 import {
   CONTENT_TYPE_VALUES,
+  defaultSaleScopeForPath,
   isDefaultTypeFilter,
   parsePlatformList,
   parseRegionList,
   parseTypeList,
   readDeckFilter,
   readLowFilter,
+  readPriceParam,
   readQueryParam,
   readSaleScope,
 } from "./utils/catalogQuery";
@@ -422,14 +424,15 @@ useEffect(() => {
   const [typeFilter, setTypeFilter] = useState(() => [...CONTENT_TYPE_VALUES]);
   const [searchQuery, setSearchQuery] = useState(query || "");
   const [publisherFilter, setPublisherFilter] = useState("");
-  // Switch lists default to on-sale only; searches default to every game so
-  // off-sale titles match too. The toggle overrides either default. Read the
-  // URL scope as a fallback so an SPA navigation to ?show=all (e.g. home
-  // Trending "See all") requests the right data on the very first render.
+  // /switch and /switch-2 default to all games; searches default to all games
+  // too, other routes stay on-sale only. The scope toggle overrides any
+  // default. Read the URL scope as a fallback so an SPA navigation carrying
+  // ?show=... requests the right data on the very first render.
   const urlSaleScope = readSaleScope(new URLSearchParams(window.location.search));
+  const routeDefaultSaleScope = defaultSaleScopeForPath(currentPath);
   const effectiveSaleScope = routeChanged
-    ? (urlSaleScope || (query ? "all" : "sale"))
-    : (saleScope || urlSaleScope || (searchQuery ? "all" : "sale"));
+    ? (urlSaleScope || (query ? "all" : routeDefaultSaleScope))
+    : (saleScope || urlSaleScope || (searchQuery ? "all" : routeDefaultSaleScope));
   const showAllSwitchGames = effectiveSaleScope === "all";
   // Pagination state lives here so the Steam/Switch data hooks can pick the page chunk.
   const [page, setPage] = useState(() => {
@@ -447,7 +450,7 @@ useEffect(() => {
   const urlSearchParam = readQueryParam(routeParams, "s", "");
   const urlPublisherParam = readQueryParam(routeParams, "publisher", "");
   const urlGenreParam = readQueryParam(routeParams, "genre", "All Genres");
-  const urlPriceParam = readQueryParam(routeParams, "price", "All Price Range");
+  const urlPriceParam = readPriceParam(routeParams);
   const urlPageRaw = parseInt(routeParams.get("page") || "1", 10);
   const urlPageParam = Number.isFinite(urlPageRaw) && urlPageRaw > 0 ? urlPageRaw : 1;
   const urlTypeParam = parseTypeList(routeParams.get("type"));
@@ -910,6 +913,7 @@ useEffect(() => {
     platformField,
     saleScope,
     effectiveSaleScope,
+    defaultSaleScope: routeDefaultSaleScope,
     setSaleScope,
     // for ListPage init defaults
     setPlatformField,

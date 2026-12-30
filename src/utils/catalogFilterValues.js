@@ -1,5 +1,7 @@
 export const PRICE_MAP = {
   "All Price Range": [0, Number.POSITIVE_INFINITY, false],
+  // Free titles have their own button; valued ranges only match paid games.
+  "Free": [0, 0, false],
   "P0-100": [0, 100, false],
   "P101-250": [100, 250, true],
   "P251-500": [250, 500, true],
@@ -61,6 +63,7 @@ export function parsePriceRange(label) {
 }
 
 export function formatPriceRange(min, max) {
+  if (max === 0) return "Free";
   const lowerLabel = min === 0 ? "P0" : `P${min + 1}`;
   return Number.isFinite(max)
     ? `${lowerLabel}-${max.toLocaleString()}`

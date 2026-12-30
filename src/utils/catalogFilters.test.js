@@ -1,4 +1,9 @@
-import { contentTypeOf, createCatalogFilterContext, matchesCatalogFilters } from "./catalogFilters";
+import {
+  contentTypeOf,
+  createCatalogFilterContext,
+  isFreePriceGame,
+  matchesCatalogFilters,
+} from "./catalogFilters";
 
 const context = (routePlatformField) => createCatalogFilterContext({
   filterField: "",
@@ -71,4 +76,83 @@ test("content type filter includes Base, DLC, and Bundle by default", () => {
   expect(matchesCatalogFilters(dlc, baseOnly, helpers)).toBe(false);
   expect(matchesCatalogFilters(bundle, baseOnly, helpers)).toBe(false);
   expect(matchesCatalogFilters(steam, baseOnly, helpers)).toBe(true);
+});
+
+const priceContext = (priceRangeDropDown, priceRangeLow, priceRangeField, exclusive) =>
+  createCatalogFilterContext({
+    filterField: "",
+    searchQuery: "",
+    publisherFilter: "",
+    routePlatformField: "",
+    priceRangeDropDown,
+    priceRangeField,
+    priceRangeLow,
+    priceRangeLowExclusive: exclusive,
+    regionFilter: { include: [], available: [], exclude: [] },
+    latestDropDown: "Popular",
+    deckFilter: "",
+    lowFilter: "",
+    typeFilter: undefined,
+    rates: { PHP: 1, USD: 1 },
+    saleStatus: {},
+  });
+
+test("free price filter shows only zero-priced games", () => {
+  const freeSwitch = {
+    platform: "Nintendo Switch", Title: "Free Switch", genre: "Action",
+    SalePrice: "0", CanadaPrice: "0", _lowestPHP: Number.POSITIVE_INFINITY,
+  };
+  const paidSwitch = {
+    platform: "Nintendo Switch", Title: "Paid Switch", genre: "Action",
+    SalePrice: "10", _lowestPHP: 550,
+  };
+  const freeSteam = { platform: "Steam", Title: "Free Steam", final_price_php: 0, _lowestPHP: 0 };
+  const paidSteam = { platform: "Steam", Title: "Paid Steam", final_price_php: 250, _lowestPHP: 250 };
+  const offSaleNullSteam = { platform: "Steam", Title: "No Price Steam", final_price_php: null };
+
+  expect(isFreePriceGame(freeSwitch)).toBe(true);
+  expect(isFreePriceGame(paidSwitch)).toBe(false);
+  expect(isFreePriceGame(freeSteam)).toBe(true);
+  expect(isFreePriceGame(paidSteam)).toBe(false);
+  expect(isFreePriceGame(offSaleNullSteam)).toBe(false);
+
+  const freeOnly = priceContext("Free", 0, 0, false);
+  expect(matchesCatalogFilters(freeSwitch, freeOnly, helpers)).toBe(true);
+  expect(matchesCatalogFilters(freeSteam, freeOnly, helpers)).toBe(true);
+  expect(matchesCatalogFilters(paidSwitch, freeOnly, helpers)).toBe(false);
+  expect(matchesCatalogFilters(paidSteam, freeOnly, helpers)).toBe(false);
+});
+
+test("valued price ranges exclude free games", () => {
+  const freeSwitch = {
+    platform: "Nintendo Switch", Title: "Free Switch", genre: "Action",
+    SalePrice: "0", CanadaPrice: "0", _lowestPHP: Number.POSITIVE_INFINITY,
+  };
+  const cheapSwitch = {
+    platform: "Nintendo Switch", Title: "Cheap Switch", genre: "Action",
+    SalePrice: "1", _lowestPHP: 60,
+  };
+  const expensiveSwitch = {
+    platform: "Nintendo Switch", Title: "Expensive Switch", genre: "Action",
+    SalePrice: "70", _lowestPHP: 3800,
+  };
+  const freeSteam = { platform: "Steam", Title: "Free Steam", final_price_php: 0, _lowestPHP: 0 };
+
+  // P0-100 is a valued range: free titles belong to the Free button instead.
+  const cheapRange = priceContext("P0-100", 0, 100, false);
+  expect(matchesCatalogFilters(cheapSwitch, cheapRange, helpers)).toBe(true);
+  expect(matchesCatalogFilters(freeSwitch, cheapRange, helpers)).toBe(false);
+  expect(matchesCatalogFilters(freeSteam, cheapRange, helpers)).toBe(false);
+
+  // "P3001+" has no upper bound, so the free card's Infinity price would
+  // otherwise match; free titles must still be excluded.
+  const upperRange = priceContext("P3001+", 3000, Number.POSITIVE_INFINITY, true);
+  expect(matchesCatalogFilters(expensiveSwitch, upperRange, helpers)).toBe(true);
+  expect(matchesCatalogFilters(freeSwitch, upperRange, helpers)).toBe(false);
+  expect(matchesCatalogFilters(cheapSwitch, upperRange, helpers)).toBe(false);
+
+  // Any price keeps showing everything, free included.
+  const anyPrice = priceContext("All Price Range", 0, 99999, false);
+  expect(matchesCatalogFilters(freeSwitch, anyPrice, helpers)).toBe(true);
+  expect(matchesCatalogFilters(cheapSwitch, anyPrice, helpers)).toBe(true);
 });

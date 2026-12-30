@@ -3,8 +3,14 @@ export const PLATFORM_FILTER_VALUES = ["Switch", "Switch 2", "Playstation", "Ste
 export const CONTENT_TYPE_VALUES = ["Base", "DLC", "Bundle"];
 export const DEFAULT_TYPE_FILTER = CONTENT_TYPE_VALUES;
 // Switch lists can include off-sale titles ("all"). An absent value means
-// "auto": show all games when searching, on-sale only otherwise.
+// "auto": /switch and /switch-2 default to all games; searching also defaults
+// to all games, on-sale only otherwise.
 export const SALE_SCOPE_VALUES = ["sale", "all"];
+
+export function defaultSaleScopeForPath(pathname) {
+  const path = normalizePathname(pathname);
+  return path === "/switch" || path === "/switch-2" ? "all" : "sale";
+}
 
 // Route paths are compared without a trailing slash. GitHub Pages redirects
 // directory routes (/steam -> /steam/), so normalize before matching.
@@ -17,6 +23,18 @@ export function readQueryParam(params, key, defaultValue = "") {
   const raw = params.get(key);
   if (raw == null) return defaultValue;
   return decodeURIComponent(raw.replace(/\+/g, " "));
+}
+
+// Price labels such as "P3001+" carry a plus sign; buildCatalogQuery writes it
+// as %2B, and a literal '+' in a typed URL is decoded by URLSearchParams as a
+// space. Keep the open-ended label intact instead of falling back to Any price.
+export function readPriceParam(params) {
+  const raw = params.get("price");
+  if (raw == null) return "All Price Range";
+  const value = raw.trim();
+  if (!value) return "All Price Range";
+  if (/^P\d+$/.test(value) && /\s$/.test(raw)) return `${value}+`;
+  return value;
 }
 
 export function parseRegionList(value) {
@@ -118,7 +136,13 @@ export function buildCatalogQuery({
     );
   }
   if (lowFilter) params.set("low", lowFilter);
-  if (SALE_SCOPE_VALUES.includes(saleScope)) params.set("show", saleScope);
+  // Omit show when it matches that route's default scope.
+  if (
+    SALE_SCOPE_VALUES.includes(saleScope)
+    && saleScope !== defaultSaleScopeForPath(pathname)
+  ) {
+    params.set("show", saleScope);
+  }
   if (include.length) params.set("regionIn", include.join(","));
   if (available.length) params.set("regionAv", available.join(","));
   if (exclude.length) params.set("regionEx", exclude.join(","));

@@ -1,5 +1,6 @@
 import { normalizeGenre } from "./catalogSorting";
 import { CONTENT_TYPE_VALUES } from "./catalogQuery";
+import { isSwitchFreeGame } from "./switchPrices";
 
 const DLC_MARKERS = new Set(["INDIVIDUAL", "DLC", "BUNDLE"]);
 const BUNDLE_MARKERS = new Set(["ROM BUNDLE"]);
@@ -11,6 +12,21 @@ export function contentTypeOf(review) {
   if (BUNDLE_MARKERS.has(raw)) return "Bundle";
   if (DLC_MARKERS.has(raw)) return "DLC";
   return "Base";
+}
+
+function isZeroAmount(value) {
+  if (value === null || value === undefined || value === "") return false;
+  const amount = Number(value);
+  return Number.isFinite(amount) && amount === 0;
+}
+
+// Free titles (Switch eShop free-to-play, free Steam games) are exported as 0
+// in every region they sell in; the lowest-PHP helper returns 0 for Steam and
+// Infinity for Switch cards because it ignores zero amounts.
+export function isFreePriceGame(review) {
+  if (!review) return false;
+  if (isSwitchFreeGame(review)) return true;
+  return isZeroAmount(review.final_price_php) || isZeroAmount(review._lowestPHP);
 }
 
 function selectedContentTypes(typeFilter) {
@@ -131,11 +147,19 @@ export function matchesCatalogFilters(review, context, helpers) {
 
   const isSteam = review.platform === "Steam";
   if (priceRangeDropDown !== "All Price Range" && (ratesReady || isSteam)) {
-    const lowPhp = review._lowestPHP ?? helpers.getLowestPhpPrice(review, rates);
-    const inRange =
-      lowPhp <= priceRangeField &&
-      (priceRangeLowExclusive ? lowPhp > priceRangeLow : lowPhp >= priceRangeLow);
-    if (!inRange) return false;
+    const freeGame = isFreePriceGame(review);
+    if (priceRangeDropDown === "Free") {
+      if (!freeGame) return false;
+    } else {
+      // Free titles have their own filter button; valued price ranges only
+      // match paid games so ₱0 cards do not show up under a price value.
+      if (freeGame) return false;
+      const lowPhp = review._lowestPHP ?? helpers.getLowestPhpPrice(review, rates);
+      const inRange =
+        lowPhp <= priceRangeField &&
+        (priceRangeLowExclusive ? lowPhp > priceRangeLow : lowPhp >= priceRangeLow);
+      if (!inRange) return false;
+    }
   }
 
   const hasRegionFilter =

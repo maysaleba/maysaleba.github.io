@@ -9,6 +9,7 @@ import {
   parseTypeList,
   readDeckFilter,
   readLowFilter,
+  readPriceParam,
   readQueryParam,
   readSaleScope,
 } from "../utils/catalogQuery";
@@ -87,7 +88,7 @@ export default function ListPage({ defaults, SearchCmpProps, GameGridProps, Helm
     const publisher = readQueryParam(params, "publisher", "");
     const genre = readQueryParam(params, "genre", "All Genres");
     const sort = readQueryParam(params, "sort", "Popular");
-    const price = readQueryParam(params, "price", "All Price Range");
+    const price = readPriceParam(params);
     const regionIn = parseRegionList(params.get("regionIn"));
     const regionEx = parseRegionList(params.get("regionEx"));
     const regionLegacy = (params.get("region") || "").trim().toUpperCase();

@@ -5,6 +5,7 @@ import {
   parseTypeList,
   readDeckFilter,
   readLowFilter,
+  readPriceParam,
   readQueryParam,
   readSaleScope,
 } from "./catalogQuery";
@@ -26,12 +27,29 @@ test("catalog query param readers", () => {
   expect(readQueryParam(params, "s")).toBe("god of war");
 });
 
+test("price param keeps open-ended plus labels and the Free option", () => {
+  expect(readPriceParam(new URLSearchParams(""))).toBe("All Price Range");
+  expect(readPriceParam(new URLSearchParams("price=Free"))).toBe("Free");
+  expect(readPriceParam(new URLSearchParams("price=P0-4%2C500"))).toBe("P0-4,500");
+  // buildCatalogQuery encodes '+' as %2B; URLSearchParams returns it intact.
+  expect(readPriceParam(new URLSearchParams("price=P3001%2B"))).toBe("P3001+");
+  // A hand-typed literal '+' decodes as a space; restore the open-ended label.
+  expect(readPriceParam(new URLSearchParams("price=P3001+"))).toBe("P3001+");
+});
+
 test("sale scope param round-trips as show=all|sale", () => {
   expect(readSaleScope(new URLSearchParams("show=all"))).toBe("all");
   expect(readSaleScope(new URLSearchParams("show=sale"))).toBe("sale");
   expect(readSaleScope(new URLSearchParams("show=bogus"))).toBe("");
   expect(readSaleScope(new URLSearchParams(""))).toBe("");
-  expect(buildCatalogQuery({ pathname: "/switch", saleScope: "all" })).toContain("show=all");
+  // /switch defaults to all games, so only show=sale is written there.
+  expect(buildCatalogQuery({ pathname: "/switch", saleScope: "all" })).not.toContain("show=");
+  expect(buildCatalogQuery({ pathname: "/switch", saleScope: "sale" })).toContain("show=sale");
+  expect(buildCatalogQuery({ pathname: "/switch-2", saleScope: "all" })).not.toContain("show=");
+  expect(buildCatalogQuery({ pathname: "/switch-2", saleScope: "sale" })).toContain("show=sale");
+  // Other routes keep on-sale as the default, so show=all is written.
+  expect(buildCatalogQuery({ pathname: "/allgames", saleScope: "all" })).toContain("show=all");
+  expect(buildCatalogQuery({ pathname: "/allgames", saleScope: "sale" })).not.toContain("show=");
   expect(buildCatalogQuery({ pathname: "/switch", saleScope: "" })).not.toContain("show=");
 });
 

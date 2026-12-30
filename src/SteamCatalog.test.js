@@ -39,6 +39,12 @@ test("Steam uses the shared catalog filters and card links", () => {
   const two = "/steam/games/2";
   expect(links()).toEqual([one, two]);
   expect(root.querySelector(".steam-grid.row-cols-2.row-cols-lg-5")).toBeTruthy();
+  // Filters are hidden behind the collapsible "Filters" toggle by default.
+  const collapseToggle = root.querySelector(".filter-collapse-toggle");
+  expect(collapseToggle).toBeTruthy();
+  expect(collapseToggle.getAttribute("aria-expanded")).toBe("false");
+  expect(root.querySelector(".filter-bar")).toBeNull();
+  Simulate.click(collapseToggle);
   for (const id of ["platform", "latest", "deck", "price", "genre", "lows"]) {
     expect(root.querySelector("#dd-" + id)).toBeTruthy();
   }

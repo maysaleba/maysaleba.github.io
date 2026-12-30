@@ -83,8 +83,13 @@ const FilterDropDown = (props) => {
     typeFilter,
     setTypeFilter,
     saleScope = "sale",
+    defaultSaleScope = "sale",
+    searchQuery = "",
     setSaleScope,
   } = props;
+
+  // The filter controls are hidden behind a collapsible "Filters" toggle.
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const rawPlatformSelection = Array.isArray(platformField)
     ? platformField
@@ -139,17 +144,18 @@ const FilterDropDown = (props) => {
       .map((option) => option.value));
   };
 
-  // Only the Switch catalogs carry off-sale titles. Default is on-sale only
-  // (knob right, active); flipping the switch left shows all games.
+  // Only the Switch catalogs carry off-sale titles. "Sale only" ON limits the
+  // list to discounted games; OFF includes off-sale titles too.
   const showAllGames = (saleScope || "sale") === "all";
+  const saleOnly = !showAllGames;
   const showScopeToggle = Boolean(setSaleScope)
     && !isSteam
     && (selectedPlatforms.length === 0 || selectedPlatforms.some((platform) =>
       platform === "Switch" || platform === "Switch 2"
     ));
-  const scopeToggleLabel = showAllGames
-    ? "Showing all Switch games. Turn on to show on-sale games only."
-    : "Showing on-sale Switch games only. Turn off to show all games.";
+  const scopeToggleLabel = saleOnly
+    ? "Sale only is ON: showing on-sale Switch games only. Turn off to include all games."
+    : "Sale only is OFF: showing all Switch games. Turn on to show on-sale games only.";
 
   const LOW_OPTIONS = [
     { label: "All deals", short: "All deals", value: "", icon: "mdi:trending-down" },
@@ -260,7 +266,14 @@ const platformIcon = (platform) => {
   };
 
   const [priceMenuOpen, setPriceMenuOpen] = useState(false);
-  const sliderUpperValue = Number.isFinite(priceRangeField) ? Math.min(priceRangeField, 2501) : 2501;
+  // Slider sentinel for "no upper bound"; anything >= PRICE_SLIDER_MAX renders as 5K+.
+  const PRICE_SLIDER_MAX = 5001;
+  const isFreePrice = priceRangeDropDown === "Free";
+  // Free is its own toggle, not a slider range; keep the slider at full range
+  // while free games are selected.
+  const sliderUpperValue = isFreePrice || !Number.isFinite(priceRangeField)
+    ? PRICE_SLIDER_MAX
+    : Math.min(priceRangeField, PRICE_SLIDER_MAX);
   const committedSliderValue = useMemo(
     () => [Math.min(priceRangeLow || 0, sliderUpperValue), sliderUpperValue],
     [priceRangeLow, sliderUpperValue]
@@ -268,37 +281,40 @@ const platformIcon = (platform) => {
   const [draftSliderValue, setDraftSliderValue] = useState(committedSliderValue);
   const [draftMinInput, setDraftMinInput] = useState(String(committedSliderValue[0]));
   const [draftMaxInput, setDraftMaxInput] = useState(
-    committedSliderValue[1] === 2501 ? "" : String(committedSliderValue[1])
+    committedSliderValue[1] === PRICE_SLIDER_MAX ? "" : String(committedSliderValue[1])
   );
 
   useEffect(() => {
     setDraftSliderValue(committedSliderValue);
     setDraftMinInput(String(committedSliderValue[0]));
-    setDraftMaxInput(committedSliderValue[1] === 2501 ? "" : String(committedSliderValue[1]));
+    setDraftMaxInput(committedSliderValue[1] === PRICE_SLIDER_MAX ? "" : String(committedSliderValue[1]));
   }, [committedSliderValue]);
 
   const sliderValue = draftSliderValue;
   const commitSliderValue = (nextValue) => {
-    const min = Math.max(0, Math.min(nextValue[0], 2500));
-    const max = Math.max(min + 1, Math.min(nextValue[1], 2501));
-    const committedMax = max === 2501 ? Number.POSITIVE_INFINITY : max;
+    const min = Math.max(0, Math.min(nextValue[0], PRICE_SLIDER_MAX - 1));
+    const max = Math.max(min + 1, Math.min(nextValue[1], PRICE_SLIDER_MAX));
+    const committedMax = max === PRICE_SLIDER_MAX ? Number.POSITIVE_INFINITY : max;
     setDraftSliderValue([min, max]);
     onPriceRangeBoundsChange?.(min, committedMax);
   };
 
   const commitInputValues = () => {
     const min = Number(draftMinInput);
-    const max = draftMaxInput.trim() === "" ? 2501 : Number(draftMaxInput);
+    const max = draftMaxInput.trim() === "" ? PRICE_SLIDER_MAX : Number(draftMaxInput);
 
     if (!Number.isFinite(min) || !Number.isFinite(max)) return;
 
     commitSliderValue([min, max]);
   };
-  const sliderLabel = sliderValue[1] === 2501
+  const sliderLabel = sliderValue[1] === PRICE_SLIDER_MAX
     ? sliderValue[0] === 0 ? "Any price" : `P${sliderValue[0] + 1}+`
     : sliderValue[0] === 0
     ? `P0-${sliderValue[1].toLocaleString()}`
     : `P${(sliderValue[0] + 1).toLocaleString()}-${sliderValue[1].toLocaleString()}`;
+  const priceToggleLabel = isFreePrice
+    ? "Free"
+    : priceRangeDropDown === "All Price Range" ? "Any price" : sliderLabel;
 
   // ---------- data sources (easy to extend) ----------
 const LATEST_OPTIONS = useMemo(
@@ -464,9 +480,49 @@ const AnyIcon = () => (
   </span>
 );
 
+  // Count filters that differ from the page's defaults, so the collapsed
+  // "Filters" toggle can show a badge with how many are applied.
+  const routePath = String(history?.location?.pathname || "/").replace(/\/+$/, "").toLowerCase() || "/";
+  const routePlatformDefault =
+    routePath === "/switch" ? "Switch"
+    : routePath === "/switch-2" ? "Switch 2"
+    : routePath === "/playstation" ? "Playstation"
+    : routePath === "/steam" ? "Steam"
+    : "All Platforms";
+  const expectedSaleScope = searchQuery ? "all" : defaultSaleScope;
+  const filterState = {
+    platform: platformLabel !== routePlatformDefault,
+    sort: Boolean(latestDropDown) && latestDropDown !== "Popular",
+    region: selectedRegionCount > 0,
+    price: Boolean(priceRangeDropDown) && priceRangeDropDown !== "All Price Range",
+    genre: Boolean(genreDropDown) && genreDropDown !== "All Genres",
+    type: !allTypesSelected,
+    low: Boolean(lowFilter),
+    deck: Boolean(deckFilter),
+    saleOnly: Boolean(showScopeToggle) && saleScope !== expectedSaleScope,
+  };
+  const appliedFilterCount = Object.values(filterState).filter(Boolean).length;
 
   return (
-    <div className="filter-bar">
+    <div className={`filter-panel ${filtersOpen ? "is-open" : ""}`}>
+      <button
+        type="button"
+        className="filter-collapse-toggle"
+        aria-expanded={filtersOpen}
+        aria-controls="filter-bar"
+        aria-label={filtersOpen ? "Hide filters" : `Show filters${appliedFilterCount ? ` (${appliedFilterCount} applied)` : ""}`}
+        title={filtersOpen ? "Hide filters" : "Show filters"}
+        onClick={() => setFiltersOpen((open) => !open)}
+      >
+        <Icon icon="mdi:filter-variant" width="16" aria-hidden="true" />
+        <span className="filter-collapse-text">Filters</span>
+        {!filtersOpen && appliedFilterCount > 0 && (
+          <span className="filter-count-badge">{appliedFilterCount}</span>
+        )}
+        <Icon icon={filtersOpen ? "mdi:chevron-up" : "mdi:chevron-down"} width="18" aria-hidden="true" />
+      </button>
+      {filtersOpen && (
+    <div className="filter-bar" id="filter-bar">
       {/* Platform */}
       <div className="filter-field">
         <span className="filter-field-label">Platform</span>
@@ -660,12 +716,10 @@ const AnyIcon = () => (
             size="sm"
             id="dd-price"
             className={`filter-toggle ${priceRangeDropDown !== "All Price Range" ? "is-active" : ""}`}
-            title={priceRangeDropDown === "All Price Range" ? "Any price" : sliderLabel}
+            title={priceToggleLabel}
           >
             <span className="filter-toggle-content">
-              <span className="filter-toggle-text">
-                {priceRangeDropDown === "All Price Range" ? "Any price" : sliderLabel}
-              </span>
+              <span className="filter-toggle-text">{priceToggleLabel}</span>
             </span>
           </Dropdown.Toggle>
           <Dropdown.Menu className="filter-menu price-slider-menu" style={{ zIndex: 2000 }}>
@@ -676,7 +730,7 @@ const AnyIcon = () => (
                   <input
                     type="number"
                     min="0"
-                    max="2500"
+                    max="5000"
                     value={draftMinInput}
                     onChange={(event) => setDraftMinInput(event.target.value)}
                     onBlur={commitInputValues}
@@ -691,9 +745,9 @@ const AnyIcon = () => (
                   <input
                     type="number"
                     min="1"
-                    max="2501"
+                    max="5001"
                     value={draftMaxInput}
-                    placeholder="2.5K+"
+                    placeholder="5K+"
                     onChange={(event) => setDraftMaxInput(event.target.value)}
                     onBlur={commitInputValues}
                     onKeyDown={(event) => {
@@ -706,27 +760,39 @@ const AnyIcon = () => (
               <Slider
                 value={sliderValue}
                 min={0}
-                max={2501}
+                max={PRICE_SLIDER_MAX}
                 step={1}
                 minDistance={1}
                 onChange={(_, value) => setDraftSliderValue(value)}
                 onChangeCommitted={(_, value) => commitSliderValue(value)}
                 valueLabelDisplay="auto"
-                valueLabelFormat={(value) => value === 2501 ? "2.5K+" : `P${value.toLocaleString()}`}
+                valueLabelFormat={(value) => value === PRICE_SLIDER_MAX ? "5K+" : `P${value.toLocaleString()}`}
                 getAriaLabel={index => index === 0 ? "Minimum price" : "Maximum price"}
               />
               <div className="price-slider-scale" aria-hidden="true">
                 <span>P0</span>
-                <span>P2.5K+</span>
+                <span>P5K+</span>
               </div>
-              <button
-                type="button"
-                className="price-slider-reset"
-                onClick={selectPrice("All Price Range")}
-              >
-                <Icon icon="mdi:restart" width="14" aria-hidden="true" />
-                <span>Reset price</span>
-              </button>
+              <div className="price-slider-actions">
+                <button
+                  type="button"
+                  className={`price-slider-free ${isFreePrice ? "is-active" : ""}`}
+                  aria-pressed={isFreePrice}
+                  title={isFreePrice ? "Showing free games only. Click for any price." : "Show free games only"}
+                  onClick={selectPrice(isFreePrice ? "All Price Range" : "Free")}
+                >
+                  <Icon icon="mdi:gift" width="14" aria-hidden="true" />
+                  <span>Free</span>
+                </button>
+                <button
+                  type="button"
+                  className="price-slider-reset"
+                  onClick={selectPrice("All Price Range")}
+                >
+                  <Icon icon="mdi:restart" width="14" aria-hidden="true" />
+                  <span>Reset price</span>
+                </button>
+              </div>
             </div>
           </Dropdown.Menu>
         </Dropdown>
@@ -832,26 +898,28 @@ const AnyIcon = () => (
         </div>
       )}
 
-      {/* On sale / all games switch (Switch lists can include off-sale titles) */}
+      {/* Sale only ON/OFF switch (Switch lists can include off-sale titles) */}
       {showScopeToggle && (
         <div className="filter-field filter-field-scope">
-          <span className="filter-field-label">Show</span>
+          <span className="filter-field-label">Sale only</span>
           <button
             type="button"
             id="scope-switch"
             role="switch"
-            aria-checked={!showAllGames}
+            aria-checked={saleOnly}
             aria-label={scopeToggleLabel}
             title={scopeToggleLabel}
-            className={`scope-switch ${showAllGames ? "" : "is-active"}`}
-            onClick={() => setSaleScope(showAllGames ? "sale" : "all")}
+            className={`scope-switch ${saleOnly ? "is-active" : ""}`}
+            onClick={() => setSaleScope(saleOnly ? "all" : "sale")}
           >
-            <span className="scope-switch-label">{showAllGames ? "All games" : "On sale only"}</span>
             <span className="scope-switch-track" aria-hidden="true">
               <span className="scope-switch-knob" />
             </span>
+            <span className="scope-switch-label">{saleOnly ? "ON" : "OFF"}</span>
           </button>
         </div>
+      )}
+    </div>
       )}
     </div>
   );
