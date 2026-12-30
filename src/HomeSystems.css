@@ -1,5 +1,5 @@
-/* Home page POC: Switch + PlayStation side by side (horizontal compact cards)
-   and Steam below at full width with its original portrait covers. */
+/* Home page panels use compact horizontal cards; Switch leads, followed by
+  PlayStation and Steam. */
 
 .home-systems-wrap {
   /* Same width as the legacy .custom-container (50vw desktop, 95% below 1200px) */
@@ -10,7 +10,7 @@
 
 .home-systems-top {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   align-items: start;
 }
@@ -79,6 +79,28 @@
 
 .home-system-block + .home-system-block {
   margin-top: 0.6rem;
+}
+
+.home-switch-sections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem 1.25rem;
+  align-items: start;
+}
+
+.home-switch-sections .home-system-block + .home-system-block {
+  margin-top: 0;
+}
+
+.home-playstation-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem 1.25rem;
+  align-items: start;
+}
+
+.home-playstation-columns .home-system-block + .home-system-block {
+  margin-top: 0;
 }
 
 .home-system-subhead {
@@ -591,6 +613,24 @@
 
   .home-system-panel {
     margin-bottom: 15px;
+  }
+
+  .home-switch-sections {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .home-switch-sections .home-system-block + .home-system-block {
+    margin-top: 0.6rem;
+  }
+
+  .home-playstation-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .home-playstation-columns .home-system-block + .home-system-block {
+    margin-top: 0.6rem;
   }
 
   .home-games-list {

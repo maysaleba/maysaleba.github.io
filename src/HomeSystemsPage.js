@@ -13,6 +13,7 @@ import "./HomeSystems.css";
 // horizontal cards (cover left, details right), and Steam below them at full
 // width so its taller portrait covers do not stretch the other two panels.
 const CONSOLE_PREVIEW_COUNT = 6;
+const SWITCH_PREVIEW_COUNT = 5;
 const STEAM_PREVIEW_COUNT = 6;
 
 const TRENDING_QUERY = "?genre=All+Genres&sort=Popular&price=All+Price+Range";
@@ -20,11 +21,12 @@ const TRENDING_QUERY = "?genre=All+Genres&sort=Popular&price=All+Price+Range";
 // list with the all-games scope switched on.
 const SWITCH_TRENDING_QUERY = `${TRENDING_QUERY}&show=all`;
 const NEW_QUERY = "?genre=All+Genres&sort=New+Discounts&price=All+Price+Range";
+const LATEST_QUERY = "?genre=All+Genres&sort=Latest+Release&price=All+Price+Range&show=all";
 
-const CONSOLE_SYSTEMS = [
-  { key: "switch", label: "Switch", icon: "mdi:nintendo-switch", route: "/switch" },
-  { key: "playstation", label: "PlayStation", icon: "bi:playstation", route: "/playstation" },
-];
+const PLAYSTATION_SYSTEM = {
+  key: "playstation", label: "PlayStation", icon: "bi:playstation", route: "/playstation",
+};
+const SWITCH_SYSTEM = { key: "switch", label: "Switch", icon: "mdi:nintendo-switch", route: "/switch" };
 
 const STEAM_SYSTEM = { key: "steam", label: "Steam", icon: "bi:steam", route: "/steam" };
 
@@ -64,6 +66,22 @@ function buildPreviewLists(rows, count, includeOffSale = false) {
     [...rows.filter(isValidSale)].filter(hasReviewScore).sort(CATALOG_SORTERS["New Discounts"])
   ).slice(0, count);
   return { trending, fresh };
+}
+
+function buildLatestReleaseLists(rows, count) {
+  const released = rows.filter((row) => {
+    const time = new Date(row?.ReleaseDate).getTime();
+    return Number.isFinite(time) && time <= Date.now();
+  });
+  const latest = (platform) => uniqueByTitle(
+    released
+      .filter((row) => row.platform === platform)
+      .sort((a, b) => new Date(b.ReleaseDate) - new Date(a.ReleaseDate))
+  ).slice(0, count);
+  return {
+    switch1: latest("Nintendo Switch"),
+    switch2: latest("Nintendo Switch 2"),
+  };
 }
 
 // On-sale rows including platform variants (Switch vs Switch 2, PS4 vs PS5).
@@ -186,9 +204,9 @@ function ConsolePanel({ system, rows, home, datam, status = {} }) {
       {loading ? (
         <PanelLoading />
       ) : blocking ? null : (
-        <>
+        <div className="home-playstation-columns">
           <Block
-            label="Trending"
+            label="Trending Games"
             route={system.route}
             query={trendingQuery}
             emptyLabel="No active deals."
@@ -196,14 +214,91 @@ function ConsolePanel({ system, rows, home, datam, status = {} }) {
             {trending.length ? <div className="home-games-list">{render(trending)}</div> : null}
           </Block>
           <Block
-            label="New"
+            label="New Discounts"
             route={system.route}
             query={NEW_QUERY}
             emptyLabel="No new deals."
           >
             {fresh.length ? <div className="home-games-list">{render(fresh)}</div> : null}
           </Block>
-        </>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function SwitchPanel({ rows, home, datam, status = {} }) {
+  const { loading = false, notice = null } = status || {};
+  const { count: totalTitles, trending, fresh } = resolvePreview(
+    home, rows, SWITCH_PREVIEW_COUNT, true
+  );
+  const latest = Array.isArray(home?.latestSwitch) && Array.isArray(home?.latestSwitch2)
+    ? {
+        switch1: home.latestSwitch.slice(0, SWITCH_PREVIEW_COUNT),
+        switch2: home.latestSwitch2.slice(0, SWITCH_PREVIEW_COUNT),
+      }
+    : buildLatestReleaseLists(rows, SWITCH_PREVIEW_COUNT);
+  const switchTrending = trending.slice(0, SWITCH_PREVIEW_COUNT);
+  const switchFresh = fresh.slice(0, SWITCH_PREVIEW_COUNT);
+  const blocking = Boolean(notice?.blocking);
+  const render = (games) => games.map((review, index) => (
+    <ConsoleCard
+      key={`${review.Slug || review.Title}-${index}`}
+      review={review}
+      datam={datam}
+    />
+  ));
+
+  return (
+    <section className="home-system-panel home-switch-panel" aria-label="Nintendo Switch games">
+      <header className="home-system-head">
+        <Link
+          to={{ pathname: SWITCH_SYSTEM.route, state: { scrollToTop: true } }}
+          className="home-system-title-link"
+        >
+          <Icon icon={SWITCH_SYSTEM.icon} width="18" height="18" />
+          <h2>{SWITCH_SYSTEM.label}</h2>
+        </Link>
+        {!loading && !blocking && (
+          <span className="home-system-count">{formatDealCount(totalTitles)}</span>
+        )}
+      </header>
+      <PanelNotice notice={notice} />
+      {loading ? <PanelLoading /> : blocking ? null : (
+        <div className="home-switch-sections">
+          <Block
+            label="Trending Games"
+            route={SWITCH_SYSTEM.route}
+            query={SWITCH_TRENDING_QUERY}
+            emptyLabel="No trending games."
+          >
+            {switchTrending.length ? <div className="home-games-list">{render(switchTrending)}</div> : null}
+          </Block>
+          <Block
+            label="New Discounts"
+            route={SWITCH_SYSTEM.route}
+            query={NEW_QUERY}
+            emptyLabel="No new discounts."
+          >
+            {switchFresh.length ? <div className="home-games-list">{render(switchFresh)}</div> : null}
+          </Block>
+          <Block
+            label="New Switch Games"
+            route={SWITCH_SYSTEM.route}
+            query={LATEST_QUERY}
+            emptyLabel="No recent Switch releases."
+          >
+            {latest.switch1.length ? <div className="home-games-list">{render(latest.switch1)}</div> : null}
+          </Block>
+          <Block
+            label="New Switch 2 Games"
+            route="/switch-2"
+            query={LATEST_QUERY}
+            emptyLabel="No recent Switch 2 releases."
+          >
+            {latest.switch2.length ? <div className="home-games-list">{render(latest.switch2)}</div> : null}
+          </Block>
+        </div>
       )}
     </section>
   );
@@ -248,7 +343,7 @@ function SteamPanel({ rows, home, now, status = {} }) {
       ) : blocking ? null : (
         <div className="home-steam-columns">
           <Block
-            label="Trending"
+            label="Trending Games"
             route={STEAM_SYSTEM.route}
             query={TRENDING_QUERY}
             emptyLabel="No active deals."
@@ -258,7 +353,7 @@ function SteamPanel({ rows, home, now, status = {} }) {
             ) : null}
           </Block>
           <Block
-            label="New"
+            label="New Discounts"
             route={STEAM_SYSTEM.route}
             query={NEW_QUERY}
             emptyLabel="No new deals."
@@ -295,28 +390,22 @@ const HomeSystemsPage = ({
     const timer = window.setTimeout(prefetchDetailChunks, 2500);
     return () => window.clearTimeout(timer);
   }, []);
-  const rowsBySystem = {
-    switch: reviewssw,
-    playstation: reviewsps,
-  };
-  const homeBySystem = {
-    switch: switchHome,
-    playstation: playstationHome,
-  };
-
   return (
     <div className="home-systems-wrap">
       <div className="home-systems-top">
-        {CONSOLE_SYSTEMS.map((system) => (
-          <ConsolePanel
-            key={system.key}
-            system={system}
-            rows={rowsBySystem[system.key] || []}
-            home={homeBySystem[system.key]}
-            status={homeStatus?.[system.key]}
-            datam={datam}
-          />
-        ))}
+        <SwitchPanel
+          rows={reviewssw}
+          home={switchHome}
+          status={homeStatus?.switch}
+          datam={datam}
+        />
+        <ConsolePanel
+          system={PLAYSTATION_SYSTEM}
+          rows={reviewsps}
+          home={playstationHome}
+          status={homeStatus?.playstation}
+          datam={datam}
+        />
       </div>
       <SteamPanel
         rows={steamCatalog}
