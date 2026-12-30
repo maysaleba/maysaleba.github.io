@@ -67,6 +67,42 @@ test("Switch search loads the every-card catalog so off-sale games match", () =>
   expect(switchListSource({ route: "/switch", sort: "Popular", filterField: "Action", searchQuery: "mario" })).toEqual(expected);
 });
 
+test("Switch home sections use dedicated chunk files", () => {
+  const root = `${process.env.PUBLIC_URL || ""}/switch-data`;
+  // Combined Switch 1 + Switch 2 homepage sections.
+  expect(switchListSource({
+    route: "/switch", platforms: ["Switch", "Switch 2"], sort: "Popular",
+    showAll: true, homeTrendingChunkCount: 5,
+  })).toEqual({ kind: "chunk", offset: 0, path: `${root}/home-trending-0.json.gz` });
+  expect(switchListSource({
+    route: "/switch", platforms: ["Switch", "Switch 2"], sort: "New Discounts",
+    homeNewDiscountsChunkCount: 5, page: 11,
+  })).toEqual({ kind: "chunk", offset: 400, path: `${root}/home-new-discounts-1.json.gz` });
+  // Per-platform latest release sections.
+  expect(switchListSource({
+    route: "/switch", sort: "Latest Release", showAll: true, homeLatestSwitchChunkCount: 5,
+  })).toEqual({ kind: "chunk", offset: 0, path: `${root}/home-latest-switch-0.json.gz` });
+  expect(switchListSource({
+    route: "/switch-2", sort: "Latest Release", showAll: true,
+    homeLatestSwitch2ChunkCount: 4, page: 11,
+  })).toEqual({ kind: "chunk", offset: 400, path: `${root}/home-latest-switch2-1.json.gz` });
+  // Past the exported chunks the full catalog is the fallback.
+  expect(switchListSource({
+    route: "/switch", sort: "Latest Release", showAll: true, homeLatestSwitchChunkCount: 5,
+    page: 51,
+  })).toEqual({ kind: "all", offset: 0, path: `${root}/catalog-all.json.gz` });
+  // Filters and searches keep using the full catalog.
+  expect(switchListSource({
+    route: "/switch", platforms: ["Switch", "Switch 2"], sort: "Popular", showAll: true,
+    homeTrendingChunkCount: 5, filterField: "Action",
+  })).toEqual({ kind: "all", offset: 0, path: `${root}/catalog-all.json.gz` });
+  // Combined selection must not fall into the single-platform chunks.
+  expect(switchListSource({
+    route: "/switch", platforms: ["Switch", "Switch 2"], sort: "Popular", showAll: false,
+    homeTrendingChunkCount: 5,
+  })).toEqual({ kind: "catalog", offset: 0, path: `${root}/catalog.json.gz` });
+});
+
 test("Switch all-games popular view uses the fast popular-all chunks", () => {
   const root = `${process.env.PUBLIC_URL || ""}/switch-data`;
   expect(switchListSource({

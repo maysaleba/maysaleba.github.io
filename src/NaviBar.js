@@ -24,6 +24,7 @@ import HomeIcon from "@mui/icons-material/Home";
 import { Icon } from "@iconify/react";
 import DarkModeIcon from "@mui/icons-material/DarkMode";
 import LightModeIcon from "@mui/icons-material/LightMode";
+import { Switch2Icon } from "./features/gameDetails/Switch2Badge";
 
 const useStyles = makeStyles({
   list: {
@@ -59,6 +60,14 @@ const itemsList = [
     onClick: () => {
       setOpen(false);
       history.push("/switch");
+    },
+  },
+  {
+    text: "Switch 2",
+    icon: <Switch2Icon />,
+    onClick: () => {
+      setOpen(false);
+      history.push("/switch-2");
     },
   },
   {
@@ -179,6 +188,18 @@ const itemsList = [
                 }}
               >
                 Switch
+              </Box>
+            </Link>
+            <Link className="logocolortext" to="/switch-2">
+              <Box
+                sx={{
+                  marginRight: 2,
+                  marginLeft: "auto",
+                  fontFamily: "Cairo",
+                  fontSize: 16,
+                }}
+              >
+                Switch 2
               </Box>
             </Link>
            <Link className="logocolortext" to="/playstation">

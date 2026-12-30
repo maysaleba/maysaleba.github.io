@@ -585,6 +585,17 @@
     --home-cover: 58px;
   }
 
+  /* Keep the bundle label compact enough to fit beside the platform text
+     badge at the lower edge of narrow covers. */
+  .home-games-list .card-img-overlay > div.platform-type-badge {
+    bottom: 3px;
+  }
+
+  .home-games-list .platform-type-badge .deal-type-badge {
+    padding: 0 1px;
+    font-size: 0.3rem;
+  }
+
   .home-games-list .card {
     --home-row-pad-y: 0.3rem;
     --home-row-pad-x: 0.25rem;

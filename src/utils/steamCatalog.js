@@ -246,11 +246,12 @@ export function steamListSource({
   filterField = "",
   deckFilter = "",
   priceRangeDropDown = "All Price Range",
+  typeNarrowed = false,
 } = {}) {
   if (lowFilter === "new_low" || lowFilter === "matches_low") {
     return { kind: "lows", path: lowsPath, offset: 0 };
   }
-  const narrowed = Boolean(lowFilter || searchQuery || publisherFilter || filterField || deckFilter)
+  const narrowed = Boolean(lowFilter || searchQuery || publisherFilter || filterField || deckFilter || typeNarrowed)
     || priceRangeDropDown !== "All Price Range";
   if (!narrowed) {
     const pageNumber = Math.max(1, Math.floor(Number(page) || 1));

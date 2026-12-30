@@ -1,4 +1,25 @@
 import { normalizeGenre } from "./catalogSorting";
+import { CONTENT_TYPE_VALUES } from "./catalogQuery";
+
+const DLC_MARKERS = new Set(["INDIVIDUAL", "DLC", "BUNDLE"]);
+const BUNDLE_MARKERS = new Set(["ROM BUNDLE"]);
+
+// Matches the badge shown on GameCard: DLC badge for Individual/DLC/Bundle,
+// BUNDLE badge for ROM Bundle, no badge (Base) for everything else.
+export function contentTypeOf(review) {
+  const raw = String(review?.ESRBRating ?? review?.dlcType ?? "").trim().toUpperCase();
+  if (BUNDLE_MARKERS.has(raw)) return "Bundle";
+  if (DLC_MARKERS.has(raw)) return "DLC";
+  return "Base";
+}
+
+function selectedContentTypes(typeFilter) {
+  if (!Array.isArray(typeFilter)) return CONTENT_TYPE_VALUES.map((type) => type.toLowerCase());
+  const valid = new Set(CONTENT_TYPE_VALUES.map((type) => type.toLowerCase()));
+  return typeFilter
+    .map((type) => String(type).trim().toLowerCase())
+    .filter((type) => valid.has(type));
+}
 
 export function normalizeSearchText(value = "") {
   return String(value)
@@ -21,6 +42,7 @@ export function createCatalogFilterContext({
   latestDropDown,
   deckFilter,
   lowFilter,
+  typeFilter,
   rates,
   saleStatus,
 }) {
@@ -39,7 +61,11 @@ export function createCatalogFilterContext({
       .split(",")
       .map((publisher) => publisher.trim().toLowerCase())
       .filter(Boolean),
-    routePlatform: String(routePlatformField).toLowerCase(),
+    routePlatform: (Array.isArray(routePlatformField)
+      ? routePlatformField
+      : routePlatformField ? [routePlatformField] : [])
+      .map((platform) => String(platform).trim().toLowerCase())
+      .filter(Boolean),
     priceRangeDropDown,
     priceRangeField,
     priceRangeLow,
@@ -48,6 +74,7 @@ export function createCatalogFilterContext({
     latestDropDown,
     deckFilter,
     lowFilter,
+    contentTypes: selectedContentTypes(typeFilter),
     rates,
     saleStatus,
     ratesReady: Boolean(rates?.PHP),
@@ -68,6 +95,7 @@ export function matchesCatalogFilters(review, context, helpers) {
     latestDropDown,
     deckFilter,
     lowFilter,
+    contentTypes,
     rates,
     saleStatus,
     ratesReady,
@@ -84,7 +112,17 @@ export function matchesCatalogFilters(review, context, helpers) {
     return false;
   }
 
-  if (!String(review.platform || "").toLowerCase().includes(routePlatform)) return false;
+  const gamePlatform = String(review.platform || "").trim().toLowerCase();
+  const matchesPlatform = (selected) => {
+    if (selected === "switch") return gamePlatform === "nintendo switch";
+    if (selected === "switch 2") return gamePlatform === "nintendo switch 2";
+    return gamePlatform === selected;
+  };
+  if (routePlatform.length && !routePlatform.some(matchesPlatform)) return false;
+
+  if (Array.isArray(contentTypes) && contentTypes.length < CONTENT_TYPE_VALUES.length) {
+    if (!contentTypes.includes(contentTypeOf(review).toLowerCase())) return false;
+  }
 
   if (publisherTerms.length) {
     const publisher = String(review.Publisher || "").trim().toLowerCase();

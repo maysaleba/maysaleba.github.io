@@ -12,7 +12,7 @@ import React from "react";
   import Paper from '@mui/material/Paper';
   import useMediaQuery from '@mui/material/useMediaQuery';
   import { Link } from 'react-router-dom';
-  import { buildCatalogQuery, normalizePathname } from './utils/catalogQuery';
+  import { buildCatalogQuery, isDefaultTypeFilter, normalizePathname } from './utils/catalogQuery';
 
   const GameGrid = ({  
     clearPriceRange,
@@ -26,6 +26,7 @@ import React from "react";
     onPlatformDrop,
     onPlatformChange,
     platformDropDown,
+    platformField,
     latestDropDown,
     onLatestChange,
     onLatestDrop,
@@ -52,6 +53,8 @@ import React from "react";
     lowFilter,
     setDeckFilter,
     setLowFilter,
+    typeFilter,
+    setTypeFilter,
     saleScope,
     effectiveSaleScope,
     setSaleScope,
@@ -83,6 +86,7 @@ import React from "react";
         platformDropDown !== "All Platforms" ||
         deckFilter ||
         lowFilter ||
+        !isDefaultTypeFilter(typeFilter) ||
         publisherFilter ||
         hasActiveRegionFilter
     );
@@ -132,6 +136,7 @@ import React from "react";
               onPlatformDrop={onPlatformDrop}
               onPlatformChange={onPlatformChange}
               platformDropDown={platformDropDown}
+              platformField={platformField}
               latestDropDown={latestDropDown}
               onLatestChange={onLatestChange}
               onLatestDrop={onLatestDrop}
@@ -145,6 +150,8 @@ import React from "react";
               setDeckFilter={setDeckFilter}
               lowFilter={lowFilter}
               setLowFilter={setLowFilter}
+              typeFilter={typeFilter}
+              setTypeFilter={setTypeFilter}
               saleScope={effectiveSaleScope}
               setSaleScope={setSaleScope}
             />
@@ -300,6 +307,8 @@ import React from "react";
                           deckFilter,
                           lowFilter,
                           saleScope,
+                          platformField,
+                          typeFilter,
                           regionFilter,
                           page: targetPage,
                         })

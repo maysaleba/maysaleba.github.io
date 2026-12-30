@@ -1,6 +1,8 @@
 import {
   buildCatalogQuery,
   normalizePathname,
+  parsePlatformList,
+  parseTypeList,
   readDeckFilter,
   readLowFilter,
   readQueryParam,
@@ -33,6 +35,31 @@ test("sale scope param round-trips as show=all|sale", () => {
   expect(buildCatalogQuery({ pathname: "/switch", saleScope: "" })).not.toContain("show=");
 });
 
+test("platform combinations round-trip and Steam stays exclusive", () => {
+  expect(parsePlatformList("Switch,Playstation")).toEqual(["Switch", "Playstation"]);
+  expect(parsePlatformList("Switch,Steam,Playstation")).toEqual(["Steam"]);
+  expect(parsePlatformList("unknown,Switch 2")).toEqual(["Switch 2"]);
+  expect(buildCatalogQuery({
+    pathname: "/allgames",
+    platformField: ["Switch", "Playstation"],
+  })).toContain("platforms=Switch%2CPlaystation");
+  expect(buildCatalogQuery({
+    pathname: "/steam",
+    platformField: ["Steam"],
+  })).not.toContain("platforms=");
+});
+
+test("content type param is omitted when all types are selected", () => {
+  expect(parseTypeList("")).toEqual(["Base", "DLC", "Bundle"]);
+  expect(parseTypeList("dlc,bundle")).toEqual(["DLC", "Bundle"]);
+  expect(buildCatalogQuery({ pathname: "/switch", typeFilter: ["Base", "DLC", "Bundle"] }))
+    .not.toContain("type=");
+  expect(buildCatalogQuery({ pathname: "/switch", typeFilter: ["Base"] }))
+    .toContain("type=base");
+  expect(buildCatalogQuery({ pathname: "/switch", typeFilter: ["Bundle", "Base"] }))
+    .toContain("type=bundle%2Cbase");
+});
+
 test("buildCatalogQuery mirrors the list page URL parameters", () => {
   const defaults = {
     pathname: "/switch",
@@ -41,7 +68,7 @@ test("buildCatalogQuery mirrors the list page URL parameters", () => {
     priceRangeDropDown: "All Price Range",
   };
   expect(buildCatalogQuery(defaults)).toBe(
-    "genre=All+Genres&sort=Popular&price=All+Price+Range"
+    "sort=Popular"
   );
   expect(buildCatalogQuery({ ...defaults, page: 3 })).toContain("page=3");
   expect(buildCatalogQuery({ ...defaults, hasPageParam: true })).toContain("page=1");
@@ -53,8 +80,13 @@ test("buildCatalogQuery mirrors the list page URL parameters", () => {
       lowFilter: "new_low",
     })
   ).toBe(
-    "s=zelda&genre=All+Genres&sort=Popular&price=All+Price+Range&low=new_low&regionIn=US&region=US"
+    "s=zelda&sort=Popular&low=new_low&regionIn=US&region=US"
   );
+  expect(buildCatalogQuery({
+    ...defaults,
+    genreDropDown: "Action",
+    priceRangeDropDown: "Under 100",
+  })).toBe("genre=Action&sort=Popular&price=Under+100");
   // Deck filter only applies to the Steam list route.
   expect(buildCatalogQuery({ ...defaults, pathname: "/steam", deckFilter: "Verified" }))
     .toContain("deck=verified");

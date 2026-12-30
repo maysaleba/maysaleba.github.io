@@ -16,12 +16,14 @@ const CONSOLE_PREVIEW_COUNT = 6;
 const SWITCH_PREVIEW_COUNT = 5;
 const STEAM_PREVIEW_COUNT = 6;
 
-const TRENDING_QUERY = "?genre=All+Genres&sort=Popular&price=All+Price+Range";
-// Switch Trending also includes off-sale games, so its "See all" opens the
-// list with the all-games scope switched on.
-const SWITCH_TRENDING_QUERY = `${TRENDING_QUERY}&show=all`;
-const NEW_QUERY = "?genre=All+Genres&sort=New+Discounts&price=All+Price+Range";
-const LATEST_QUERY = "?genre=All+Genres&sort=Latest+Release&price=All+Price+Range&show=all";
+const TRENDING_QUERY = "?sort=Popular";
+// Home Switch sections combine Switch 1 + Switch 2 and have dedicated chunk
+// families: combined trending/new discounts on /switch with both platforms
+// selected, and per-platform latest releases on /switch and /switch-2.
+const SWITCH_TRENDING_QUERY = "?platforms=Switch%2CSwitch+2&sort=Popular&show=all";
+const SWITCH_NEW_QUERY = "?platforms=Switch%2CSwitch+2&sort=New+Discounts";
+const NEW_QUERY = "?sort=New+Discounts";
+const LATEST_QUERY = "?sort=Latest+Release&show=all";
 
 const PLAYSTATION_SYSTEM = {
   key: "playstation", label: "PlayStation", icon: "bi:playstation", route: "/playstation",
@@ -287,7 +289,7 @@ function SwitchPanel({ rows, home, datam, status = {} }) {
           <Block
             label="New Discounts"
             route={SWITCH_SYSTEM.route}
-            query={NEW_QUERY}
+            query={SWITCH_NEW_QUERY}
             emptyLabel="No new discounts."
           >
             {switchFresh.length ? <div className="home-games-list">{render(switchFresh)}</div> : null}

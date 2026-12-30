@@ -60,7 +60,7 @@ test("pagination renders real links that keep the current filters", () => {
   const pageTwo = root.querySelector('.pagination a[href*="page=2"]');
   expect(pageTwo).toBeTruthy();
   expect(pageTwo.getAttribute("href")).toBe(
-    "/steam?genre=All+Genres&sort=Popular&price=All+Price+Range&page=2"
+    "/steam?sort=Popular&page=2"
   );
 
   const pageOne = root.querySelector('.pagination a[href*="page=1"]') ||
@@ -79,7 +79,7 @@ test("pagination links carry the active search and region filters", () => {
   });
   const pageTwo = root.querySelector('.pagination a[href*="page=2"]');
   expect(pageTwo.getAttribute("href")).toBe(
-    "/steam?s=hollow&genre=All+Genres&sort=Popular&price=All+Price+Range&regionIn=US&region=US&page=2"
+    "/steam?s=hollow&sort=Popular&regionIn=US&region=US&page=2"
   );
   ReactDOM.unmountComponentAtNode(root);
 });

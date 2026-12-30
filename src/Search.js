@@ -67,9 +67,7 @@ return <SearchField searchText={searchText} setSearchText={setSearchText}
 
   const params = new URLSearchParams();
   if (value) params.set("s", value);
-  params.set("genre", "All Genres");
   params.set("sort", "Popular");
-  params.set("price", "All Price Range");
 
   clearGenre();
   clearPriceRange();

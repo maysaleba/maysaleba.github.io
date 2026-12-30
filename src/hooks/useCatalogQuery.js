@@ -3,6 +3,8 @@ import {
   buildCatalogQuery,
   normalizePathname,
   parseRegionList,
+  parsePlatformList,
+  parseTypeList,
   readDeckFilter,
   readLowFilter,
   readQueryParam,
@@ -29,6 +31,8 @@ function readCatalogQuery() {
     deck: normalizePathname(window.location.pathname) === "/steam" ? readDeckFilter(params) : "",
     low: readLowFilter(params),
     saleScope: readSaleScope(params),
+    platforms: parsePlatformList(params.get("platforms")),
+    types: parseTypeList(params.get("type")),
     page: Number.isFinite(page) ? page : 1,
     hasPageParam: params.has("page"),
   };
@@ -47,6 +51,7 @@ export default function useCatalogQuery({
   regionFilter,
   deckFilter,
   lowFilter,
+  typeFilter,
   saleScope,
   saleStatus,
   filteredReviews,
@@ -63,7 +68,9 @@ export default function useCatalogQuery({
   setRegionFilter,
   setDeckFilter,
   setLowFilter,
+  setTypeFilter,
   setSaleScope,
+  setPlatformField,
   onLatestChange,
   onPriceRangeChange,
 }) {
@@ -89,7 +96,9 @@ export default function useCatalogQuery({
     setRegionFilter,
     setDeckFilter,
     setLowFilter,
+    setTypeFilter,
     setSaleScope,
+    setPlatformField,
     onLatestChange,
     onPriceRangeChange,
   };
@@ -110,7 +119,15 @@ export default function useCatalogQuery({
     actions.setRegionFilter(query.region);
     actions.setDeckFilter(query.deck);
     actions.setLowFilter(query.low);
+    actions.setTypeFilter(query.types);
     actions.setSaleScope(query.saleScope);
+    const hydratePath = normalizePathname(window.location.pathname);
+    if (hydratePath === "/allgames"
+      || ((hydratePath === "/switch" || hydratePath === "/switch-2") && query.platforms.length > 1)) {
+      actions.setPlatformField(query.platforms.length > 1
+        ? query.platforms
+        : query.platforms[0] || "");
+    }
 
     if (query.page > 1 && actions.dataReady) actions.jumpPage(query.page);
     requestAnimationFrame(() => {
@@ -146,6 +163,7 @@ export default function useCatalogQuery({
       priceRangeDropDown || "All Price Range",
       deckFilter,
       lowFilter,
+      (Array.isArray(typeFilter) ? typeFilter.join(",") : "") || "",
       saleScope || "",
     ].join("|");
 
@@ -170,6 +188,7 @@ export default function useCatalogQuery({
     priceRangeField,
     deckFilter,
     lowFilter,
+    typeFilter,
     saleScope,
     jumpPage,
   ]);
@@ -208,6 +227,8 @@ export default function useCatalogQuery({
       deckFilter,
       lowFilter,
       saleScope,
+      platformField,
+      typeFilter,
       regionFilter,
       page,
       hasPageParam: hadPageParamRef.current,
@@ -230,6 +251,8 @@ export default function useCatalogQuery({
     deckFilter,
     lowFilter,
     saleScope,
+    platformField,
+    typeFilter,
     page,
   ]);
 
@@ -251,7 +274,15 @@ export default function useCatalogQuery({
       actions.setRegionFilter(query.region);
       actions.setDeckFilter(query.deck);
       actions.setLowFilter(query.low);
+      actions.setTypeFilter(query.types);
       actions.setSaleScope(query.saleScope);
+      const popPath = normalizePathname(window.location.pathname);
+      if (popPath === "/allgames"
+        || ((popPath === "/switch" || popPath === "/switch-2") && query.platforms.length > 1)) {
+        actions.setPlatformField(query.platforms.length > 1
+          ? query.platforms
+          : query.platforms[0] || "");
+      }
       actions.onLatestChange(query.sort);
       actions.jumpPage(query.page);
     };

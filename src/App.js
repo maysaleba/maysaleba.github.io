@@ -23,7 +23,17 @@ import { createCatalogRoutes } from "./routes/catalogRoutes";
 import { CATALOG_SORTERS, sortCatalog } from "./utils/catalogSorting";
 import { createCatalogFilterContext, matchesCatalogFilters } from "./utils/catalogFilters";
 import { formatPriceRange, normalizeRegionFilter, parsePriceRange } from "./utils/catalogFilterValues";
-import { readQueryParam, readSaleScope } from "./utils/catalogQuery";
+import {
+  CONTENT_TYPE_VALUES,
+  isDefaultTypeFilter,
+  parsePlatformList,
+  parseRegionList,
+  parseTypeList,
+  readDeckFilter,
+  readLowFilter,
+  readQueryParam,
+  readSaleScope,
+} from "./utils/catalogQuery";
 import { steamHeroCover } from "./utils/steamCover";
 import { observeStaticMetaDuplicates } from "./utils/headMeta";
 import { installOutboundTracking, trackPageView } from "./utils/metaPixel";
@@ -171,6 +181,17 @@ function CatalogLoader() {
   const [saleScope, setSaleScope] = useState(() =>
     readSaleScope(new URLSearchParams(window.location.search))
   );
+  // Navigating to another route resets the scope from its URL so chunk links
+  // (?show=all) pick the right file on first request.
+  const prevRouteRef = useRef(path);
+  const routeChanged = prevRouteRef.current !== path;
+  useEffect(() => {
+    prevRouteRef.current = path;
+  }, [path]);
+  const urlSaleScope = readSaleScope(new URLSearchParams(search));
+  useEffect(() => {
+    if (routeChanged && saleScope !== urlSaleScope) setSaleScope(urlSaleScope);
+  }, [routeChanged, urlSaleScope, saleScope, setSaleScope]);
   const active = path === "/steam";
   const steamRoute = active || path.startsWith("/steam/");
   const isSwitchDetail = path.startsWith("/games/");
@@ -326,6 +347,11 @@ useEffect(() => {
   const isSteamRoute = isSteamList || currentPath.startsWith("/steam/");
   const isSwitchList = currentPath === "/switch" || currentPath === "/switch-2";
   const isPlaystationList = currentPath === "/playstation";
+  const prevRouteRef = useRef(currentPath);
+  const routeChanged = prevRouteRef.current !== currentPath;
+  useEffect(() => {
+    prevRouteRef.current = currentPath;
+  }, [currentPath]);
 
   // ---------------- helper to decode '+' → space ----------------
 
@@ -356,7 +382,10 @@ useEffect(() => {
   const [priceRangeLow, setPriceRangeLow] = useState(0);
   const [priceRangeLowExclusive, setPriceRangeLowExclusive] = useState(false);
   const [priceRangeDropDown, setPriceRangeDropDown] = useState("All Price Range");
-  const [platformField, setPlatformField] = useState("");
+  const [platformField, setPlatformField] = useState(() => {
+    const selected = parsePlatformList(new URLSearchParams(window.location.search).get("platforms"));
+    return selected.length > 1 ? selected : selected[0] || "";
+  });
   const [filterField, setFilterField] = useState("");
   const [regionFilter, _setRegionFilter] = useState({ include: [], available: [], exclude: [] });
   const setRegionFilter = React.useCallback((next) => {
@@ -365,7 +394,11 @@ useEffect(() => {
   const [genreDropDown, setGenreDropDown] = useState("All Genres");
   const [platformDropDown, setPlatformDropDown] = useState("All Platforms");
   const [latestField, setLatestField] = useState([]);
-  const [latestDropDown, setLatestDropDown] = useState("Popular");
+  // Seed the sort from the URL so chunk-backed links (home section "See all"
+  // pages) request the right chunk on the very first render.
+  const [latestDropDown, setLatestDropDown] = useState(() =>
+    readQueryParam(new URLSearchParams(window.location.search), "sort", "Popular")
+  );
 
   const [originalData, setOriginalData] = useState([]);
 
@@ -386,6 +419,7 @@ useEffect(() => {
 
   const [deckFilter, setDeckFilter] = useState("");
   const [lowFilter, setLowFilter] = useState("");
+  const [typeFilter, setTypeFilter] = useState(() => [...CONTENT_TYPE_VALUES]);
   const [searchQuery, setSearchQuery] = useState(query || "");
   const [publisherFilter, setPublisherFilter] = useState("");
   // Switch lists default to on-sale only; searches default to every game so
@@ -393,7 +427,9 @@ useEffect(() => {
   // URL scope as a fallback so an SPA navigation to ?show=all (e.g. home
   // Trending "See all") requests the right data on the very first render.
   const urlSaleScope = readSaleScope(new URLSearchParams(window.location.search));
-  const effectiveSaleScope = saleScope || urlSaleScope || (searchQuery ? "all" : "sale");
+  const effectiveSaleScope = routeChanged
+    ? (urlSaleScope || (query ? "all" : "sale"))
+    : (saleScope || urlSaleScope || (searchQuery ? "all" : "sale"));
   const showAllSwitchGames = effectiveSaleScope === "all";
   // Pagination state lives here so the Steam/Switch data hooks can pick the page chunk.
   const [page, setPage] = useState(() => {
@@ -402,13 +438,67 @@ useEffect(() => {
   });
   const [saleStatus, setSaleStatus] = useState(null);
 
+  const routeParams = new URLSearchParams(window.location.search);
+
+  // Effective list filters for this render: on a route change the URL is the
+  // source of truth until the state updates settle (the hydrate block lives at
+  // the end of the component, after every hook, to keep hook order stable).
+  const urlSortParam = readQueryParam(routeParams, "sort", "Popular");
+  const urlSearchParam = readQueryParam(routeParams, "s", "");
+  const urlPublisherParam = readQueryParam(routeParams, "publisher", "");
+  const urlGenreParam = readQueryParam(routeParams, "genre", "All Genres");
+  const urlPriceParam = readQueryParam(routeParams, "price", "All Price Range");
+  const urlPageRaw = parseInt(routeParams.get("page") || "1", 10);
+  const urlPageParam = Number.isFinite(urlPageRaw) && urlPageRaw > 0 ? urlPageRaw : 1;
+  const urlTypeParam = parseTypeList(routeParams.get("type"));
+  const urlLowParam = readLowFilter(routeParams);
+  const urlDeckParam = currentPath === "/steam" ? readDeckFilter(routeParams) : "";
+  const urlRegionIn = parseRegionList(routeParams.get("regionIn"));
+  const urlRegionLegacy = (routeParams.get("region") || "").trim().toUpperCase();
+  const urlRegionParam = currentPath === "/steam"
+    ? { include: [], available: [], exclude: [] }
+    : {
+        include: urlRegionIn.length ? urlRegionIn : urlRegionLegacy ? [urlRegionLegacy] : [],
+        available: parseRegionList(routeParams.get("regionAv") || routeParams.get("regionTop3")),
+        exclude: parseRegionList(routeParams.get("regionEx")),
+      };
+  const listSort = routeChanged ? urlSortParam : latestDropDown;
+  const listSearch = routeChanged ? urlSearchParam : searchQuery;
+  const listPublisher = routeChanged ? urlPublisherParam : publisherFilter;
+  const listFilterField = routeChanged
+    ? (urlGenreParam === "All Genres" ? "" : urlGenreParam)
+    : filterField;
+  const listPrice = routeChanged ? urlPriceParam : priceRangeDropDown;
+  const listType = routeChanged ? urlTypeParam : typeFilter;
+  const listLow = routeChanged ? urlLowParam : lowFilter;
+  const listDeck = routeChanged ? urlDeckParam : deckFilter;
+  const listRegion = routeChanged ? urlRegionParam : regionFilter;
+  const listPage = routeChanged ? urlPageParam : page;
+
+  const urlSwitchPlatforms = parsePlatformList(routeParams.get("platforms"))
+    .filter((platform) => platform === "Switch" || platform === "Switch 2");
+  const stateSwitchPlatforms = (Array.isArray(platformField)
+    ? platformField
+    : platformField ? [platformField] : [])
+    .filter((platform) => platform === "Switch" || platform === "Switch 2");
+  // /switch and /switch-2 are single-platform pages by default, but the home
+  // combined sections open them with ?platforms=Switch,Switch+2 so they can use
+  // the combined home chunks. Prefer the URL selection on route changes.
+  const switchPlatformField = routeChanged
+    ? (urlSwitchPlatforms.length > 1 ? urlSwitchPlatforms : urlSwitchPlatforms[0] || "")
+    : urlSwitchPlatforms.length > 1
+    ? urlSwitchPlatforms
+    : stateSwitchPlatforms.length
+    ? (stateSwitchPlatforms.length > 1 ? stateSwitchPlatforms : stateSwitchPlatforms[0])
+    : urlSwitchPlatforms[0] || "";
+
   const routePlatformField =
     currentPath === "/steam"
       ? "Steam"
       : currentPath === "/switch"
-      ? "Switch"
+      ? switchPlatformField || "Switch"
       : currentPath === "/switch-2"
-      ? "Switch 2"
+      ? switchPlatformField || "Switch 2"
       : currentPath === "/playstation"
       ? "Playstation"
       : platformField;
@@ -426,16 +516,18 @@ useEffect(() => {
   // ---------- SWITCH DATA (chunked list views) ----------
   const switchList = useSwitchList(isSwitchList, {
     route: currentPath,
-    sort: latestDropDown,
-    page,
-    lowFilter,
-    searchQuery,
+    sort: listSort,
+    page: listPage,
+    lowFilter: listLow,
+    searchQuery: listSearch,
     showAll: showAllSwitchGames,
-    publisherFilter,
-    filterField,
-    deckFilter,
-    priceRangeDropDown,
-    regionFilter,
+    platforms: switchPlatformField,
+    publisherFilter: listPublisher,
+    filterField: listFilterField,
+    deckFilter: listDeck,
+    priceRangeDropDown: listPrice,
+    regionFilter: listRegion,
+    typeNarrowed: !isDefaultTypeFilter(listType),
   });
   const lastSwitchRowsRef = useRef(switchCatalog);
   if (isSwitchList && switchList.rows.length) lastSwitchRowsRef.current = switchList.rows;
@@ -467,6 +559,7 @@ useEffect(() => {
     filterField,
     priceRangeDropDown,
     regionFilter,
+    typeNarrowed: !isDefaultTypeFilter(typeFilter),
   });
   const lastPlaystationRowsRef = useRef(playstationCatalog);
   if (isPlaystationList && playstationList.rows.length) {
@@ -565,6 +658,7 @@ useEffect(() => {
     setPublisherFilter("");
     setDeckFilter("");
     setLowFilter("");
+    setTypeFilter([...CONTENT_TYPE_VALUES]);
     setSaleScope("");
   };
 
@@ -609,6 +703,7 @@ useEffect(() => {
     filterField,
     deckFilter,
     priceRangeDropDown,
+    typeNarrowed: !isDefaultTypeFilter(typeFilter),
   });
   // Keep the last loaded Steam rows while on detail routes so returning to
   // /steam preserves list pagination and scroll position.
@@ -646,6 +741,7 @@ useEffect(() => {
       latestDropDown,
       deckFilter,
       lowFilter,
+      typeFilter,
       rates: datam,
       saleStatus,
     });
@@ -678,6 +774,7 @@ useEffect(() => {
       regionFilter,
       deckFilter,
       lowFilter,
+      typeFilter,
       saleStatus,
       latestDropDown,
       isDeepSale,
@@ -719,6 +816,7 @@ useEffect(() => {
     regionFilter,
     deckFilter,
     lowFilter,
+    typeFilter,
     saleScope,
     saleStatus,
     filteredReviews,
@@ -735,7 +833,9 @@ useEffect(() => {
     setRegionFilter,
     setDeckFilter,
     setLowFilter,
+    setTypeFilter,
     setSaleScope,
+    setPlatformField,
     onLatestChange,
     onPriceRangeChange,
   });
@@ -805,6 +905,9 @@ useEffect(() => {
     lowFilter,
     setDeckFilter,
     setLowFilter,
+    typeFilter,
+    setTypeFilter,
+    platformField,
     saleScope,
     effectiveSaleScope,
     setSaleScope,

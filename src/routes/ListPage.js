@@ -1,15 +1,28 @@
-import React, { useEffect, useLayoutEffect, useRef } from "react";
+import React, { useLayoutEffect, useRef } from "react";
 import { Helmet } from "react-helmet";
 import { useLocation } from "react-router-dom";
 import GameGrid from "../GameGrid";
 import Search from "../Search";
 import {
+  parsePlatformList,
   parseRegionList,
+  parseTypeList,
   readDeckFilter,
   readLowFilter,
   readQueryParam,
   readSaleScope,
 } from "../utils/catalogQuery";
+
+function normalizePlatformSelection(queryPlatforms, routePlatform) {
+  if (queryPlatforms.length) return queryPlatforms;
+  return routePlatform ? [routePlatform] : [];
+}
+
+function platformSelectionLabel(selected, fallback = "All Platforms") {
+  if (!selected.length) return fallback || "All Platforms";
+  if (selected.length === 1) return selected[0];
+  return `${selected.length} Platforms`;
+}
 
 export default function ListPage({ defaults, SearchCmpProps, GameGridProps, HelmetProps }) {
   const location = useLocation();
@@ -29,6 +42,7 @@ export default function ListPage({ defaults, SearchCmpProps, GameGridProps, Helm
     onRegionChange,
     setDeckFilter,
     setLowFilter,
+    setTypeFilter,
     setSaleScope,
     jumpPage,
   } = GameGridProps;
@@ -48,18 +62,25 @@ export default function ListPage({ defaults, SearchCmpProps, GameGridProps, Helm
     setRegionFilter,
     setDeckFilter,
     setLowFilter,
+    setTypeFilter,
     setSaleScope,
     jumpPage,
   };
 
   useLayoutEffect(() => {
-    if (defaults?.platform !== undefined) {
-      setPlatformField(defaults.platform);
-      setPlatformDropDown(defaults.platformLabel ?? (defaults.platform || "All Platforms"));
-    }
-  }, [defaults?.platform, defaults?.platformLabel, location.pathname, setPlatformDropDown, setPlatformField]);
+    if (defaults?.platform === undefined) return;
+    const params = new URLSearchParams(location.search);
+    const selected = normalizePlatformSelection(
+      parsePlatformList(params.get("platforms")),
+      defaults.platform
+    );
+    setPlatformField(selected.length > 1 ? selected : selected[0] || "");
+    setPlatformDropDown(platformSelectionLabel(selected, defaults.platformLabel));
+  }, [defaults?.platform, defaults?.platformLabel, location.pathname, location.search, setPlatformDropDown, setPlatformField]);
 
-  useEffect(() => {
+  // Hydrate filters before paint so the first data request uses the URL's
+  // sort/platform selection (e.g. the home section "See all" chunk links).
+  useLayoutEffect(() => {
     const actions = actionsRef.current;
     const params = new URLSearchParams(location.search);
     const search = readQueryParam(params, "s", "");
@@ -94,6 +115,7 @@ export default function ListPage({ defaults, SearchCmpProps, GameGridProps, Helm
     actions.onRegionChange(region);
     actions.setRegionFilter(region);
     actions.setLowFilter(readLowFilter(params));
+    actions.setTypeFilter?.(parseTypeList(params.get("type")));
     actions.setSaleScope?.(readSaleScope(params));
     actions.jumpPage(Number.isFinite(page) ? page : 1);
   }, [location.search, defaults.platform]);

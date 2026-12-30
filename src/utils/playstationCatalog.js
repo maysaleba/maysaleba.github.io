@@ -100,6 +100,7 @@ export function playstationListSource({
   filterField = "",
   priceRangeDropDown = "All Price Range",
   regionFilter,
+  typeNarrowed = false,
 } = {}) {
   const hasRegionFilter = Array.isArray(regionFilter)
     ? regionFilter.length > 0
@@ -109,7 +110,7 @@ export function playstationListSource({
       (Array.isArray(regionFilter.exclude) && regionFilter.exclude.length > 0) ||
       typeof regionFilter === "string"
     );
-  const narrowed = Boolean(lowFilter || searchQuery || publisherFilter || filterField)
+  const narrowed = Boolean(lowFilter || searchQuery || publisherFilter || filterField || typeNarrowed)
     || priceRangeDropDown !== "All Price Range"
     || hasRegionFilter;
   if (

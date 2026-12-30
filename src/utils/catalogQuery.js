@@ -1,4 +1,7 @@
 export const LOW_FILTER_VALUES = ["new_low", "matches_low", "not_low"];
+export const PLATFORM_FILTER_VALUES = ["Switch", "Switch 2", "Playstation", "Steam"];
+export const CONTENT_TYPE_VALUES = ["Base", "DLC", "Bundle"];
+export const DEFAULT_TYPE_FILTER = CONTENT_TYPE_VALUES;
 // Switch lists can include off-sale titles ("all"). An absent value means
 // "auto": show all games when searching, on-sale only otherwise.
 export const SALE_SCOPE_VALUES = ["sale", "all"];
@@ -21,6 +24,32 @@ export function parseRegionList(value) {
     .split(",")
     .map((code) => code.trim().toUpperCase())
     .filter(Boolean);
+}
+
+export function parsePlatformList(value) {
+  const requested = String(value || "")
+    .split(",")
+    .map((platform) => platform.trim().toLowerCase());
+  const selected = PLATFORM_FILTER_VALUES.filter((platform) => requested.includes(platform.toLowerCase()));
+  // Steam is a separate catalog and cannot be combined with console platforms.
+  return selected.includes("Steam") ? ["Steam"] : selected;
+}
+
+export function parseTypeList(value) {
+  const requested = String(value || "")
+    .split(",")
+    .map((type) => type.trim().toLowerCase())
+    .filter(Boolean);
+  if (!requested.length) return [...CONTENT_TYPE_VALUES];
+  const selected = CONTENT_TYPE_VALUES.filter((type) => requested.includes(type.toLowerCase()));
+  return selected.length ? selected : [...CONTENT_TYPE_VALUES];
+}
+
+export function isDefaultTypeFilter(typeFilter) {
+  const list = Array.isArray(typeFilter) ? typeFilter : parseTypeList(typeFilter);
+  return CONTENT_TYPE_VALUES.every((type) =>
+    list.some((value) => String(value).toLowerCase() === type.toLowerCase())
+  );
 }
 
 export function readLowFilter(params) {
@@ -52,6 +81,8 @@ export function buildCatalogQuery({
   deckFilter = "",
   lowFilter = "",
   saleScope = "",
+  platformField = "",
+  typeFilter = [],
   regionFilter = {},
   page = 1,
   hasPageParam = false,
@@ -60,10 +91,32 @@ export function buildCatalogQuery({
   const { include = [], available = [], exclude = [] } = regionFilter || {};
   if (searchQuery) params.set("s", searchQuery);
   if (publisherFilter) params.set("publisher", publisherFilter);
-  if (genreDropDown) params.set("genre", genreDropDown);
+  if (genreDropDown && genreDropDown !== "All Genres") params.set("genre", genreDropDown);
   if (latestDropDown) params.set("sort", latestDropDown);
-  if (priceRangeDropDown) params.set("price", priceRangeDropDown);
+  if (priceRangeDropDown && priceRangeDropDown !== "All Price Range") {
+    params.set("price", priceRangeDropDown);
+  }
   if (normalizePathname(pathname) === "/steam" && deckFilter) params.set("deck", deckFilter.toLowerCase());
+  const selectedPlatforms = parsePlatformList(
+    Array.isArray(platformField) ? platformField.join(",") : platformField
+  );
+  const normalizedPath = normalizePathname(pathname);
+  // /allgames writes any explicit platform selection; the single-platform
+  // list routes only write it for combined console selections (home sections).
+  if (
+    (normalizedPath === "/allgames" && selectedPlatforms.length)
+    || selectedPlatforms.length > 1
+  ) {
+    params.set("platforms", selectedPlatforms.join(","));
+  }
+  if (!isDefaultTypeFilter(typeFilter)) {
+    params.set(
+      "type",
+      (Array.isArray(typeFilter) ? typeFilter : parseTypeList(typeFilter))
+        .map((type) => String(type).toLowerCase())
+        .join(",")
+    );
+  }
   if (lowFilter) params.set("low", lowFilter);
   if (SALE_SCOPE_VALUES.includes(saleScope)) params.set("show", saleScope);
   if (include.length) params.set("regionIn", include.join(","));

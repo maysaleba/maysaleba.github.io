@@ -2,7 +2,7 @@ import { Switch2Icon } from "./features/gameDetails/Switch2Badge";
 import React, { useEffect, useMemo, useState } from "react";
 import { Dropdown } from "react-bootstrap";
 import { deckIcons } from "./SteamBadges";
-import { DECK_RATINGS } from "./utils/catalogQuery";
+import { CONTENT_TYPE_VALUES, DECK_RATINGS } from "./utils/catalogQuery";
 import Slider from "@mui/material/Slider";
 import { withRouter } from "react-router-dom";
 import "./Cards.css";
@@ -38,6 +38,22 @@ function DeckFilter({ value, onChange }) {
   );
 }
 
+const PLATFORM_OPTIONS = [
+  { label: "Switch", value: "Switch" },
+  { label: "Switch 2", value: "Switch 2" },
+  { label: "Playstation", value: "Playstation" },
+];
+const CONSOLE_PLATFORM_VALUES = PLATFORM_OPTIONS
+  .filter((option) => option.value)
+  .map((option) => option.value);
+const STEAM_PLATFORM_OPTION = { label: "Steam", value: "Steam" };
+
+const TYPE_OPTIONS = [
+  { label: "Base Game", value: "Base" },
+  { label: "DLC", value: "DLC" },
+  { label: "Bundle", value: "Bundle" },
+];
+
 const FilterDropDown = (props) => {
   const {
     history,
@@ -51,6 +67,7 @@ const FilterDropDown = (props) => {
     onPlatformDrop,
     onPlatformChange,
     platformDropDown,
+    platformField,
     onLatestDrop,
     onLatestChange,
     latestDropDown,
@@ -63,18 +80,73 @@ const FilterDropDown = (props) => {
     lowFilter,
     setDeckFilter,
     setLowFilter,
+    typeFilter,
+    setTypeFilter,
     saleScope = "sale",
     setSaleScope,
   } = props;
 
-  const isSteam = platformDropDown === "Steam";
+  const rawPlatformSelection = Array.isArray(platformField)
+    ? platformField
+    : platformField ? [platformField] : [];
+  const explicitPlatformSelection = rawPlatformSelection.includes("Steam")
+    ? ["Steam"]
+    : PLATFORM_OPTIONS
+      .filter((option) => option.value && rawPlatformSelection.includes(option.value))
+      .map((option) => option.value);
+  // An empty selection means the unfiltered console catalog. Show that as
+  // every console checkbox checked, matching the All Platforms master option.
+  const selectedPlatforms = explicitPlatformSelection.length
+    ? explicitPlatformSelection
+    : platformDropDown === "All Platforms" ? CONSOLE_PLATFORM_VALUES : [];
+  const allConsolePlatformsSelected = CONSOLE_PLATFORM_VALUES.every((platform) =>
+    selectedPlatforms.includes(platform)
+  );
+  const platformLabel = selectedPlatforms.length === 0 || allConsolePlatformsSelected
+    ? "All Platforms"
+    : selectedPlatforms.length === 1
+    ? selectedPlatforms[0]
+    : `${selectedPlatforms.length} Platforms`;
+  const isSteam = selectedPlatforms.length === 1 && selectedPlatforms[0] === "Steam";
   const isPS = (platformDropDown || "").toLowerCase() === "playstation";
+
+  // Content type checkboxes default to all three (Base, DLC, Bundle).
+  const selectedTypes = Array.isArray(typeFilter)
+    ? TYPE_OPTIONS.map((option) => option.value)
+        .filter((value) => typeFilter.some(
+          (selected) => String(selected).toLowerCase() === value.toLowerCase()
+        ))
+    : CONTENT_TYPE_VALUES;
+  const allTypesSelected = TYPE_OPTIONS.every((option) =>
+    selectedTypes.some((value) => value.toLowerCase() === option.value.toLowerCase())
+  );
+  const typeLabel = selectedTypes.length === 0
+    ? "No types"
+    : allTypesSelected
+    ? "All types"
+    : TYPE_OPTIONS
+        .filter((option) => selectedTypes.includes(option.value))
+        .map((option) => option.label)
+        .join(", ");
+  const toggleType = (value) => {
+    const has = selectedTypes.some((selected) => selected.toLowerCase() === value.toLowerCase());
+    const next = has
+      ? selectedTypes.filter((selected) => selected.toLowerCase() !== value.toLowerCase())
+      : [...selectedTypes, value];
+    // Keep the canonical option order.
+    setTypeFilter?.(TYPE_OPTIONS
+      .filter((option) => next.includes(option.value))
+      .map((option) => option.value));
+  };
 
   // Only the Switch catalogs carry off-sale titles. Default is on-sale only
   // (knob right, active); flipping the switch left shows all games.
   const showAllGames = (saleScope || "sale") === "all";
   const showScopeToggle = Boolean(setSaleScope)
-    && (platformDropDown === "Switch" || platformDropDown === "Switch 2" || platformDropDown === "All Platforms");
+    && !isSteam
+    && (selectedPlatforms.length === 0 || selectedPlatforms.some((platform) =>
+      platform === "Switch" || platform === "Switch 2"
+    ));
   const scopeToggleLabel = showAllGames
     ? "Showing all Switch games. Turn on to show on-sale games only."
     : "Showing on-sale Switch games only. Turn off to show all games.";
@@ -130,17 +202,41 @@ const platformIcon = (platform) => {
   }
 };
 
-  const selectPlatform = ({ route, label, value }) => () => {
-    if (route) {
-      const params = new URLSearchParams(history.location.search);
-      params.delete("page");
-      if (isSteam || value === "Steam") {
-        ["deck", "region", "regionIn", "regionAv", "regionEx", "regionTop3"].forEach(key => params.delete(key));
-      }
-      const query = params.toString();
-      history.push(query ? `${route}?${query}` : route);
+  const selectPlatform = (value) => {
+    let next;
+    if (!value) {
+      next = CONSOLE_PLATFORM_VALUES;
+    } else if (value === "Steam" || selectedPlatforms.includes("Steam")) {
+      // Steam has its own data source, so selecting it clears every console;
+      // selecting a console while Steam is active switches to that console.
+      next = value === "Steam" ? ["Steam"] : [value];
+    } else if (!explicitPlatformSelection.length && platformDropDown === "All Platforms") {
+      // From the implicit all-platform default, a first console choice means
+      // that platform alone. Users can add more consoles with subsequent checks.
+      next = [value];
+    } else if (selectedPlatforms.includes(value)) {
+      next = selectedPlatforms.filter((platform) => platform !== value);
+    } else {
+      next = [...selectedPlatforms, value];
     }
-    onPlatformChange?.(value);
+
+    const route = next.includes("Steam")
+      ? "/steam"
+      : "/allgames";
+    const params = new URLSearchParams(history.location.search);
+    params.delete("page");
+    params.delete("platforms");
+    if (route === "/allgames" && next.length) params.set("platforms", next.join(","));
+    if (route === "/steam" || isSteam) {
+      ["deck", "region", "regionIn", "regionAv", "regionEx", "regionTop3"].forEach((key) => params.delete(key));
+    }
+    const query = params.toString();
+    history.push(query ? `${route}?${query}` : route);
+
+    const label = next.length === 0
+      ? "All Platforms"
+      : next.length === 1 ? next[0] : `${next.length} Platforms`;
+    onPlatformChange?.(next.length > 1 ? next : next[0] || "");
     onPlatformDrop?.(label);
   };
 
@@ -205,17 +301,6 @@ const platformIcon = (platform) => {
     : `P${(sliderValue[0] + 1).toLocaleString()}-${sliderValue[1].toLocaleString()}`;
 
   // ---------- data sources (easy to extend) ----------
-  const PLATFORM_OPTIONS = useMemo(
-    () => [
-      { label: "All Platforms", value: "", route: "/allgames" },
-      { label: "Switch", value: "Switch", route: "/switch" },
-      { label: "Switch 2", value: "Switch 2", route: "/switch-2" },
-      { label: "Steam", value: "Steam", route: "/steam" },
-      { label: "Playstation", value: "Playstation", route: "/playstation" },
-    ],
-    []
-  );
-
 const LATEST_OPTIONS = useMemo(
   () => ["Popular", "Top Rated", "Best Deals", "New Discounts", "Latest Release", "Price ↑", "Price ↓" ],
   []
@@ -385,32 +470,59 @@ const AnyIcon = () => (
       {/* Platform */}
       <div className="filter-field">
         <span className="filter-field-label">Platform</span>
-        <Dropdown className="filter-pill">
-          <Dropdown.Toggle size="sm" id="dd-platform" className="filter-toggle" title={platformDropDown}>
+        <Dropdown className="filter-pill" autoClose="outside">
+          <Dropdown.Toggle
+            size="sm"
+            id="dd-platform"
+            className={`filter-toggle ${selectedPlatforms.length ? "is-active" : ""}`}
+            title={platformLabel}
+            aria-label={`Platform filter: ${platformLabel}`}
+          >
             <span className="filter-toggle-content">
-              <span className="filter-toggle-icon">{platformIcon(platformDropDown)}</span>
-              <span className="filter-toggle-text">{platformDropDown}</span>
+              <span className="filter-toggle-icon">{platformIcon(selectedPlatforms.length === 1 ? selectedPlatforms[0] : "")}</span>
+              <span className="filter-toggle-text">{platformLabel}</span>
             </span>
           </Dropdown.Toggle>
           <Dropdown.Menu className="filter-menu" style={{ zIndex: 2000 }}>
+            <Dropdown.Item
+              as="button"
+              type="button"
+              className={`platform-all-option ${allConsolePlatformsSelected ? "active" : ""}`}
+              onClick={() => selectPlatform("")}
+            >
+              <span className="platform-checkbox-icon" aria-hidden="true">
+                {platformIcon("")}
+              </span>
+              <span>All Platforms</span>
+            </Dropdown.Item>
             {PLATFORM_OPTIONS.map((opt) => (
-              <Dropdown.Item
-                as="button"
+              <label
                 key={opt.label}
-                active={platformDropDown === opt.label}
-                onClick={selectPlatform(opt)}
+                className={`dropdown-item platform-checkbox-item ${opt.value === "Steam" ? "is-steam-option" : ""}`}
               >
-                <span className="d-flex align-items-center">
-                  <span
-                    className="me-2 d-flex align-items-center justify-content-center"
-                    style={{ width: 22, height: 22 }}
-                  >
-                    {platformIcon(opt.label)}
-                  </span>
-                  <span className="d-flex align-items-center">{opt.label}</span>
+                <input
+                  type="checkbox"
+                  checked={selectedPlatforms.includes(opt.value)}
+                  onChange={() => selectPlatform(opt.value)}
+                  aria-label={opt.value === "Steam" ? "Steam (select alone)" : opt.label}
+                />
+                <span className="platform-checkbox-icon" aria-hidden="true">
+                  {platformIcon(opt.value)}
                 </span>
-              </Dropdown.Item>
+                <span>{opt.label}</span>
+              </label>
             ))}
+            <Dropdown.Item
+              as="button"
+              type="button"
+              className={`platform-steam-option ${isSteam ? "active" : ""}`}
+              onClick={() => selectPlatform(STEAM_PLATFORM_OPTION.value)}
+            >
+              <span className="platform-checkbox-icon" aria-hidden="true">
+                {platformIcon(STEAM_PLATFORM_OPTION.value)}
+              </span>
+              <span>{STEAM_PLATFORM_OPTION.label}</span>
+            </Dropdown.Item>
           </Dropdown.Menu>
         </Dropdown>
       </div>
@@ -644,6 +756,40 @@ const AnyIcon = () => (
               >
                 {label}
               </Dropdown.Item>
+            ))}
+          </Dropdown.Menu>
+        </Dropdown>
+      </div>
+
+      {/* Content type (Base / DLC / Bundle) */}
+      <div className="filter-field">
+        <span className="filter-field-label">Type</span>
+        <Dropdown className="filter-pill" autoClose="outside">
+          <Dropdown.Toggle
+            size="sm"
+            id="dd-type"
+            className={`filter-toggle ${allTypesSelected ? "" : "is-active"}`}
+            title={typeLabel}
+            aria-label={`Content type filter: ${typeLabel}`}
+          >
+            <span className="filter-toggle-content">
+              <span className="filter-toggle-text">{typeLabel}</span>
+            </span>
+          </Dropdown.Toggle>
+          <Dropdown.Menu className="filter-menu" style={{ zIndex: 2000 }}>
+            {TYPE_OPTIONS.map((option) => (
+              <label
+                key={option.value}
+                className="dropdown-item platform-checkbox-item type-checkbox-item"
+              >
+                <input
+                  type="checkbox"
+                  checked={selectedTypes.includes(option.value)}
+                  onChange={() => toggleType(option.value)}
+                  aria-label={option.label}
+                />
+                <span>{option.label}</span>
+              </label>
             ))}
           </Dropdown.Menu>
         </Dropdown>

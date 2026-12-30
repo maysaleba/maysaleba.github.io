@@ -140,7 +140,7 @@ function sortJson(element, prop, propType, asc) {
         <div  className="card-footer-custom" align="center"><Link
   to={{
     pathname: "/switch",
-    search: "?genre=All+Genres&sort=Popular&price=All+Price+Range",
+    search: "?sort=Popular",
     state: { scrollToTop: true },
   }}
   className="mainpage-footer-link"
@@ -202,7 +202,7 @@ function sortJson(element, prop, propType, asc) {
         <div  className="card-footer-custom" align="center"><Link
   to={{
     pathname: "/switch",
-    search: "?genre=All+Genres&sort=New+Discounts&price=All+Price+Range",
+    search: "?sort=New+Discounts",
     state: { scrollToTop: true },
   }}
   className="mainpage-footer-link"
@@ -266,7 +266,7 @@ function sortJson(element, prop, propType, asc) {
         <div  className="card-footer-custom" align="center"><Link
   to={{
     pathname: "/playstation",
-    search: "?genre=All+Genres&sort=Popular&price=All+Price+Range",
+    search: "?sort=Popular",
     state: { scrollToTop: true },
   }}
   className="mainpage-footer-link"
@@ -321,7 +321,7 @@ function sortJson(element, prop, propType, asc) {
         <div className="card-footer-custom" align="center"><Link
   to={{
     pathname: "/playstation",
-    search: "?genre=All+Genres&sort=New+Discounts&price=All+Price+Range",
+    search: "?sort=New+Discounts",
     state: { scrollToTop: true },
   }}
   className="mainpage-footer-link"

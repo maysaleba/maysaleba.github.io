@@ -1544,6 +1544,100 @@ label:focus,
   line-height: 1.3;
 }
 
+.filter-menu .platform-checkbox-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 190px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.filter-menu .platform-all-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 190px;
+  margin-bottom: 3px;
+  border-bottom: 1px solid var(--section-border);
+}
+
+.platform-checkbox-item input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-grid;
+  place-content: center;
+  box-sizing: border-box;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  border: 1.5px solid #726b82;
+  border-radius: 3px;
+  background-color: var(--surface-bg);
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+
+.platform-checkbox-item input[type="checkbox"]:hover,
+.platform-checkbox-item input[type="checkbox"]:focus-visible {
+  border-color: #5a33ff;
+  box-shadow: 0 0 0 2px rgba(90, 51, 255, 0.18);
+  outline: none;
+}
+
+.platform-checkbox-item input[type="checkbox"]:checked {
+  border-color: #5a33ff;
+  background-color: #5a33ff;
+}
+
+.platform-checkbox-item input[type="checkbox"]:checked::after {
+  width: 4px;
+  height: 8px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  content: "";
+  transform: rotate(45deg);
+  margin-top: -2px;
+}
+
+:root.dark-mode .platform-checkbox-item input[type="checkbox"] {
+  border-color: #b7b7b7;
+  background-color: #242526;
+}
+
+:root.dark-mode .platform-checkbox-item input[type="checkbox"]:hover,
+:root.dark-mode .platform-checkbox-item input[type="checkbox"]:focus-visible {
+  border-color: #ffba20;
+  box-shadow: 0 0 0 2px rgba(255, 186, 32, 0.2);
+}
+
+:root.dark-mode .platform-checkbox-item input[type="checkbox"]:checked {
+  border-color: #ffba20;
+  background-color: #ffba20;
+}
+
+:root.dark-mode .platform-checkbox-item input[type="checkbox"]:checked::after {
+  border-color: #202124;
+}
+
+.platform-checkbox-icon {
+  display: inline-flex;
+  width: 22px;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.filter-menu .platform-steam-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 190px;
+  margin-top: 3px;
+  border-top: 1px solid var(--section-border);
+  padding-top: 9px !important;
+}
+
 .filter-menu.price-slider-menu {
   min-width: min(280px, calc(100vw - 32px)) !important;
   padding: 0 !important;
@@ -1566,9 +1660,10 @@ label:focus,
     min-width: 0;
   }
 
-  /* The Switch scope switch is the 7th filter; let it span the last row. */
+  /* The Switch scope switch is the last filter; let it occupy the final two
+     columns of the grid so the toggle has room for its label. */
   .filter-field-scope {
-    grid-column: 1 / -1;
+    grid-column: span 2;
   }
 
   .filter-pill {

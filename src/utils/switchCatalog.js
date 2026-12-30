@@ -155,9 +155,23 @@ export function useSwitchCatalog(active, search = "", showAll = false) {
   return resolved;
 }
 
+// Platform selection helpers shared by the chunk source and totals.
+function normalizedPlatformSelection(platforms) {
+  const list = Array.isArray(platforms) ? platforms : platforms ? [platforms] : [];
+  return list
+    .map((platform) => String(platform).trim().toLowerCase())
+    .filter(Boolean);
+}
+
+function isCombinedSwitchSelection(platforms) {
+  const selected = normalizedPlatformSelection(platforms);
+  return selected.includes("switch") && selected.includes("switch 2")
+    && selected.every((platform) => platform === "switch" || platform === "switch 2");
+}
+
 // Which static file feeds the /switch or /switch-2 list for the current filters
-// and page. Unfiltered Popular / New Discounts pages come from 400-card chunk
-// files; any filter or other sort needs the full catalog.
+// and page. Homepage Switch sections have dedicated chunk families: combined
+// Switch 1+2 trending/new discounts and per-platform latest releases.
 export function switchListSource({
   route = "/switch",
   sort = "Popular",
@@ -166,11 +180,17 @@ export function switchListSource({
   searchQuery = "",
   showAll = false,
   allChunkCount = Infinity,
+  platforms = [],
+  homeTrendingChunkCount = Infinity,
+  homeNewDiscountsChunkCount = Infinity,
+  homeLatestSwitchChunkCount = Infinity,
+  homeLatestSwitch2ChunkCount = Infinity,
   publisherFilter = "",
   filterField = "",
   deckFilter = "",
   priceRangeDropDown = "All Price Range",
   regionFilter,
+  typeNarrowed = false,
 } = {}) {
   const hasRegionFilter = Array.isArray(regionFilter)
     ? regionFilter.length > 0
@@ -180,14 +200,51 @@ export function switchListSource({
       (Array.isArray(regionFilter.exclude) && regionFilter.exclude.length > 0) ||
       typeof regionFilter === "string"
     );
-  const narrowed = Boolean(lowFilter || publisherFilter || filterField || deckFilter)
+  const narrowed = Boolean(lowFilter || publisherFilter || filterField || deckFilter || typeNarrowed)
     || priceRangeDropDown !== "All Price Range"
     || hasRegionFilter;
   const isListRoute = route === "/switch" || route === "/switch-2";
   const pageNumber = Math.max(1, Math.floor(Number(page) || 1));
   const chunk = Math.floor((pageNumber - 1) / CHUNK_PAGES);
   const prefix = route === "/switch-2" ? "switch2-" : "";
-  if (!narrowed && !searchQuery && isListRoute && sort === "Popular") {
+  const selectedPlatforms = normalizedPlatformSelection(platforms);
+  const combinedSwitch = isListRoute && isCombinedSwitchSelection(platforms);
+  const routePlatform = route === "/switch-2" ? "switch 2" : "switch";
+  const singleRouteSelection = selectedPlatforms.length === 0
+    || (selectedPlatforms.length === 1 && selectedPlatforms[0] === routePlatform);
+  if (!narrowed && !searchQuery && isListRoute) {
+    if (combinedSwitch) {
+      // Homepage combined Switch 1+2 sections.
+      if (sort === "Popular" && showAll && chunk < homeTrendingChunkCount) {
+        return {
+          kind: "chunk",
+          path: `${dataRoot}/home-trending-${chunk}.json.gz`,
+          offset: chunk * SWITCH_CHUNK_SIZE,
+        };
+      }
+      if (sort === "New Discounts" && !showAll && chunk < homeNewDiscountsChunkCount) {
+        return {
+          kind: "chunk",
+          path: `${dataRoot}/home-new-discounts-${chunk}.json.gz`,
+          offset: chunk * SWITCH_CHUNK_SIZE,
+        };
+      }
+    } else if (singleRouteSelection && sort === "Latest Release" && showAll) {
+      // Homepage New Switch / New Switch 2 sections.
+      const chunkLimit = route === "/switch-2"
+        ? homeLatestSwitch2ChunkCount
+        : homeLatestSwitchChunkCount;
+      if (chunk < chunkLimit) {
+        const name = route === "/switch-2" ? "home-latest-switch2" : "home-latest-switch";
+        return {
+          kind: "chunk",
+          path: `${dataRoot}/${name}-${chunk}.json.gz`,
+          offset: chunk * SWITCH_CHUNK_SIZE,
+        };
+      }
+    }
+  }
+  if (!narrowed && !searchQuery && !combinedSwitch && isListRoute && sort === "Popular") {
     if (!showAll) {
       return {
         kind: "chunk",
@@ -205,7 +262,7 @@ export function switchListSource({
       };
     }
   }
-  if (!narrowed && !searchQuery && !showAll && isListRoute && sort === "New Discounts") {
+  if (!narrowed && !searchQuery && !showAll && !combinedSwitch && isListRoute && sort === "New Discounts") {
     return {
       kind: "chunk",
       path: `${dataRoot}/${prefix}new-discounts-${chunk}.json.gz`,
@@ -231,9 +288,32 @@ async function readSwitchMeta(path = metaPath, signal) {
     switch2Total: data.switch2Total,
     allTotal: Number.isFinite(data.allTotal) ? data.allTotal : null,
     switch2AllTotal: Number.isFinite(data.switch2AllTotal) ? data.switch2AllTotal : null,
+    homeTotalAll: Number.isFinite(data.homeTotalAll) ? data.homeTotalAll : null,
     allChunkCount: Number.isFinite(data.allChunkCount) ? data.allChunkCount : null,
     switch2AllChunkCount: Number.isFinite(data.switch2AllChunkCount)
       ? data.switch2AllChunkCount
+      : null,
+    homeTrendingTotal: Number.isFinite(data.homeTrendingTotal) ? data.homeTrendingTotal : null,
+    homeTrendingChunkCount: Number.isFinite(data.homeTrendingChunkCount)
+      ? data.homeTrendingChunkCount
+      : null,
+    homeNewDiscountsTotal: Number.isFinite(data.homeNewDiscountsTotal)
+      ? data.homeNewDiscountsTotal
+      : null,
+    homeNewDiscountsChunkCount: Number.isFinite(data.homeNewDiscountsChunkCount)
+      ? data.homeNewDiscountsChunkCount
+      : null,
+    homeLatestSwitchTotal: Number.isFinite(data.homeLatestSwitchTotal)
+      ? data.homeLatestSwitchTotal
+      : null,
+    homeLatestSwitchChunkCount: Number.isFinite(data.homeLatestSwitchChunkCount)
+      ? data.homeLatestSwitchChunkCount
+      : null,
+    homeLatestSwitch2Total: Number.isFinite(data.homeLatestSwitch2Total)
+      ? data.homeLatestSwitch2Total
+      : null,
+    homeLatestSwitch2ChunkCount: Number.isFinite(data.homeLatestSwitch2ChunkCount)
+      ? data.homeLatestSwitch2ChunkCount
       : null,
     chunkSize: data.chunkSize,
     cover: typeof data.cover === "string" ? data.cover : null,
@@ -294,20 +374,50 @@ export function useSwitchList(active, options = {}) {
   const route = options.route === "/switch-2" ? "/switch-2" : "/switch";
   const isSwitch2 = route === "/switch-2";
   const showAll = Boolean(options.showAll);
+  const combinedSwitch = isCombinedSwitchSelection(options.platforms);
+  const hasNonSwitchPlatform = normalizedPlatformSelection(options.platforms)
+    .some((platform) => platform !== "switch" && platform !== "switch 2");
+  const isLatestRelease = options.sort === "Latest Release";
   const allChunkCount = meta
     ? (isSwitch2 ? meta.switch2AllChunkCount : meta.allChunkCount) ?? 0
     : Infinity;
   const allTotal = meta ? (isSwitch2 ? meta.switch2AllTotal : meta.allTotal) : null;
-  const routeTotal = meta
-    ? (showAll && allTotal != null
-      ? allTotal
-      : (isSwitch2 ? meta.switch2Total : meta.total))
-    : null;
+  let routeTotal = null;
+  if (meta) {
+    if (combinedSwitch && options.sort === "Popular" && showAll) {
+      routeTotal = meta.homeTrendingTotal;
+    } else if (combinedSwitch && options.sort === "New Discounts" && !showAll) {
+      routeTotal = meta.homeNewDiscountsTotal;
+    } else if (!combinedSwitch && !hasNonSwitchPlatform && isLatestRelease && showAll) {
+      routeTotal = isSwitch2 ? meta.homeLatestSwitch2Total : meta.homeLatestSwitchTotal;
+    }
+    if (routeTotal == null) {
+      if (combinedSwitch) {
+        // Older exports have no home totals yet: add both generations.
+        routeTotal = showAll && meta.allTotal != null && meta.switch2AllTotal != null
+          ? meta.allTotal + meta.switch2AllTotal
+          : meta.total + (meta.switch2Total || 0);
+      } else {
+        routeTotal = showAll && allTotal != null
+          ? allTotal
+          : (isSwitch2 ? meta.switch2Total : meta.total);
+      }
+    }
+  }
   const pageNumber = Math.max(1, Math.floor(Number(options.page) || 1));
   const maxPage = routeTotal !== null ? Math.max(1, Math.ceil(routeTotal / SWITCH_PAGE_SIZE)) : null;
   const requestPage = maxPage ? Math.min(pageNumber, maxPage) : pageNumber;
   const wanted = active
-    ? switchListSource({ ...options, route, page: requestPage, allChunkCount })
+    ? switchListSource({
+        ...options,
+        route,
+        page: requestPage,
+        allChunkCount,
+        homeTrendingChunkCount: meta ? meta.homeTrendingChunkCount ?? 0 : Infinity,
+        homeNewDiscountsChunkCount: meta ? meta.homeNewDiscountsChunkCount ?? 0 : Infinity,
+        homeLatestSwitchChunkCount: meta ? meta.homeLatestSwitchChunkCount ?? 0 : Infinity,
+        homeLatestSwitch2ChunkCount: meta ? meta.homeLatestSwitch2ChunkCount ?? 0 : Infinity,
+      })
     : null;
   const wantedKey = wanted ? `${wanted.kind}:${wanted.path}` : "";
   const wantedKind = wanted ? wanted.kind : "";
@@ -376,7 +486,7 @@ export function useSwitchHome(active) {
     loaded && typeof loaded === "object" && Array.isArray(loaded.trending) && Array.isArray(loaded.new)
   );
   const metaTotal = metaState.meta
-    ? (metaState.meta.allTotal ?? metaState.meta.total)
+    ? (metaState.meta.homeTotalAll ?? metaState.meta.allTotal ?? metaState.meta.total)
     : null;
   const metaLoading = Boolean(active && !metaTotal && !metaState.error);
   const fallbackTotal = Number.isFinite(Number(loaded?.totalAll)) && Number(loaded?.totalAll) > 0
