@@ -333,6 +333,29 @@
   margin: 0 !important;
 }
 
+/* Type labels need their full intrinsic width. Pin them to the cover's lower
+  right so BUNDLE stays clear of the Switch logo and score ring. */
+.home-games-list .card-img-overlay > div.platform-type-badge {
+  top: auto !important;
+  right: 3px;
+  bottom: 3px;
+  left: auto;
+  display: flex !important;
+  justify-content: flex-end;
+  width: auto !important;
+  max-width: calc(100% - 6px);
+  overflow: visible;
+}
+
+.home-games-list .platform-type-badge .deal-type-badge {
+  max-width: 100%;
+  margin: 0;
+  padding: 0 3px;
+  font-size: 0.42rem;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
 .home-games-list .additional-overlay,
 .home-games-list .additional-overlay-right {
   bottom: 2px;

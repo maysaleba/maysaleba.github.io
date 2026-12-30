@@ -627,7 +627,7 @@ else if (PlusPrice === 202020) {
       return (
         <> 
         <span className="d-flex justify-content float-start opencritic-container2 img-responsive nbadges nintendo"></span>
-        <div className="d-flex justify-content float-start opencritic-container2">
+        <div className="d-flex justify-content float-start opencritic-container2 platform-type-badge">
 <Box className="deal-type-badge deal-type-dlc">
   DLC
 </Box>
@@ -640,7 +640,7 @@ else if (PlusPrice === 202020) {
       return (
         <>
         <span className="d-flex justify-content float-start opencritic-container2 img-responsive nbadges nintendo"></span>
-        <div className="d-flex justify-content float-start opencritic-container2">
+        <div className="d-flex justify-content float-start opencritic-container2 platform-type-badge">
 <Box className="deal-type-badge deal-type-bundle">
   BUNDLE
 </Box>

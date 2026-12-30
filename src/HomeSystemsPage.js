@@ -57,21 +57,27 @@ function uniqueByTitle(rows) {
 // "Trending" matches the catalog Popular sort across every priced game when
 // includeOffSale is set (Switch); "New" keeps the legacy home page quality
 // filter (rated games only) and newest SaleStarted first.
-function buildPreviewLists(rows, count, includeOffSale = false) {
-  const trendingRows = includeOffSale ? rows : rows.filter(isValidSale);
+function buildPreviewLists(rows, count, includeOffSale = false, includeRow = () => true) {
+  const trendingRows = (includeOffSale ? rows : rows.filter(isValidSale)).filter(includeRow);
   const trending = uniqueByTitle(
     [...trendingRows].sort(CATALOG_SORTERS.Popular)
   ).slice(0, count);
   const fresh = uniqueByTitle(
-    [...rows.filter(isValidSale)].filter(hasReviewScore).sort(CATALOG_SORTERS["New Discounts"])
+    [...rows.filter(isValidSale)].filter(hasReviewScore).filter(includeRow)
+      .sort(CATALOG_SORTERS["New Discounts"])
   ).slice(0, count);
   return { trending, fresh };
+}
+
+function isExcludedSwitchHomeCard(row) {
+  const type = String(row?.ESRBRating || row?.dlcType || "").trim().toUpperCase();
+  return ["INDIVIDUAL", "DLC"].includes(type);
 }
 
 function buildLatestReleaseLists(rows, count) {
   const released = rows.filter((row) => {
     const time = new Date(row?.ReleaseDate).getTime();
-    return Number.isFinite(time) && time <= Date.now();
+    return !isExcludedSwitchHomeCard(row) && Number.isFinite(time) && time <= Date.now();
   });
   const latest = (platform) => uniqueByTitle(
     released
@@ -95,15 +101,19 @@ function countDeals(rows) {
 // exported by the data repos; fall back to the full catalog rows when it is
 // unavailable. `total` is the raw row count matching the route stats; older
 // exports only have the deduplicated `count`, which is kept as a fallback.
-function resolvePreview(home, rows, count, includeOffSale = false) {
+function resolvePreview(home, rows, count, includeOffSale = false, includeRow = () => true) {
   if (home && Array.isArray(home.trending) && Array.isArray(home.new)) {
     const rawTotal = Number(home.total);
     const total = Number.isFinite(rawTotal) && rawTotal > 0
       ? rawTotal
       : Number(home.count) || 0;
-    return { count: total, trending: home.trending, fresh: home.new };
+    return {
+      count: total,
+      trending: home.trending.filter(includeRow),
+      fresh: home.new.filter(includeRow),
+    };
   }
-  const { trending, fresh } = buildPreviewLists(rows, count, includeOffSale);
+  const { trending, fresh } = buildPreviewLists(rows, count, includeOffSale, includeRow);
   // Switch counts every priced game (on sale + off sale) like the exported
   // home.totalAll; other systems keep counting active deals.
   return { count: includeOffSale ? rows.length : countDeals(rows), trending, fresh };
@@ -230,12 +240,12 @@ function ConsolePanel({ system, rows, home, datam, status = {} }) {
 function SwitchPanel({ rows, home, datam, status = {} }) {
   const { loading = false, notice = null } = status || {};
   const { count: totalTitles, trending, fresh } = resolvePreview(
-    home, rows, SWITCH_PREVIEW_COUNT, true
+    home, rows, SWITCH_PREVIEW_COUNT, true, (row) => !isExcludedSwitchHomeCard(row)
   );
   const latest = Array.isArray(home?.latestSwitch) && Array.isArray(home?.latestSwitch2)
     ? {
-        switch1: home.latestSwitch.slice(0, SWITCH_PREVIEW_COUNT),
-        switch2: home.latestSwitch2.slice(0, SWITCH_PREVIEW_COUNT),
+        switch1: home.latestSwitch.filter((row) => !isExcludedSwitchHomeCard(row)).slice(0, SWITCH_PREVIEW_COUNT),
+        switch2: home.latestSwitch2.filter((row) => !isExcludedSwitchHomeCard(row)).slice(0, SWITCH_PREVIEW_COUNT),
       }
     : buildLatestReleaseLists(rows, SWITCH_PREVIEW_COUNT);
   const switchTrending = trending.slice(0, SWITCH_PREVIEW_COUNT);
