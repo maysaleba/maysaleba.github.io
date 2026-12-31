@@ -359,12 +359,25 @@ export function buildCatalogNotices(issues = []) {
 // chance to paint the selection plus the loading state before the heavy work.
 function useDeferredCatalogValue(value, resetKey = "") {
   const [hold, setHold] = useState({ key: resetKey, value });
+  const latestRef = useRef(value);
+  const holdRef = useRef(hold);
+  latestRef.current = value;
+  holdRef.current = hold;
+
+  // Runs after every commit on purpose: the deferred copy has to catch up with
+  // a value that can also change from URL hydration (e.g. the sale scope
+  // flipping to "all" when a search drops ?show=sale). A dependency-gated
+  // effect could miss that transition and leave the list stuck in its
+  // "Applying filters" state.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (hold.key !== resetKey) {
-      setHold({ key: resetKey, value });
+    const current = holdRef.current;
+    const nextValue = latestRef.current;
+    if (current.key !== resetKey) {
+      setHold({ key: resetKey, value: nextValue });
       return undefined;
     }
-    if (Object.is(hold.value, value)) return undefined;
+    if (Object.is(current.value, nextValue)) return undefined;
     let cancelled = false;
     let first = 0;
     let second = 0;
@@ -376,7 +389,7 @@ function useDeferredCatalogValue(value, resetKey = "") {
       : clearTimeout;
     first = schedule(() => {
       second = schedule(() => {
-        if (!cancelled) setHold({ key: resetKey, value });
+        if (!cancelled) setHold({ key: resetKey, value: nextValue });
       });
     });
     return () => {
@@ -384,7 +397,7 @@ function useDeferredCatalogValue(value, resetKey = "") {
       cancel(first);
       cancel(second);
     };
-  }, [value, hold, resetKey]);
+  });
   return hold.key !== resetKey ? value : hold.value;
 }
 
