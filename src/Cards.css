@@ -2127,6 +2127,18 @@ label:focus,
   font-size: 16px !important;
 }
 
+/* List cards keep titles to two lines so every card has the same height. */
+.custom-container .card-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+  max-height: 2.5em;
+}
+
  .card-text{
   font-size:14px !important;
   /*font-weight: bold;*/
