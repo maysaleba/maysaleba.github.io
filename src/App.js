@@ -488,10 +488,7 @@ useEffect(() => {
   const deferredSearchQuery = useDeferredCatalogValue(searchQuery, currentPath);
   const deferredPublisherFilter = useDeferredCatalogValue(publisherFilter, currentPath);
   const deferredSaleScope = useDeferredCatalogValue(effectiveSaleScope, currentPath);
-  // Upcoming titles are usually off sale; keep them in the Switch rows while
-  // the Coming Soon filter is active.
-  const showAllSwitchGames = deferredSaleScope === "all"
-    || deferredLatestDropDown === "Coming Soon";
+  const showAllSwitchGames = deferredSaleScope === "all";
   const filterPending = (
     !Object.is(deferredFilterField, filterField)
     || !Object.is(deferredLatestDropDown, latestDropDown)
