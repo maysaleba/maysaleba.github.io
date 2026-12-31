@@ -67,6 +67,7 @@ import React from "react";
     waitingForPlaystation,
     playstationError,
     onPlaystationRetry,
+    filterPending = false,
     catalogNotices = [],
   }) => {
     const isSteam = platformDropDown === "Steam";
@@ -108,7 +109,7 @@ import React from "react";
     const hasBlockingNotice = notices.some((notice) => notice.blocking);
 
     const resultsLoading =
-      waitingForSteam || waitingForSwitch || waitingForPlaystation;
+      waitingForSteam || waitingForSwitch || waitingForPlaystation || filterPending;
     const resultsTotal = Number.isFinite(totalCount)
       ? totalCount
       : filteredReviews.length;
@@ -195,7 +196,9 @@ import React from "react";
             <AdBanner />
           )}
        
-              {waitingForSteam ? (
+              {filterPending ? (
+                <RouteLoadingFallback label="Applying filters" />
+              ) : waitingForSteam ? (
                 <RouteLoadingFallback label="Loading all Steam games" />
               ) : waitingForSwitch ? (
                 <RouteLoadingFallback label="Loading Switch games" />

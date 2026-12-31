@@ -334,6 +334,62 @@ export function buildCatalogNotices(issues = []) {
   }));
 }
 
+// Filter inputs update their control state immediately so the dropdown label
+// or toggle paints without waiting on the full catalog re-filter/re-sort. The
+// value fed into the data pipeline lags by two frames, giving the browser a
+// chance to paint the selection plus the loading state before the heavy work.
+function useDeferredCatalogValue(value, resetKey = "") {
+  const [hold, setHold] = useState({ key: resetKey, value });
+  useEffect(() => {
+    if (hold.key !== resetKey) {
+      setHold({ key: resetKey, value });
+      return undefined;
+    }
+    if (Object.is(hold.value, value)) return undefined;
+    let cancelled = false;
+    let first = 0;
+    let second = 0;
+    const schedule = typeof requestAnimationFrame === "function"
+      ? requestAnimationFrame
+      : (fn) => setTimeout(fn, 16);
+    const cancel = typeof cancelAnimationFrame === "function"
+      ? cancelAnimationFrame
+      : clearTimeout;
+    first = schedule(() => {
+      second = schedule(() => {
+        if (!cancelled) setHold({ key: resetKey, value });
+      });
+    });
+    return () => {
+      cancelled = true;
+      cancel(first);
+      cancel(second);
+    };
+  }, [value, hold, resetKey]);
+  return hold.key !== resetKey ? value : hold.value;
+}
+
+// Rows come from cached catalog arrays, so the same object references recur
+// across filter/sort changes. Cache their PHP conversions per object; the cache
+// resets whenever the exchange-rate object changes.
+let derivedPriceByRow = new WeakMap();
+let derivedPriceRates = null;
+
+function deriveRowPricing(review, datam) {
+  const cached = derivedPriceByRow.get(review);
+  if (cached) return cached;
+  const rankedRegions = getRankedRegionCodes(review, datam);
+  const derived = {
+    ...review,
+    _lowestPHP: getLowestPhpPrice(review, datam),
+    _rankedRegions: rankedRegions,
+    _cheapestRegion: rankedRegions[0] || null,
+    _deepSalePrices: getDeepSaleRegionalPrices(review, datam),
+  };
+  derivedPriceByRow.set(review, derived);
+  return derived;
+}
+
 function CatalogApp({ steamCatalog, switchCatalog, playstationCatalog = [], homeSwitch = null, homeSteam = null, homePlaystation = null, partial, catalogIssues = [], homeStatus = null, saleScope = "", setSaleScope = () => {} }) {
 useEffect(() => {
   if ("scrollRestoration" in window.history) {
@@ -416,7 +472,37 @@ useEffect(() => {
   const effectiveSaleScope = routeChanged
     ? (urlSaleScope || (query ? "all" : routeDefaultSaleScope))
     : (saleScope || urlSaleScope || (searchQuery ? "all" : routeDefaultSaleScope));
-  const showAllSwitchGames = effectiveSaleScope === "all";
+  // Pipeline inputs are deferred so a filter click registers instantly and the
+  // loading state paints before the catalog is re-filtered/re-sorted.
+  const deferredFilterField = useDeferredCatalogValue(filterField, currentPath);
+  const deferredLatestDropDown = useDeferredCatalogValue(latestDropDown, currentPath);
+  const deferredPriceRangeDropDown = useDeferredCatalogValue(priceRangeDropDown, currentPath);
+  const deferredPriceRangeField = useDeferredCatalogValue(priceRangeField, currentPath);
+  const deferredPriceRangeLow = useDeferredCatalogValue(priceRangeLow, currentPath);
+  const deferredPriceRangeLowExclusive = useDeferredCatalogValue(priceRangeLowExclusive, currentPath);
+  const deferredRegionFilter = useDeferredCatalogValue(regionFilter, currentPath);
+  const deferredDeckFilter = useDeferredCatalogValue(deckFilter, currentPath);
+  const deferredLowFilter = useDeferredCatalogValue(lowFilter, currentPath);
+  const deferredTypeFilter = useDeferredCatalogValue(typeFilter, currentPath);
+  const deferredSearchQuery = useDeferredCatalogValue(searchQuery, currentPath);
+  const deferredPublisherFilter = useDeferredCatalogValue(publisherFilter, currentPath);
+  const deferredSaleScope = useDeferredCatalogValue(effectiveSaleScope, currentPath);
+  const showAllSwitchGames = deferredSaleScope === "all";
+  const filterPending = (
+    !Object.is(deferredFilterField, filterField)
+    || !Object.is(deferredLatestDropDown, latestDropDown)
+    || !Object.is(deferredPriceRangeDropDown, priceRangeDropDown)
+    || !Object.is(deferredPriceRangeField, priceRangeField)
+    || !Object.is(deferredPriceRangeLow, priceRangeLow)
+    || !Object.is(deferredPriceRangeLowExclusive, priceRangeLowExclusive)
+    || !Object.is(deferredRegionFilter, regionFilter)
+    || !Object.is(deferredDeckFilter, deckFilter)
+    || !Object.is(deferredLowFilter, lowFilter)
+    || !Object.is(deferredTypeFilter, typeFilter)
+    || !Object.is(deferredSearchQuery, searchQuery)
+    || !Object.is(deferredPublisherFilter, publisherFilter)
+    || !Object.is(deferredSaleScope, effectiveSaleScope)
+  );
   // Pagination state lives here so the Steam/Switch data hooks can pick the page chunk.
   const [page, setPage] = useState(() => {
     const value = parseInt(new URLSearchParams(window.location.search).get("page") || "1", 10);
@@ -448,17 +534,17 @@ useEffect(() => {
         available: parseRegionList(routeParams.get("regionAv") || routeParams.get("regionTop3")),
         exclude: parseRegionList(routeParams.get("regionEx")),
       };
-  const listSort = routeChanged ? urlSortParam : latestDropDown;
-  const listSearch = routeChanged ? urlSearchParam : searchQuery;
-  const listPublisher = routeChanged ? urlPublisherParam : publisherFilter;
+  const listSort = routeChanged ? urlSortParam : deferredLatestDropDown;
+  const listSearch = routeChanged ? urlSearchParam : deferredSearchQuery;
+  const listPublisher = routeChanged ? urlPublisherParam : deferredPublisherFilter;
   const listFilterField = routeChanged
     ? (urlGenreParam === "All Genres" ? "" : urlGenreParam)
-    : filterField;
-  const listPrice = routeChanged ? urlPriceParam : priceRangeDropDown;
-  const listType = routeChanged ? urlTypeParam : typeFilter;
-  const listLow = routeChanged ? urlLowParam : lowFilter;
-  const listDeck = routeChanged ? urlDeckParam : deckFilter;
-  const listRegion = routeChanged ? urlRegionParam : regionFilter;
+    : deferredFilterField;
+  const listPrice = routeChanged ? urlPriceParam : deferredPriceRangeDropDown;
+  const listType = routeChanged ? urlTypeParam : deferredTypeFilter;
+  const listLow = routeChanged ? urlLowParam : deferredLowFilter;
+  const listDeck = routeChanged ? urlDeckParam : deferredDeckFilter;
+  const listRegion = routeChanged ? urlRegionParam : deferredRegionFilter;
   const listPage = routeChanged ? urlPageParam : page;
 
   const urlSwitchPlatforms = parsePlatformList(routeParams.get("platforms"))
@@ -537,15 +623,15 @@ useEffect(() => {
   // ---------- PLAYSTATION DATA (chunked list view) ----------
   const playstationList = usePlaystationList(isPlaystationList, {
     route: currentPath,
-    sort: latestDropDown,
+    sort: deferredLatestDropDown,
     page,
-    lowFilter,
-    searchQuery,
-    publisherFilter,
-    filterField,
-    priceRangeDropDown,
-    regionFilter,
-    typeNarrowed: !isDefaultTypeFilter(typeFilter),
+    lowFilter: deferredLowFilter,
+    searchQuery: deferredSearchQuery,
+    publisherFilter: deferredPublisherFilter,
+    filterField: deferredFilterField,
+    priceRangeDropDown: deferredPriceRangeDropDown,
+    regionFilter: deferredRegionFilter,
+    typeNarrowed: !isDefaultTypeFilter(deferredTypeFilter),
   });
   const lastPlaystationRowsRef = useRef(playstationCatalog);
   if (isPlaystationList && playstationList.rows.length) {
@@ -598,26 +684,19 @@ useEffect(() => {
     return sortedPlaystation.concat(sortedSwitch);
   }, [playstationDeals, switchDeals]);
 
-  const pricedOriginalData = useMemo(
-    () =>
-      originalData.map((review) => {
-        const rankedRegions = getRankedRegionCodes(review, datam);
-        return {
-          ...review,
-          _lowestPHP: getLowestPhpPrice(review, datam),
-          _rankedRegions: rankedRegions,
-          _cheapestRegion: rankedRegions[0] || null,
-          _deepSalePrices: getDeepSaleRegionalPrices(review, datam),
-        };
-      }),
-    [originalData, datam]
-  );
+  const pricedOriginalData = useMemo(() => {
+    if (derivedPriceRates !== datam) {
+      derivedPriceByRow = new WeakMap();
+      derivedPriceRates = datam;
+    }
+    return originalData.map((review) => deriveRowPricing(review, datam));
+  }, [originalData, datam]);
 
   const latestField = useMemo(() => {
     if (!pricedOriginalData.length) return pricedOriginalData;
-    const sortFn = CATALOG_SORTERS[latestDropDown] || CATALOG_SORTERS["Popular"];
+    const sortFn = CATALOG_SORTERS[deferredLatestDropDown] || CATALOG_SORTERS["Popular"];
     return [...pricedOriginalData].sort(sortFn);
-  }, [pricedOriginalData, latestDropDown, datam]);
+  }, [pricedOriginalData, deferredLatestDropDown]);
 
   const onPriceRangeDrop = (dropDownValue) => setPriceRangeDropDown(dropDownValue);
   const onPlatformDrop = (dropDownValue) => setPlatformDropDown(dropDownValue);
@@ -689,15 +768,15 @@ useEffect(() => {
 
   // ---------- STEAM DATA + FILTERING + PAGINATION ----------
   const steamList = useSteamList(isSteamList, {
-    sort: latestDropDown,
+    sort: deferredLatestDropDown,
     page,
-    lowFilter,
-    searchQuery,
-    publisherFilter,
-    filterField,
-    deckFilter,
-    priceRangeDropDown,
-    typeNarrowed: !isDefaultTypeFilter(typeFilter),
+    lowFilter: deferredLowFilter,
+    searchQuery: deferredSearchQuery,
+    publisherFilter: deferredPublisherFilter,
+    filterField: deferredFilterField,
+    deckFilter: deferredDeckFilter,
+    priceRangeDropDown: deferredPriceRangeDropDown,
+    typeNarrowed: !isDefaultTypeFilter(deferredTypeFilter),
   });
   // Keep the last loaded Steam rows while on detail routes so returning to
   // /steam preserves list pagination and scroll position.
@@ -712,8 +791,8 @@ useEffect(() => {
     [steamList.cover, steamRows, homeSteam]
   );
   const sortedSteam = useMemo(() => [...steamRows].sort(
-    CATALOG_SORTERS[latestDropDown] || CATALOG_SORTERS.Popular
-  ), [steamRows, latestDropDown]);
+    CATALOG_SORTERS[deferredLatestDropDown] || CATALOG_SORTERS.Popular
+  ), [steamRows, deferredLatestDropDown]);
 
   const switchChunkRows = isSwitchList && switchList.chunked ? switchList.rows : null;
   const playstationChunkRows = isPlaystationList && playstationList.chunked
@@ -723,19 +802,19 @@ useEffect(() => {
     if (switchChunkRows) return switchChunkRows;
     if (playstationChunkRows) return playstationChunkRows;
     const filterContext = createCatalogFilterContext({
-      filterField,
-      searchQuery,
-      publisherFilter,
+      filterField: deferredFilterField,
+      searchQuery: deferredSearchQuery,
+      publisherFilter: deferredPublisherFilter,
       routePlatformField,
-      priceRangeDropDown,
-      priceRangeField,
-      priceRangeLow,
-      priceRangeLowExclusive,
-      regionFilter,
-      latestDropDown,
-      deckFilter,
-      lowFilter,
-      typeFilter,
+      priceRangeDropDown: deferredPriceRangeDropDown,
+      priceRangeField: deferredPriceRangeField,
+      priceRangeLow: deferredPriceRangeLow,
+      priceRangeLowExclusive: deferredPriceRangeLowExclusive,
+      regionFilter: deferredRegionFilter,
+      latestDropDown: deferredLatestDropDown,
+      deckFilter: deferredDeckFilter,
+      lowFilter: deferredLowFilter,
+      typeFilter: deferredTypeFilter,
       rates: datam,
       saleStatus,
     });
@@ -756,21 +835,21 @@ useEffect(() => {
       playstationChunkRows,
       sortedSteam,
       latestField,
-      filterField,
-      searchQuery,
+      deferredFilterField,
+      deferredSearchQuery,
       routePlatformField,
-      publisherFilter,
-      priceRangeField,
-      priceRangeLow,
-      priceRangeLowExclusive,
-      priceRangeDropDown,
+      deferredPublisherFilter,
+      deferredPriceRangeField,
+      deferredPriceRangeLow,
+      deferredPriceRangeLowExclusive,
+      deferredPriceRangeDropDown,
       datam,
-      regionFilter,
-      deckFilter,
-      lowFilter,
-      typeFilter,
+      deferredRegionFilter,
+      deferredDeckFilter,
+      deferredLowFilter,
+      deferredTypeFilter,
       saleStatus,
-      latestDropDown,
+      deferredLatestDropDown,
       isDeepSale,
     ]);
 
@@ -885,6 +964,7 @@ useEffect(() => {
     waitingForPlaystation: isPlaystationList && playstationList.loading && !playstationList.error,
     playstationError: isPlaystationList && playstationList.error,
     onPlaystationRetry: playstationList.retry,
+    filterPending,
     catalogNotices,
     clearPriceRange,
     priceRangeDropDown,
