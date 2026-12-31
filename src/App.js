@@ -973,6 +973,13 @@ useEffect(() => {
     // page so the loader fetches that page's chunk directly.
     setPage(listReady ? Math.min(target, maxPage) : target);
   }, [maxPage, listReady]);
+  // History restores (browser back/forward) and URL hydration need the page
+  // as-is: while the route settles the filtered total is 0, so clamping via
+  // jumpPage would squash a restored page down to 1.
+  const restorePage = React.useCallback((next) => {
+    const target = Math.max(1, Number(next) || 1);
+    setPage(target);
+  }, []);
   const pageOffset = isSwitchList
     ? switchList.offset
     : isPlaystationList
@@ -1005,6 +1012,7 @@ useEffect(() => {
     waitForSaleStatus: needsSaleStatus,
     page,
     jumpPage,
+    restorePage,
     setSearchQuery,
     setPublisherFilter,
     setGenreDropDown,
@@ -1079,6 +1087,7 @@ useEffect(() => {
     setSearchQuery,
     setPublisherFilter,
     jumpPage,
+    restorePage,
     filteredReviews,
     pageData,
     maxPage,

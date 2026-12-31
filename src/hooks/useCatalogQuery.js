@@ -62,6 +62,7 @@ export default function useCatalogQuery({
   waitForSaleStatus = true,
   page,
   jumpPage,
+  restorePage,
   setSearchQuery,
   setPublisherFilter,
   setGenreDropDown,
@@ -89,6 +90,7 @@ export default function useCatalogQuery({
 
   actionsRef.current = {
     jumpPage,
+    restorePage,
     dataReady,
     setSearchQuery,
     setPublisherFilter,
@@ -286,7 +288,7 @@ export default function useCatalogQuery({
           : query.platforms[0] || "");
       }
       actions.onLatestChange(query.sort);
-      actions.jumpPage(query.page);
+      actions.restorePage(query.page);
     };
 
     window.addEventListener("popstate", onPopState);

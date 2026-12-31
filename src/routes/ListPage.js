@@ -47,6 +47,7 @@ export default function ListPage({ defaults, SearchCmpProps, GameGridProps, Helm
     setTypeFilter,
     setSaleScope,
     jumpPage,
+    restorePage,
   } = GameGridProps;
 
   const actionsRef = useRef({});
@@ -67,6 +68,7 @@ export default function ListPage({ defaults, SearchCmpProps, GameGridProps, Helm
     setTypeFilter,
     setSaleScope,
     jumpPage,
+    restorePage,
   };
 
   useLayoutEffect(() => {
@@ -119,7 +121,9 @@ export default function ListPage({ defaults, SearchCmpProps, GameGridProps, Helm
     actions.setLowFilter(readLowFilter(params));
     actions.setTypeFilter?.(parseTypeList(params.get("type")));
     actions.setSaleScope?.(readSaleScope(params));
-    actions.jumpPage(Number.isFinite(page) ? page : 1);
+    // Restore the URL's page without clamping: the list total can still be 0
+    // while the route settles, which would otherwise reset to page 1.
+    (actions.restorePage || actions.jumpPage)(Number.isFinite(page) ? page : 1);
   }, [location.search, defaults.platform]);
 
   return (

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useLayoutEffect } from "react";
 import {
   List,
   ListItem,
@@ -129,11 +129,47 @@ const itemsList = [
 ];
 
   const [open, setOpen] = useState(false);
-  console.log(searchQuery);
+  // Inline nav links only render when they fit; otherwise the drawer handles
+  // navigation (the hamburger is always visible).
+  const toolbarRef = useRef(null);
+  const logoRef = useRef(null);
+  const menuRef = useRef(null);
+  const navRef = useRef(null);
+  const neededNavWidthRef = useRef(0);
+  const [showNavLinks, setShowNavLinks] = useState(true);
+
+  useLayoutEffect(() => {
+    const update = () => {
+      const toolbar = toolbarRef.current;
+      const nav = navRef.current;
+      if (!toolbar || !nav) return;
+      if (nav.offsetWidth > 0) neededNavWidthRef.current = nav.offsetWidth;
+      const style = window.getComputedStyle(toolbar);
+      const padding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+      const available = toolbar.clientWidth - padding
+        - (logoRef.current ? logoRef.current.offsetWidth : 0)
+        - (menuRef.current ? menuRef.current.offsetWidth : 0);
+      setShowNavLinks(available >= neededNavWidthRef.current + 8);
+    };
+    update();
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(update) : null;
+    if (observer) {
+      [toolbarRef.current, logoRef.current, menuRef.current].forEach((el) => {
+        if (el) observer.observe(el);
+      });
+    }
+    window.addEventListener("resize", update);
+    return () => {
+      if (observer) observer.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
   return (
     <Box sx={{ flexGrow: 1 }}>
       <AppBar className="top-nav-contrast" position="absolute" sx={{background: 'transparent', boxShadow: 'none'}}>
         <Toolbar
+          ref={toolbarRef}
           sx={{
             justifyContent: "space-between",
             width: "100%",
@@ -141,7 +177,7 @@ const itemsList = [
             mx: "auto",
           }}
         >
-          <a className="logocolortext" href="https://maysaleba.com">
+          <a className="logocolortext" ref={logoRef} href="https://maysaleba.com">
             <Stack direction="row" alignItems="center">
               <img
                 style={{ marginRight: "10px" }}
@@ -169,11 +205,13 @@ const itemsList = [
           </a>
           <Stack
             direction="row"
-            overflow="hidden"
+            ref={navRef}
             component="div"
             sx={{
               marginLeft: "auto",
-              display: { xs: "none", sm: "flex" },
+              display: showNavLinks ? "flex" : "none",
+              flexShrink: 0,
+              alignItems: "center",
               fontFamily: "Cairo",
               fontSize: 16,
             }}
@@ -253,6 +291,7 @@ const itemsList = [
 </button>
           </Stack>
           <IconButton
+            ref={menuRef}
             size="large"
             edge="start"
             color="inherit"
