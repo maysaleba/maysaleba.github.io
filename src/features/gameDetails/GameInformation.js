@@ -17,6 +17,7 @@ function PlatformLabels({ game }) {
 }
 
 export default function GameInformation({ game }) {
+  const genre = String(game.genre || game.Genre || "").trim();
   return (
     <>
       <Card.Header className="content-header">INFORMATION</Card.Header>
@@ -35,10 +36,12 @@ export default function GameInformation({ game }) {
             <Col className="game-info-col"><span className="game-info-label">Sale Started: </span>{formatGameDate(game.SaleStarted)}</Col>
           )}
         </Row>
-        <Row xs={1} sm={2}>
-          <Col className="game-info-col"><span className="game-info-label">Genre:</span> {(game.genre || game.Genre || "").replaceAll(",", ", ")}</Col>
-          <Col style={{ paddingBottom: 10 }} />
-        </Row>
+        {genre && (
+          <Row xs={1} sm={2}>
+            <Col className="game-info-col"><span className="game-info-label">Genre:</span> {genre.replaceAll(",", ", ")}</Col>
+            <Col style={{ paddingBottom: 10 }} />
+          </Row>
+        )}
       </Card.Body>
     </>
   );
