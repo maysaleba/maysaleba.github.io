@@ -22,6 +22,14 @@ test("Coming Soon sorts soonest release date first", () => {
     .toEqual(["jan-steam", "feb", "may"]);
 });
 
+test("Price arrows match sort direction", () => {
+  const rows = [{ _lowestPHP: 300 }, { _lowestPHP: 100 }, { _lowestPHP: 200 }];
+  expect([...rows].sort(CATALOG_SORTERS["Price ↑"]).map((row) => row._lowestPHP))
+    .toEqual([100, 200, 300]);
+  expect([...rows].sort(CATALOG_SORTERS["Price ↓"]).map((row) => row._lowestPHP))
+    .toEqual([300, 200, 100]);
+});
+
 test("isComingSoon ignores invalid and sentinel release dates", () => {
   const now = Date.parse("2026-12-31T00:00:00Z");
   expect(releaseTime(card("0000-00-00"))).toBeNaN();

@@ -72,8 +72,8 @@ export const CATALOG_SORTERS = {
   "Coming Soon": (a, b) =>
     (releaseSortValue(a) ?? Number.MAX_SAFE_INTEGER)
     - (releaseSortValue(b) ?? Number.MAX_SAFE_INTEGER),
-  "Price ↓": (a, b) => a._lowestPHP - b._lowestPHP,
-  "Price ↑": (a, b) => b._lowestPHP - a._lowestPHP,
+  "Price ↑": (a, b) => a._lowestPHP - b._lowestPHP,
+  "Price ↓": (a, b) => b._lowestPHP - a._lowestPHP,
   "Best Deals": (a, b) => a.platform === "Steam" && b.platform === "Steam"
     ? b.bestDealScore - a.bestDealScore || steamOrder(a, b)
     : (b.Popularity || 0) - (a.Popularity || 0) ||

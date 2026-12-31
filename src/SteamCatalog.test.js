@@ -182,7 +182,8 @@ test("Steam supports shared filtering and price sorting without exchange rates",
   expect(match({ lowFilter: "not_low" })).toEqual([]);
   expect(matchesCatalogFilters({ ...steamCatalog[0], low_status: null },
     { ...context, lowFilter: "not_low" }, {})).toBe(true);
-  expect([...steamCatalog].sort(CATALOG_SORTERS["Price \u2193"])[0].appid).toBe("2");
+  expect([...steamCatalog].sort(CATALOG_SORTERS["Price \u2191"]).map(g => g.appid)).toEqual(["2", "1"]);
+  expect([...steamCatalog].sort(CATALOG_SORTERS["Price \u2193"]).map(g => g.appid)).toEqual(["1", "2"]);
 });
 
 test("Steam list loads small page chunks for the default views", () => {
