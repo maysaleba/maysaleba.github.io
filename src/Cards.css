@@ -1612,6 +1612,15 @@ label:focus,
   border-radius: 6px !important;
   border: 1px solid var(--section-border) !important;
   box-shadow: 0 10px 28px rgba(15, 15, 40, 0.14) !important;
+  font-family: 'Cairo', sans-serif !important;
+}
+
+.filter-menu .dropdown-item,
+.filter-menu input,
+.filter-menu button,
+.filter-menu select,
+.filter-menu textarea {
+  font-family: 'Cairo', sans-serif !important;
 }
 
 .filter-menu.genre-menu {
@@ -1916,6 +1925,7 @@ label:focus,
 .price-slider-content .MuiSlider-valueLabel {
   background-color: var(--button-bg);
   color: var(--button-text);
+  font-family: 'Cairo', sans-serif !important;
 }
 
 .price-slider-content .MuiSlider-root {
