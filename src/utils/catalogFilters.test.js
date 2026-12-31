@@ -78,7 +78,7 @@ test("content type filter includes Base, DLC, and Bundle by default", () => {
   expect(matchesCatalogFilters(steam, baseOnly, helpers)).toBe(true);
 });
 
-const priceContext = (priceRangeDropDown, priceRangeLow, priceRangeField, exclusive) =>
+const priceContext = (priceRangeDropDown, priceRangeLow, priceRangeField, exclusive, latestDropDown = "Popular") =>
   createCatalogFilterContext({
     filterField: "",
     searchQuery: "",
@@ -89,13 +89,39 @@ const priceContext = (priceRangeDropDown, priceRangeLow, priceRangeField, exclus
     priceRangeLow,
     priceRangeLowExclusive: exclusive,
     regionFilter: { include: [], available: [], exclude: [] },
-    latestDropDown: "Popular",
+    latestDropDown,
     deckFilter: "",
     lowFilter: "",
     typeFilter: undefined,
     rates: { PHP: 1, USD: 1 },
     saleStatus: {},
   });
+
+test("price sorting excludes free games", () => {
+  const freeSwitch = {
+    platform: "Nintendo Switch", Title: "Free Switch", genre: "Action",
+    SalePrice: "0", CanadaPrice: "0", _lowestPHP: Number.POSITIVE_INFINITY,
+  };
+  const paidSwitch = {
+    platform: "Nintendo Switch", Title: "Paid Switch", genre: "Action",
+    SalePrice: "10", _lowestPHP: 550,
+  };
+  const freeSteam = { platform: "Steam", Title: "Free Steam", final_price_php: 0, _lowestPHP: 0 };
+  const paidSteam = { platform: "Steam", Title: "Paid Steam", final_price_php: 250, _lowestPHP: 250 };
+
+  for (const sort of ["Price ↑", "Price ↓"]) {
+    const context = priceContext("All Price Range", 0, 99999, false, sort);
+    expect(matchesCatalogFilters(freeSwitch, context, helpers)).toBe(false);
+    expect(matchesCatalogFilters(freeSteam, context, helpers)).toBe(false);
+    expect(matchesCatalogFilters(paidSwitch, context, helpers)).toBe(true);
+    expect(matchesCatalogFilters(paidSteam, context, helpers)).toBe(true);
+  }
+
+  // Other sorts still include free titles.
+  const popular = priceContext("All Price Range", 0, 99999, false);
+  expect(matchesCatalogFilters(freeSwitch, popular, helpers)).toBe(true);
+  expect(matchesCatalogFilters(freeSteam, popular, helpers)).toBe(true);
+});
 
 test("Coming Soon filter keeps only future release dates across platforms", () => {
   const comingSoon = createCatalogFilterContext({

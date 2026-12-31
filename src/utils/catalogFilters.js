@@ -183,6 +183,11 @@ export function matchesCatalogFilters(review, context, helpers) {
 
   if (latestDropDown === "Coming Soon" && !isComingSoon(review)) return false;
 
+  // Free titles have no meaningful price, so price sorting lists paid games only.
+  if ((latestDropDown === "Price ↑" || latestDropDown === "Price ↓") && isFreePriceGame(review)) {
+    return false;
+  }
+
   if (isSteam) {
     if (deckFilter && (review.steam_deck_status || "Unknown") !== deckFilter) return false;
     if (!lowFilter) return true;
