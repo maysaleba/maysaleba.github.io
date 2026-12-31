@@ -286,6 +286,13 @@ function loadPlaystationFile(path, options) {
   return promise;
 }
 
+// Filtered PlayStation lists read the full catalog plus sale statuses; warm
+// them once the default chunked view is idle so the first filter is instant.
+export function prefetchPlaystationFilterData() {
+  loadPlaystationFile(catalogPath).catch(() => empty);
+  loadPlaystationSaleStatus().catch(() => ({}));
+}
+
 export function prefetchPlaystationGame(slug) {
   if (!slug) return Promise.resolve(empty);
   return loadPlaystationFile(playstationBucketPath(slug)).catch(() => empty);

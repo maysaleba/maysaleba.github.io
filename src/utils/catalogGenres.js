@@ -127,32 +127,72 @@ function aliasesFor(token) {
 }
 
 // Canonical genre labels present in a comma-separated or array genre value.
-export function genreTokens(genre) {
-  const source = Array.isArray(genre) ? genre.join(",") : String(genre ?? "");
-  const out = [];
+// Filtering checks every card on each filter change, so the parsed source
+// string is cached: catalog genre strings repeat heavily across rows.
+const GENRE_INFO_CACHE = new Map();
+const MAX_GENRE_INFO_CACHE = 8192;
+const EMPTY_GENRE_INFO = {
+  labels: [],
+  canonical: new Set(),
+  raw: new Set(),
+  rawList: [],
+};
+
+function buildGenreInfo(source) {
+  const labels = [];
   const seen = new Set();
+  const rawList = [];
   for (const part of source.split(",")) {
+    const normalized = part.trim().toLowerCase();
+    if (normalized) rawList.push(normalized);
     for (const label of aliasesFor(part)) {
       const key = label.toLowerCase();
       if (seen.has(key)) continue;
       seen.add(key);
-      out.push(label);
+      labels.push(label);
     }
   }
-  return out;
+  return {
+    labels,
+    canonical: new Set(labels.map((label) => label.toLowerCase())),
+    raw: new Set(rawList),
+    rawList,
+  };
+}
+
+function genreInfo(genre) {
+  if (genre == null || genre === "") return EMPTY_GENRE_INFO;
+  const source = typeof genre === "string"
+    ? genre
+    : Array.isArray(genre) ? genre.join(",") : String(genre);
+  let info = GENRE_INFO_CACHE.get(source);
+  if (!info) {
+    if (GENRE_INFO_CACHE.size >= MAX_GENRE_INFO_CACHE) GENRE_INFO_CACHE.clear();
+    info = buildGenreInfo(source);
+    GENRE_INFO_CACHE.set(source, info);
+  }
+  return info;
+}
+
+export function genreTokens(genre) {
+  return genreInfo(genre).labels;
 }
 
 export function normalizeGenre(genre = "") {
-  return genreTokens(genre)
+  return genreInfo(genre).labels
     .map((label) => label.toLowerCase())
     .join(", ");
 }
 
 // Selected genre filter values are resolved to canonical labels too, so old
 // combined URLs (e.g. "Role-Playing, RPG") keep working.
+const GENRE_FILTER_CACHE = new Map();
+
 export function genreFilterTokens(filterField = "") {
   const source = String(filterField ?? "");
   if (!source.trim()) return [];
+  const cached = GENRE_FILTER_CACHE.get(source);
+  if (cached) return cached;
   const out = [];
   const seen = new Set();
   const add = (token) => {
@@ -173,21 +213,20 @@ export function genreFilterTokens(filterField = "") {
       if (cleaned) add(cleaned);
     }
   }
+  if (GENRE_FILTER_CACHE.size >= 256) GENRE_FILTER_CACHE.clear();
+  GENRE_FILTER_CACHE.set(source, out);
   return out;
 }
 
 export function genreMatchesFilter(genre, filterGenres) {
   if (!Array.isArray(filterGenres) || filterGenres.length === 0) return true;
-  const canonical = new Set(genreTokens(genre).map((label) => label.toLowerCase()));
-  const rawSource = Array.isArray(genre) ? genre.join(",") : String(genre ?? "");
-  const raw = rawSource
-    .split(",")
-    .map((part) => part.trim().toLowerCase())
-    .filter(Boolean);
-  return filterGenres.some((token) => {
-    if (canonical.has(token) || raw.includes(token)) return true;
+  const info = genreInfo(genre);
+  for (const token of filterGenres) {
+    if (info.canonical.has(token) || info.raw.has(token)) return true;
     // Unknown/custom filter values keep the old substring behavior.
-    if (CANONICAL_KEYS.has(token)) return false;
-    return raw.some((value) => value.includes(token));
-  });
+    if (!CANONICAL_KEYS.has(token) && info.rawList.some((value) => value.includes(token))) {
+      return true;
+    }
+  }
+  return false;
 }

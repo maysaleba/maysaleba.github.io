@@ -191,7 +191,7 @@ import React from "react";
           )}
 
           <hr className="filter-divider" aria-hidden="true" />
-          {!resultsLoading && !hasBlockingNotice && filteredReviews.length > 0 && (
+          {!hasBlockingNotice && (filteredReviews.length > 0 || resultsLoading) && (
             <AdBanner />
           )}
        
@@ -205,9 +205,9 @@ import React from "react";
                 <>
                   <Row xs={2} sm={3} md={4} lg={isSteam ? 5 : 4} className={isSteam ? "g-3 steam-grid" : "g-3"}>
                     {pageData().map((review, key) => review.platform === "Steam" ? (
-                      <div key={review.appid}><SteamGameCard game={review} now={now} lazy={key >= 5} /></div>
+                      <div key={review.appid || key}><SteamGameCard game={review} now={now} lazy={key >= 5} /></div>
                     ) : (
-                      <div key={key}>
+                      <div key={review.Slug || key}>
                         <GameCard
                           datam={datam}
                           LowStatuses={review.LowStatuses}

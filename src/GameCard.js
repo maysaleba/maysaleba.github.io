@@ -842,4 +842,4 @@ function PlatformOverlay({ title, slug, isps4, isps5 }) {
   );
 };
 
-export default GameCard;
+export default React.memo(GameCard);

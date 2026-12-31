@@ -178,6 +178,12 @@ export function prefetchSteamGame(appid) {
   return loadSteamFile(steamBucketPath(appid)).catch(() => empty);
 }
 
+// Filtered/sorted Steam lists fall back to catalog.json.gz; load it during
+// idle time after the chunked default view so the first filter click is ready.
+export function prefetchSteamFilterData() {
+  loadSteamFile(catalogPath).catch(() => empty);
+}
+
 function useSteamFile(path, loader = loadSteamFile) {
   const cached = path ? fileCache.get(path) : undefined;
   const [state, setState] = useState({});

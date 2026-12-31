@@ -89,6 +89,20 @@ export function createCatalogFilterContext({
   };
 }
 
+const reviewSearchCache = new WeakMap();
+
+function reviewSearchText(review) {
+  if (!review || typeof review !== "object") {
+    return normalizeSearchText(`${review?.Title || ""} ${review?.Slug || review?.slug || ""}`);
+  }
+  let cached = reviewSearchCache.get(review);
+  if (cached === undefined) {
+    cached = normalizeSearchText(`${review.Title || ""} ${review.Slug || review.slug || ""}`);
+    reviewSearchCache.set(review, cached);
+  }
+  return cached;
+}
+
 export function matchesCatalogFilters(review, context, helpers) {
   const {
     searchText,
@@ -109,11 +123,7 @@ export function matchesCatalogFilters(review, context, helpers) {
     ratesReady,
   } = context;
 
-  if (searchText && !normalizeSearchText(`${review.Title || ""} ${review.Slug || review.slug || ""}`).includes(searchText)) {
-    return false;
-  }
-
-  if (!genreMatchesFilter(review.genre || review.Genre || "", filterGenres)) {
+  if (searchText && !reviewSearchText(review).includes(searchText)) {
     return false;
   }
 
@@ -124,6 +134,10 @@ export function matchesCatalogFilters(review, context, helpers) {
     return gamePlatform === selected;
   };
   if (routePlatform.length && !routePlatform.some(matchesPlatform)) return false;
+
+  if (!genreMatchesFilter(review.genre || review.Genre || "", filterGenres)) {
+    return false;
+  }
 
   if (Array.isArray(contentTypes) && contentTypes.length < CONTENT_TYPE_VALUES.length) {
     if (!contentTypes.includes(contentTypeOf(review).toLowerCase())) return false;

@@ -1,9 +1,10 @@
 import RouteLoadingFallback from "./components/RouteLoadingFallback";
 // App.js
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { useSteamCatalog, useSteamHome, useSteamList } from "./utils/steamCatalog";
-import { useSwitchCatalog, useSwitchHome, useSwitchList } from "./utils/switchCatalog";
+import { prefetchSteamFilterData, useSteamCatalog, useSteamHome, useSteamList } from "./utils/steamCatalog";
+import { prefetchSwitchFilterData, useSwitchCatalog, useSwitchHome, useSwitchList } from "./utils/switchCatalog";
 import {
+  prefetchPlaystationFilterData,
   usePlaystationCatalog,
   usePlaystationHome,
   usePlaystationList,
@@ -349,6 +350,22 @@ useEffect(() => {
   const isSteamRoute = isSteamList || currentPath.startsWith("/steam/");
   const isSwitchList = currentPath === "/switch" || currentPath === "/switch-2";
   const isPlaystationList = currentPath === "/playstation";
+  useEffect(() => {
+    if (!isSwitchList && !isPlaystationList && !isSteamList) return undefined;
+    const connection = typeof navigator !== "undefined" ? navigator.connection : null;
+    if (connection?.saveData) return undefined;
+    const run = () => {
+      if (isSwitchList) prefetchSwitchFilterData();
+      else if (isPlaystationList) prefetchPlaystationFilterData();
+      else if (isSteamList) prefetchSteamFilterData();
+    };
+    if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(run, { timeout: 2500 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = window.setTimeout(run, 1200);
+    return () => window.clearTimeout(timer);
+  }, [isSwitchList, isPlaystationList, isSteamList]);
   const prevRouteRef = useRef(currentPath);
   const routeChanged = prevRouteRef.current !== currentPath;
   useEffect(() => {
@@ -395,28 +412,10 @@ useEffect(() => {
   }, []);
   const [genreDropDown, setGenreDropDown] = useState("All Genres");
   const [platformDropDown, setPlatformDropDown] = useState("All Platforms");
-  const [latestField, setLatestField] = useState([]);
   // Seed the sort from the URL so chunk-backed links (home section "See all"
   // pages) request the right chunk on the very first render.
   const [latestDropDown, setLatestDropDown] = useState(() =>
     readQueryParam(new URLSearchParams(window.location.search), "sort", "Popular")
-  );
-
-  const [originalData, setOriginalData] = useState([]);
-
-  const pricedOriginalData = useMemo(
-    () =>
-      originalData.map((review) => {
-        const rankedRegions = getRankedRegionCodes(review, datam);
-        return {
-          ...review,
-          _lowestPHP: getLowestPhpPrice(review, datam),
-          _rankedRegions: rankedRegions,
-          _cheapestRegion: rankedRegions[0] || null,
-          _deepSalePrices: getDeepSaleRegionalPrices(review, datam),
-        };
-      }),
-    [originalData, datam]
   );
 
   const [deckFilter, setDeckFilter] = useState("");
@@ -609,21 +608,33 @@ useEffect(() => {
     [playstationList.cover, playstationDeals, homePlaystation]
   );
 
-  useEffect(() => {
+  const originalData = useMemo(() => {
     const sortedSwitch = sortCatalog(switchDeals, "Popularity", "int", false);
     const sortedPlaystation = sortCatalog(playstationDeals, "Popularity", "int", false);
-    const reviews = sortedPlaystation.concat(sortedSwitch);
-    setOriginalData(reviews);
-    setLatestField(reviews);
+    return sortedPlaystation.concat(sortedSwitch);
   }, [playstationDeals, switchDeals]);
 
-  // Re-apply current sort when data or FX rates are ready.
-useEffect(() => {
-  if (!pricedOriginalData.length) return;
+  const pricedOriginalData = useMemo(
+    () =>
+      originalData.map((review) => {
+        const rankedRegions = getRankedRegionCodes(review, datam);
+        return {
+          ...review,
+          _lowestPHP: getLowestPhpPrice(review, datam),
+          _rankedRegions: rankedRegions,
+          _cheapestRegion: rankedRegions[0] || null,
+          _deepSalePrices: getDeepSaleRegionalPrices(review, datam),
+        };
+      }),
+    [originalData, datam]
+  );
 
-  const sortFn = CATALOG_SORTERS[latestDropDown] || CATALOG_SORTERS["Popular"];
-  setLatestField([...pricedOriginalData].sort(sortFn));
-}, [pricedOriginalData, latestDropDown, datam]);
+  const latestField = useMemo(() => {
+    if (!pricedOriginalData.length) return pricedOriginalData;
+    const sortFn = CATALOG_SORTERS[latestDropDown] || CATALOG_SORTERS["Popular"];
+    return [...pricedOriginalData].sort(sortFn);
+  }, [pricedOriginalData, latestDropDown, datam]);
+
   const onPriceRangeDrop = (dropDownValue) => setPriceRangeDropDown(dropDownValue);
   const onPlatformDrop = (dropDownValue) => setPlatformDropDown(dropDownValue);
   const onLatestDrop = (dropDownValue) => setLatestDropDown(dropDownValue);
@@ -684,11 +695,7 @@ useEffect(() => {
   };
 
   // Sorting
-  const onLatestChange = (label) => {
-    const sortFn = CATALOG_SORTERS[label] || CATALOG_SORTERS["Popular"];
-    setLatestField([...pricedOriginalData].sort(sortFn));
-    setLatestDropDown(label);
-  };
+  const onLatestChange = (label) => setLatestDropDown(label);
 
   const onPlatformChange = (filterPlatform) => setPlatformField(filterPlatform);
   const onRegionChange = (region) => setRegionFilter(region);

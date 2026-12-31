@@ -86,6 +86,14 @@ export function prefetchSwitchGame(slug) {
   return loadSwitchFile(switchBucketPath(slug)).catch(() => empty);
 }
 
+// Any Switch filter/search switches the list source from page chunks to the
+// full catalog plus sale statuses. Warm those files once the default view is
+// idle so the first filter change does not wait for the download.
+export function prefetchSwitchFilterData() {
+  loadSwitchFile(allCatalogPath).catch(() => empty);
+  loadSwitchSaleStatus().catch(() => ({}));
+}
+
 function useSwitchFile(path, options) {
   const expectArray = options?.expectArray !== false;
   const cached = path ? fileCache.get(path) : undefined;
