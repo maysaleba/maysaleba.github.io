@@ -11,7 +11,7 @@
 .home-systems-top {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
+  gap: 0;
   align-items: start;
 }
 
@@ -572,13 +572,13 @@
 
 @media screen and (max-width: 767px) {
   .home-systems-top {
-    gap: 0.5rem;
+    gap: 0;
   }
 
   .home-system-panel {
     padding: 0.7rem 1rem 0.75rem;
     border-radius: 1rem;
-    margin-bottom: 20px;
+    margin-bottom: 30px;
   }
 
   .home-games-list {
@@ -646,7 +646,7 @@
   }
 
   .home-system-panel {
-    margin-bottom: 20px;
+    margin-bottom: 30px;
   }
 
   .home-switch-sections {
