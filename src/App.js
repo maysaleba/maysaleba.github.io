@@ -752,19 +752,34 @@ useEffect(() => {
     return sortedPlaystation.concat(sortedSwitch);
   }, [playstationDeals, switchDeals]);
 
-  const pricedOriginalData = useMemo(() => {
+  // PHP pricing is only needed by price/region/low filters and price sorts;
+  // plain searches and the default sort skip the per-row conversion entirely.
+  const needsRowPricing = deferredPriceRangeDropDown !== "All Price Range"
+    || Boolean(deferredLowFilter)
+    || deferredLatestDropDown === "Price ↑"
+    || deferredLatestDropDown === "Price ↓"
+    || deferredLatestDropDown === "Best Deals"
+    || deferredRegionFilter.include.length > 0
+    || deferredRegionFilter.available.length > 0
+    || deferredRegionFilter.exclude.length > 0;
+
+  const pricedRows = useMemo(() => {
+    if (!needsRowPricing) return originalData;
     if (derivedPriceRates !== datam) {
       derivedPriceByRow = new WeakMap();
       derivedPriceRates = datam;
     }
     return originalData.map((review) => deriveRowPricing(review, datam));
-  }, [originalData, datam]);
+  }, [originalData, needsRowPricing, datam]);
 
-  const latestField = useMemo(() => {
-    if (!pricedOriginalData.length) return pricedOriginalData;
+  // The home page previews PlayStation rows in the current sort order.
+  const homePlaystationRows = useMemo(() => {
+    if (currentPath !== "" || !pricedRows.length) return [];
     const sortFn = CATALOG_SORTERS[deferredLatestDropDown] || CATALOG_SORTERS["Popular"];
-    return [...pricedOriginalData].sort(sortFn);
-  }, [pricedOriginalData, deferredLatestDropDown]);
+    return pricedRows
+      .filter((review) => review.platform === "Playstation")
+      .sort(sortFn);
+  }, [currentPath, pricedRows, deferredLatestDropDown]);
 
   const onPriceRangeDrop = (dropDownValue) => setPriceRangeDropDown(dropDownValue);
   const onPlatformDrop = (dropDownValue) => setPlatformDropDown(dropDownValue);
@@ -858,10 +873,6 @@ useEffect(() => {
       || popularCover(homeSteam?.trending || []) || homeSteam?.trending?.[0]?.Image,
     [steamList.cover, steamRows, homeSteam]
   );
-  const sortedSteam = useMemo(() => [...steamRows].sort(
-    CATALOG_SORTERS[deferredLatestDropDown] || CATALOG_SORTERS.Popular
-  ), [steamRows, deferredLatestDropDown]);
-
   const switchChunkRows = isSwitchList && switchList.chunked ? switchList.rows : null;
   const playstationChunkRows = isPlaystationList && playstationList.chunked
     ? playstationDeals
@@ -895,15 +906,18 @@ useEffect(() => {
       isDeepSale,
     };
 
-    const catalog = routePlatformField === "Steam" ? sortedSteam : latestField;
-    return catalog.filter((review) =>
-      matchesCatalogFilters(review, filterContext, filterHelpers)
-    );
+    // Filter before sorting: a search usually matches a small subset, so the
+    // sorter only has to touch the matches instead of the whole catalog.
+    const catalog = routePlatformField === "Steam" ? steamRows : pricedRows;
+    const sortFn = CATALOG_SORTERS[deferredLatestDropDown] || CATALOG_SORTERS["Popular"];
+    return catalog
+      .filter((review) => matchesCatalogFilters(review, filterContext, filterHelpers))
+      .sort(sortFn);
   }, [
       switchChunkRows,
       playstationChunkRows,
-      sortedSteam,
-      latestField,
+      steamRows,
+      pricedRows,
       deferredFilterField,
       deferredSearchQuery,
       routePlatformField,
@@ -1141,7 +1155,7 @@ useEffect(() => {
             <Suspense fallback={<RouteLoadingFallback />}>
               <HomeSystemsPage
                 reviewssw={switchCatalog}
-                reviewsps={latestField.filter((review) => review.platform === "Playstation")}
+                reviewsps={homePlaystationRows}
                 steamCatalog={steamRows}
                 switchHome={homeSwitch}
                 steamHome={homeSteam}
