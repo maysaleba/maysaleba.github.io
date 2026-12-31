@@ -6,6 +6,28 @@ import SearchIcon from '@mui/icons-material/Search';
 import ClearIcon from '@mui/icons-material/Clear';
 import IconButton from '@mui/material/IconButton';
 import { withRouter } from "react-router-dom";
+import { normalizePathname } from "./utils/catalogQuery";
+import { prefetchSteamFilterData } from "./utils/steamCatalog";
+import { prefetchSwitchFilterData } from "./utils/switchCatalog";
+import { prefetchPlaystationFilterData } from "./utils/playstationCatalog";
+
+// Searching always switches the list to the full catalog files, so start
+// downloading the ones the destination route needs as soon as the user enters
+// the search field. The catalog loaders dedupe repeated calls.
+export function prefetchSearchCatalog(pathname) {
+  const path = normalizePathname(pathname);
+  if (path === "/steam") {
+    prefetchSteamFilterData();
+  } else if (path === "/playstation") {
+    prefetchPlaystationFilterData();
+  } else if (path === "/switch" || path === "/switch-2") {
+    prefetchSwitchFilterData();
+  } else {
+    // Submission from the home page or any other route opens /allgames.
+    prefetchSwitchFilterData();
+    prefetchPlaystationFilterData();
+  }
+}
 
 
 const Search = styled('div')(({ theme }) => ({
@@ -58,6 +80,7 @@ const SearchAppBar = props => {
 const {history, onPlatformDrop, onPlatformChange, onPriceRangeDrop, clearPriceRange, searchQuery, setSearchQuery, clearGenre, onDropDownChange, onRegionChange} = props;
 const [searchText, setSearchText] = React.useState(searchQuery || "");
 return <SearchField searchText={searchText} setSearchText={setSearchText}
+  onFocusSearch={() => prefetchSearchCatalog(history.location.pathname)}
   onClear={() => { setSearchText(""); setSearchQuery(""); }}
   onSubmit={(e) => {
   e.preventDefault();
@@ -101,7 +124,7 @@ return <SearchField searchText={searchText} setSearchText={setSearchText}
 />;
 };
 
-export function SearchField({ searchText, setSearchText, onClear, onSubmit, placeholder = "May Sale Ba?" }) {
+export function SearchField({ searchText, setSearchText, onClear, onSubmit, onFocusSearch, placeholder = "May Sale Ba?" }) {
 return (
 	 <Box sx={{ flexGrow: 1 }}>
 	 	<Search sx={{width: {xs: '92vw', md: '50vw', lg: '30vw'}, margin: 'auto', marginBottom: '20px'}}>
@@ -109,6 +132,8 @@ return (
             <StyledInputBase
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
+              onFocus={onFocusSearch}
+              onTouchStart={onFocusSearch}
               autoComplete="off"
               placeholder={placeholder}
               id="s"
