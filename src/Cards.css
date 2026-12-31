@@ -2127,6 +2127,12 @@ label:focus,
   font-size: 16px !important;
 }
 
+/* Tighten list cards: the text block hugs the cover's width and sits closer
+   to the artwork instead of Bootstrap's 1rem padding. */
+.custom-container .card-body {
+  padding: 0.4rem 0.2rem 0.5rem;
+}
+
 /* List cards keep titles to three lines so every card has the same height. */
 .custom-container .card-title {
   display: -webkit-box;
@@ -2137,6 +2143,7 @@ label:focus,
   overflow-wrap: anywhere;
   line-height: 1.25;
   max-height: 3.75em;
+  margin-bottom: 0.35rem;
 }
 
  .card-text{
