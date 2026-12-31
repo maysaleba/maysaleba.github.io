@@ -318,7 +318,7 @@ const platformIcon = (platform) => {
 
   // ---------- data sources (easy to extend) ----------
 const LATEST_OPTIONS = useMemo(
-  () => ["Popular", "Top Rated", "Best Deals", "New Discounts", "Latest Release", "Price ↑", "Price ↓" ],
+  () => ["Popular", "Top Rated", "Best Deals", "New Discounts", "New Releases", "Coming Soon", "Price ↑", "Price ↓" ],
   []
 );
 

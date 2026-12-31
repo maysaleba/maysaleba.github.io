@@ -36,6 +36,7 @@ import {
   readPriceParam,
   readQueryParam,
   readSaleScope,
+  readSortParam,
 } from "./utils/catalogQuery";
 import { steamHeroCover } from "./utils/steamCover";
 import { observeStaticMetaDuplicates } from "./utils/headMeta";
@@ -455,7 +456,7 @@ useEffect(() => {
   // Seed the sort from the URL so chunk-backed links (home section "See all"
   // pages) request the right chunk on the very first render.
   const [latestDropDown, setLatestDropDown] = useState(() =>
-    readQueryParam(new URLSearchParams(window.location.search), "sort", "Popular")
+    readSortParam(new URLSearchParams(window.location.search))
   );
 
   const [deckFilter, setDeckFilter] = useState("");
@@ -487,7 +488,10 @@ useEffect(() => {
   const deferredSearchQuery = useDeferredCatalogValue(searchQuery, currentPath);
   const deferredPublisherFilter = useDeferredCatalogValue(publisherFilter, currentPath);
   const deferredSaleScope = useDeferredCatalogValue(effectiveSaleScope, currentPath);
-  const showAllSwitchGames = deferredSaleScope === "all";
+  // Upcoming titles are usually off sale; keep them in the Switch rows while
+  // the Coming Soon filter is active.
+  const showAllSwitchGames = deferredSaleScope === "all"
+    || deferredLatestDropDown === "Coming Soon";
   const filterPending = (
     !Object.is(deferredFilterField, filterField)
     || !Object.is(deferredLatestDropDown, latestDropDown)
@@ -515,7 +519,7 @@ useEffect(() => {
   // Effective list filters for this render: on a route change the URL is the
   // source of truth until the state updates settle (the hydrate block lives at
   // the end of the component, after every hook, to keep hook order stable).
-  const urlSortParam = readQueryParam(routeParams, "sort", "Popular");
+  const urlSortParam = readSortParam(routeParams);
   const urlSearchParam = readQueryParam(routeParams, "s", "");
   const urlPublisherParam = readQueryParam(routeParams, "publisher", "");
   const urlGenreParam = readQueryParam(routeParams, "genre", "All Genres");
@@ -586,6 +590,15 @@ useEffect(() => {
   }, [needsSaleStatus]);
 
   // ---------- SWITCH DATA (chunked list views) ----------
+  // Coming Soon needs the off-sale catalog on /allgames (its default scope is
+  // on-sale only), so load the all-games file while that filter is active.
+  const comingSoonAllGames = currentPath === "/allgames"
+    && deferredLatestDropDown === "Coming Soon";
+  const comingSoonSwitch = useSwitchCatalog(
+    comingSoonAllGames,
+    window.location.search,
+    true
+  );
   const switchList = useSwitchList(isSwitchList, {
     route: currentPath,
     sort: listSort,
@@ -605,6 +618,8 @@ useEffect(() => {
   if (isSwitchList && switchList.rows.length) lastSwitchRowsRef.current = switchList.rows;
   const switchRows = isSwitchList
     ? switchList.rows
+    : comingSoonAllGames && comingSoonSwitch.rows.length
+    ? comingSoonSwitch.rows
     : switchCatalog.length ? switchCatalog : lastSwitchRowsRef.current;
   const switchCover = useMemo(
     () => switchList.cover || popularCover(switchRows) || switchRows[0]?.Image
@@ -956,11 +971,13 @@ useEffect(() => {
   const GameGridProps = {
     waitingForSteam: ((isSteamList && steamList.loading && !steamList.error) || (partial && Boolean(searchQuery || publisherFilter || deckFilter || lowFilter ||
       filterField || latestDropDown !== "Popular" || priceRangeDropDown !== "All Price Range"))),
-    waitingForSwitch: isSwitchList && switchList.loading && !switchList.error,
+    waitingForSwitch: (isSwitchList && switchList.loading && !switchList.error)
+      || (comingSoonAllGames && comingSoonSwitch.loading && !comingSoonSwitch.error),
     steamError: isSteamList && steamList.error,
     onSteamRetry: steamList.retry,
-    switchError: isSwitchList && switchList.error,
-    onSwitchRetry: switchList.retry,
+    switchError: (isSwitchList && switchList.error)
+      || (comingSoonAllGames && comingSoonSwitch.error),
+    onSwitchRetry: isSwitchList ? switchList.retry : comingSoonSwitch.retry,
     waitingForPlaystation: isPlaystationList && playstationList.loading && !playstationList.error,
     playstationError: isPlaystationList && playstationList.error,
     onPlaystationRetry: playstationList.retry,

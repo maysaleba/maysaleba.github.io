@@ -1,5 +1,6 @@
 import { genreFilterTokens, genreMatchesFilter } from "./catalogGenres";
 import { CONTENT_TYPE_VALUES } from "./catalogQuery";
+import { isComingSoon } from "./catalogSorting";
 import { isSwitchFreeGame } from "./switchPrices";
 
 const DLC_MARKERS = new Set(["INDIVIDUAL", "DLC", "BUNDLE"]);
@@ -179,6 +180,8 @@ export function matchesCatalogFilters(review, context, helpers) {
     ) return false;
     if (regionFilter.exclude.length && regionFilter.exclude.includes(cheapestRegion)) return false;
   }
+
+  if (latestDropDown === "Coming Soon" && !isComingSoon(review)) return false;
 
   if (isSteam) {
     if (deckFilter && (review.steam_deck_status || "Unknown") !== deckFilter) return false;

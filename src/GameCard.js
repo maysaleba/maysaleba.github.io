@@ -110,6 +110,7 @@ const GameCard = ({
   IsPS4,
   IsPS5,
   LowStatuses,
+  hideBundleBadge = false,
 }) => {
 
 
@@ -636,7 +637,7 @@ else if (PlusPrice === 202020) {
       );
 
 
-      } else if (props.esrbrating === "ROM Bundle") {
+      } else if (props.esrbrating === "ROM Bundle" && !props.hideBundleBadge) {
       return (
         <>
         <span className="d-flex justify-content float-start opencritic-container2 img-responsive nbadges nintendo"></span>
@@ -801,7 +802,7 @@ function PlatformOverlay({ title, slug, isps4, isps5 }) {
     score={Score}
     discount={displayDiscount}
     switch2={Slug.includes("switch-2")}
-    badge={<PlatformBadge hasBadge={Platform} esrbrating={ESRBRating} slug={Slug} />}
+    badge={<PlatformBadge hasBadge={Platform} esrbrating={ESRBRating} slug={Slug} hideBundleBadge={hideBundleBadge} />}
     overlay={<PlatformOverlay slug={Slug} isps4={IsPS4} isps5={IsPS5} title={Title} />}
   >
             {showOriginalStrike && (

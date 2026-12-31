@@ -97,6 +97,45 @@ const priceContext = (priceRangeDropDown, priceRangeLow, priceRangeField, exclus
     saleStatus: {},
   });
 
+test("Coming Soon filter keeps only future release dates across platforms", () => {
+  const comingSoon = createCatalogFilterContext({
+    filterField: "",
+    searchQuery: "",
+    publisherFilter: "",
+    routePlatformField: "",
+    priceRangeDropDown: "All Price Range",
+    priceRangeField: 99999,
+    priceRangeLow: 0,
+    priceRangeLowExclusive: false,
+    regionFilter: { include: [], available: [], exclude: [] },
+    latestDropDown: "Coming Soon",
+    deckFilter: "",
+    lowFilter: "",
+    typeFilter: undefined,
+    rates: {},
+    saleStatus: {},
+  });
+  const futureSwitch = {
+    ...game("Nintendo Switch"), ReleaseDate: "2099-01-15T00:00:00.000Z",
+  };
+  const pastSwitch = {
+    ...game("Nintendo Switch"), ReleaseDate: "2000-01-15T00:00:00.000Z",
+  };
+  const noDate = { ...game("Nintendo Switch"), ReleaseDate: "0000-00-00" };
+  const futureSteam = {
+    ...game("Steam"), slug: "steam-1", ReleaseDate: "15 Jan, 2099",
+  };
+  const pastSteam = {
+    ...game("Steam"), slug: "steam-2", ReleaseDate: "15 Jan, 2000",
+  };
+
+  expect(matchesCatalogFilters(futureSwitch, comingSoon, helpers)).toBe(true);
+  expect(matchesCatalogFilters(futureSteam, comingSoon, helpers)).toBe(true);
+  expect(matchesCatalogFilters(pastSwitch, comingSoon, helpers)).toBe(false);
+  expect(matchesCatalogFilters(noDate, comingSoon, helpers)).toBe(false);
+  expect(matchesCatalogFilters(pastSteam, comingSoon, helpers)).toBe(false);
+});
+
 test("free price filter shows only zero-priced games", () => {
   const freeSwitch = {
     platform: "Nintendo Switch", Title: "Free Switch", genre: "Action",

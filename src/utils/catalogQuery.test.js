@@ -8,6 +8,7 @@ import {
   readPriceParam,
   readQueryParam,
   readSaleScope,
+  readSortParam,
 } from "./catalogQuery";
 
 test("normalizePathname strips trailing slashes for route matching", () => {
@@ -25,6 +26,13 @@ test("catalog query param readers", () => {
   expect(readLowFilter(new URLSearchParams("low=bogus"))).toBe("");
   expect(readDeckFilter(params)).toBe("Verified");
   expect(readQueryParam(params, "s")).toBe("god of war");
+});
+
+test("sort param defaults to Popular and maps the old Latest Release label", () => {
+  expect(readSortParam(new URLSearchParams(""))).toBe("Popular");
+  expect(readSortParam(new URLSearchParams("sort=New+Releases"))).toBe("New Releases");
+  expect(readSortParam(new URLSearchParams("sort=Coming+Soon"))).toBe("Coming Soon");
+  expect(readSortParam(new URLSearchParams("sort=Latest+Release"))).toBe("New Releases");
 });
 
 test("price param keeps open-ended plus labels and the Free option", () => {

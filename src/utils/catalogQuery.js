@@ -25,6 +25,20 @@ export function readQueryParam(params, key, defaultValue = "") {
   return decodeURIComponent(raw.replace(/\+/g, " "));
 }
 
+// The sort option was renamed from "Latest Release" to "New Releases"; keep
+// old bookmarks and shared links working.
+const SORT_ALIASES = { "Latest Release": "New Releases" };
+
+export function normalizeSortLabel(value) {
+  const label = String(value || "").trim();
+  if (!label) return "Popular";
+  return SORT_ALIASES[label] || label;
+}
+
+export function readSortParam(params) {
+  return normalizeSortLabel(readQueryParam(params, "sort", "Popular"));
+}
+
 // Price labels such as "P3001+" carry a plus sign; buildCatalogQuery writes it
 // as %2B, and a literal '+' in a typed URL is decoded by URLSearchParams as a
 // space. Keep the open-ended label intact instead of falling back to Any price.

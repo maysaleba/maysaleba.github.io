@@ -10,6 +10,7 @@ import {
   readPriceParam,
   readQueryParam,
   readSaleScope,
+  readSortParam,
 } from "../utils/catalogQuery";
 
 function readCatalogQuery() {
@@ -22,7 +23,7 @@ function readCatalogQuery() {
     search: readQueryParam(params, "s", ""),
     publisher: readQueryParam(params, "publisher", ""),
     genre: readQueryParam(params, "genre", "All Genres"),
-    sort: readQueryParam(params, "sort", "Popular"),
+    sort: readSortParam(params),
     price: readPriceParam(params),
     region: {
       include: regionIn.length ? regionIn : regionLegacy ? [regionLegacy] : [],

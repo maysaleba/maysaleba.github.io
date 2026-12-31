@@ -78,17 +78,17 @@ test("Switch home sections use dedicated chunk files", () => {
     route: "/switch", platforms: ["Switch", "Switch 2"], sort: "New Discounts",
     homeNewDiscountsChunkCount: 5, page: 11,
   })).toEqual({ kind: "chunk", offset: 400, path: `${root}/home-new-discounts-1.json.gz` });
-  // Per-platform latest release sections.
+  // Per-platform new releases sections.
   expect(switchListSource({
-    route: "/switch", sort: "Latest Release", showAll: true, homeLatestSwitchChunkCount: 5,
+    route: "/switch", sort: "New Releases", showAll: true, homeLatestSwitchChunkCount: 5,
   })).toEqual({ kind: "chunk", offset: 0, path: `${root}/home-latest-switch-0.json.gz` });
   expect(switchListSource({
-    route: "/switch-2", sort: "Latest Release", showAll: true,
+    route: "/switch-2", sort: "New Releases", showAll: true,
     homeLatestSwitch2ChunkCount: 4, page: 11,
   })).toEqual({ kind: "chunk", offset: 400, path: `${root}/home-latest-switch2-1.json.gz` });
   // Past the exported chunks the full catalog is the fallback.
   expect(switchListSource({
-    route: "/switch", sort: "Latest Release", showAll: true, homeLatestSwitchChunkCount: 5,
+    route: "/switch", sort: "New Releases", showAll: true, homeLatestSwitchChunkCount: 5,
     page: 51,
   })).toEqual({ kind: "all", offset: 0, path: `${root}/catalog-all.json.gz` });
   // Filters and searches keep using the full catalog.

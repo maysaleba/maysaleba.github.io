@@ -25,7 +25,7 @@ const SWITCH_TRENDING_QUERY = "?platforms=Switch%2CSwitch+2&sort=Popular&show=al
 // (built from deals) still applies on the all-games /switch route.
 const SWITCH_NEW_QUERY = "?platforms=Switch%2CSwitch+2&sort=New+Discounts&show=sale";
 const NEW_QUERY = "?sort=New+Discounts";
-const LATEST_QUERY = "?sort=Latest+Release&show=all";
+const LATEST_QUERY = "?sort=New+Releases&show=all";
 
 const PLAYSTATION_SYSTEM = {
   key: "playstation", label: "PlayStation", icon: "bi:playstation", route: "/playstation",
@@ -141,6 +141,7 @@ function ConsoleCard({ review, datam }) {
       Discount={review.PercentOff}
       Genre={review.genre}
       Platform={review.platform}
+      hideBundleBadge
     />
   );
 }

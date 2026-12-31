@@ -237,7 +237,7 @@ export function switchListSource({
           offset: chunk * SWITCH_CHUNK_SIZE,
         };
       }
-    } else if (singleRouteSelection && sort === "Latest Release" && showAll) {
+    } else if (singleRouteSelection && sort === "New Releases" && showAll) {
       // Homepage New Switch / New Switch 2 sections.
       const chunkLimit = route === "/switch-2"
         ? homeLatestSwitch2ChunkCount
@@ -385,7 +385,7 @@ export function useSwitchList(active, options = {}) {
   const combinedSwitch = isCombinedSwitchSelection(options.platforms);
   const hasNonSwitchPlatform = normalizedPlatformSelection(options.platforms)
     .some((platform) => platform !== "switch" && platform !== "switch 2");
-  const isLatestRelease = options.sort === "Latest Release";
+  const isLatestRelease = options.sort === "New Releases";
   const allChunkCount = meta
     ? (isSwitch2 ? meta.switch2AllChunkCount : meta.allChunkCount) ?? 0
     : Infinity;

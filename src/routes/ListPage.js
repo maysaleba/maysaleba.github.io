@@ -12,6 +12,7 @@ import {
   readPriceParam,
   readQueryParam,
   readSaleScope,
+  readSortParam,
 } from "../utils/catalogQuery";
 
 function normalizePlatformSelection(queryPlatforms, routePlatform) {
@@ -87,7 +88,7 @@ export default function ListPage({ defaults, SearchCmpProps, GameGridProps, Helm
     const search = readQueryParam(params, "s", "");
     const publisher = readQueryParam(params, "publisher", "");
     const genre = readQueryParam(params, "genre", "All Genres");
-    const sort = readQueryParam(params, "sort", "Popular");
+    const sort = readSortParam(params);
     const price = readPriceParam(params);
     const regionIn = parseRegionList(params.get("regionIn"));
     const regionEx = parseRegionList(params.get("regionEx"));
