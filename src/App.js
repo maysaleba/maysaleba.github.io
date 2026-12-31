@@ -350,22 +350,6 @@ useEffect(() => {
   const isSteamRoute = isSteamList || currentPath.startsWith("/steam/");
   const isSwitchList = currentPath === "/switch" || currentPath === "/switch-2";
   const isPlaystationList = currentPath === "/playstation";
-  useEffect(() => {
-    if (!isSwitchList && !isPlaystationList && !isSteamList) return undefined;
-    const connection = typeof navigator !== "undefined" ? navigator.connection : null;
-    if (connection?.saveData) return undefined;
-    const run = () => {
-      if (isSwitchList) prefetchSwitchFilterData();
-      else if (isPlaystationList) prefetchPlaystationFilterData();
-      else if (isSteamList) prefetchSteamFilterData();
-    };
-    if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function") {
-      const id = window.requestIdleCallback(run, { timeout: 2500 });
-      return () => window.cancelIdleCallback(id);
-    }
-    const timer = window.setTimeout(run, 1200);
-    return () => window.clearTimeout(timer);
-  }, [isSwitchList, isPlaystationList, isSteamList]);
   const prevRouteRef = useRef(currentPath);
   const routeChanged = prevRouteRef.current !== currentPath;
   useEffect(() => {
@@ -797,6 +781,26 @@ useEffect(() => {
   const listReady = (!isSteamList || !steamList.loading)
     && (!isSwitchList || !switchList.loading)
     && (!isPlaystationList || !playstationList.loading);
+  // Once the initial chunked view has painted, warm the full catalog and sale
+  // statuses in idle time so the first filter/search change does not wait for
+  // the download. Wait for listReady so the prefetch never competes with the
+  // first-page chunk request.
+  useEffect(() => {
+    if (!listReady || (!isSwitchList && !isPlaystationList && !isSteamList)) return undefined;
+    const connection = typeof navigator !== "undefined" ? navigator.connection : null;
+    if (connection?.saveData) return undefined;
+    const run = () => {
+      if (isSwitchList) prefetchSwitchFilterData();
+      else if (isPlaystationList) prefetchPlaystationFilterData();
+      else if (isSteamList) prefetchSteamFilterData();
+    };
+    if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(run, { timeout: 2500 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = window.setTimeout(run, 1200);
+    return () => window.clearTimeout(timer);
+  }, [listReady, isSwitchList, isPlaystationList, isSteamList]);
   const jumpPage = React.useCallback((next) => {
     const target = Math.max(1, Number(next) || 1);
     // While chunked data is loading the total is unknown; keep the requested
