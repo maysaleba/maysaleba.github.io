@@ -790,6 +790,9 @@ useEffect(() => {
     const connection = typeof navigator !== "undefined" ? navigator.connection : null;
     if (connection?.saveData) return undefined;
     const run = () => {
+      // Cards rebuilt from the full catalog without embedded LowStatuses read
+      // the shared sale-status cache, so warm both platform status files too.
+      loadSaleStatus().catch(() => ({}));
       if (isSwitchList) prefetchSwitchFilterData();
       else if (isPlaystationList) prefetchPlaystationFilterData();
       else if (isSteamList) prefetchSteamFilterData();
