@@ -381,7 +381,7 @@ const About = () => {
           <Card.Header className="content-header">
             <strong>Table of Contents</strong>
           </Card.Header>
-          <Card.Body>
+          <Card.Body className="faq-toc">
             <div style={{ fontWeight: "bold" }}>
               <a href="#nintendo-switch" className="giftcardlink">
                 Nintendo Switch

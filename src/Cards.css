@@ -316,6 +316,20 @@ a.giftcardlink::after {
   content: none;
 }
 
+/* FAQ table of contents: quiet at rest, clear affordance on hover/focus */
+.faq-toc a.giftcardlink {
+  text-decoration: none !important;
+  transition: color 0.12s ease;
+}
+
+.faq-toc a.giftcardlink:hover,
+.faq-toc a.giftcardlink:focus-visible {
+  color: var(--button-bg) !important;
+  text-decoration: underline !important;
+  text-decoration-color: currentColor !important;
+  text-decoration-thickness: 1px;
+}
+
 a.origprice {
     color: #ffffff !important;
     font-weight:  bold;
@@ -2123,8 +2137,10 @@ label:focus,
   object-fit: cover; /* Makes sure the image covers the area without distortion */
 }
 
-.card-title{
+.card-title,
+.card-title.h5{
   font-size: 16px !important;
+  font-weight: 600;
 }
 
 /* Tighten list cards: the text block hugs the cover's width and sits closer
