@@ -247,6 +247,24 @@ function CatalogLoader() {
     : playstationRowsRef.current;
   const homeLoading = isHome
     && (homeSwitch.loading || homeSteam.loading || homePlaystation.loading);
+  // A search submitted from the home page opens /allgames and needs the full
+  // Switch + PlayStation catalogs. Warm them in idle time once the home page
+  // has painted so the first search does not wait on the download.
+  useEffect(() => {
+    if (!isHome || homeLoading) return undefined;
+    const connection = typeof navigator !== "undefined" ? navigator.connection : null;
+    if (connection?.saveData) return undefined;
+    const run = () => {
+      prefetchSwitchFilterData();
+      prefetchPlaystationFilterData();
+    };
+    if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(run, { timeout: 3000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = window.setTimeout(run, 1500);
+    return () => window.clearTimeout(timer);
+  }, [isHome, homeLoading]);
   // On the home page, a missing home.json.gz falls back to the full catalog.
   // Do not hold the whole page for that fallback: healthy panels render right
   // away and the affected panel shows its own loading or error notice.
