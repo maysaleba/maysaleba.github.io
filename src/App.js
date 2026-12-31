@@ -391,6 +391,8 @@ function deriveRowPricing(review, datam) {
   return derived;
 }
 
+const LIST_ROUTES = ["/allgames", "/switch", "/switch-2", "/playstation", "/steam"];
+
 function CatalogApp({ steamCatalog, switchCatalog, playstationCatalog = [], homeSwitch = null, homeSteam = null, homePlaystation = null, partial, catalogIssues = [], homeStatus = null, saleScope = "", setSaleScope = () => {} }) {
 useEffect(() => {
   if ("scrollRestoration" in window.history) {
@@ -412,6 +414,42 @@ useEffect(() => {
   useEffect(() => {
     prevRouteRef.current = currentPath;
   }, [currentPath]);
+
+  // Route changes into a list (for example submitting a search from the home
+  // page) can arrive with the full catalog already cached, so the heavy sort
+  // and filter would run synchronously before anything paints. Hold the
+  // computed rows for two frames so the list shell shows its result-area
+  // loading state first, matching the deferred filter behavior.
+  const [settledPath, setSettledPath] = useState(() =>
+    LIST_ROUTES.includes(currentPath) ? "" : currentPath
+  );
+  const routePending = LIST_ROUTES.includes(currentPath) && settledPath !== currentPath;
+  useEffect(() => {
+    if (settledPath === currentPath) return undefined;
+    if (!LIST_ROUTES.includes(currentPath)) {
+      setSettledPath(currentPath);
+      return undefined;
+    }
+    let cancelled = false;
+    let first = 0;
+    let second = 0;
+    const schedule = typeof requestAnimationFrame === "function"
+      ? requestAnimationFrame
+      : (fn) => setTimeout(fn, 16);
+    const cancel = typeof cancelAnimationFrame === "function"
+      ? cancelAnimationFrame
+      : clearTimeout;
+    first = schedule(() => {
+      second = schedule(() => {
+        if (!cancelled) setSettledPath(currentPath);
+      });
+    });
+    return () => {
+      cancelled = true;
+      cancel(first);
+      cancel(second);
+    };
+  }, [currentPath, settledPath]);
 
   // ---------------- helper to decode '+' → space ----------------
 
@@ -626,10 +664,10 @@ useEffect(() => {
   // "All games" shows off-sale Switch cards (catalog-all.json.gz); the default
   // deals views keep filtering them out.
   const switchDeals = useMemo(
-    () => switchRows.filter(
+    () => routePending ? [] : switchRows.filter(
       (review) => showAllSwitchGames || review.SaleStarted !== "0000-00-00"
     ),
-    [switchRows, showAllSwitchGames]
+    [switchRows, showAllSwitchGames, routePending]
   );
 
   // ---------- PLAYSTATION DATA (chunked list view) ----------
@@ -654,7 +692,7 @@ useEffect(() => {
     : playstationCatalog.length
     ? playstationCatalog
     : lastPlaystationRowsRef.current;
-  const playstationDeals = useMemo(() => playstationRows
+  const playstationDeals = useMemo(() => routePending ? [] : playstationRows
     .map((review) => ({
       ...review,
 
@@ -683,7 +721,7 @@ useEffect(() => {
         review.SaleStarted !== undefined &&
         review.Publisher !== undefined &&
         review.genre !== undefined
-    ), [playstationRows]);
+    ), [playstationRows, routePending]);
   const playstationCover = useMemo(
     () => playstationList.cover || popularCover(playstationDeals)
       || popularCover(homePlaystation?.trending || []) || homePlaystation?.trending?.[0]?.Image,
@@ -811,6 +849,7 @@ useEffect(() => {
     ? playstationDeals
     : null;
   let filteredReviews = useMemo(() => {
+    if (routePending) return [];
     if (switchChunkRows) return switchChunkRows;
     if (playstationChunkRows) return playstationChunkRows;
     const filterContext = createCatalogFilterContext({
@@ -863,6 +902,7 @@ useEffect(() => {
       saleStatus,
       deferredLatestDropDown,
       isDeepSale,
+      routePending,
     ]);
 
   // Chunked Steam/Switch/PlayStation pages carry the full catalog total in
@@ -978,7 +1018,7 @@ useEffect(() => {
     waitingForPlaystation: isPlaystationList && playstationList.loading && !playstationList.error,
     playstationError: isPlaystationList && playstationList.error,
     onPlaystationRetry: playstationList.retry,
-    filterPending,
+    filterPending: filterPending || routePending,
     catalogNotices,
     clearPriceRange,
     priceRangeDropDown,
