@@ -116,6 +116,7 @@ const GameCard = ({
   hideBundleBadge = false,
   compactTags = false,
   showWatchToggle = false,
+  listLayout = false,
 }) => {
 
 
@@ -811,6 +812,8 @@ function PlatformOverlay({ title, slug, isps4, isps5 }) {
     image={Image}
     title={formattedTitle}
     score={Score}
+    coverScore={listLayout}
+    inlineMeta={listLayout}
     discount={displayDiscount}
     switch2={Slug.includes("switch-2")}
     compactTags={compactTags}

@@ -1,6 +1,7 @@
 ﻿import {
   CATALOG_PRESETS,
   catalogPlatformSelection,
+  defaultPresetFilters,
   isCatalogPresetActive,
   presetPlatformLabel,
   presetPriceBounds,
@@ -12,20 +13,23 @@
 const labelsFor = (...args) => visibleCatalogPresets(...args).map((preset) => preset.label);
 const presetById = (id) => CATALOG_PRESETS.find((preset) => preset.id === id);
 const SWITCH_PRESETS = ["Best PH Deals", "Below P1000", "Historical Lows"];
-const STEAM_PLAYSTATION_PRESETS = ["Best Deals", "Below P1000", "Historical Lows"];
+const STEAM_PLAYSTATION_PRESETS = ["Below P1000", "Historical Lows"];
+
+test("only shortcut presets are exposed", () => {
+  expect(CATALOG_PRESETS.map((preset) => preset.id))
+    .toEqual(["best-ph-deals", "below-p1000", "historical-lows"]);
+});
 
 test("preset row adapts to the selected platform", () => {
   expect(labelsFor("Switch", "Switch")).toEqual(SWITCH_PRESETS);
   expect(labelsFor("Switch 2", "Switch 2")).toEqual(SWITCH_PRESETS);
   expect(labelsFor(["Switch", "Switch 2"], "2 Platforms")).toEqual(SWITCH_PRESETS);
-  // An empty selection lists every console platform, so Switch presets apply.
-  expect(labelsFor("", "All Platforms")).toEqual(SWITCH_PRESETS);
+  // All Platforms (empty selection) hides the Switch-scoped Best PH Deals.
+  expect(labelsFor("", "All Platforms")).toEqual(STEAM_PLAYSTATION_PRESETS);
   expect(labelsFor("Playstation", "Playstation")).toEqual(STEAM_PLAYSTATION_PRESETS);
   expect(labelsFor("Steam", "Steam")).toEqual(STEAM_PLAYSTATION_PRESETS);
-  // Mixed console selections show both platform-scoped presets.
-  expect(labelsFor(["Switch", "Playstation"], "2 Platforms")).toEqual([
-    "Best PH Deals", "Best Deals", "Below P1000", "Historical Lows",
-  ]);
+  // Mixed console selections keep Best PH Deals because Switch is included.
+  expect(labelsFor(["Switch", "Playstation"], "2 Platforms")).toEqual(SWITCH_PRESETS);
   expect(catalogPlatformSelection("", "Steam")).toEqual(["Steam"]);
   expect(catalogPlatformSelection(["Switch", "Steam"])).toEqual(["Steam"]);
 });
@@ -43,15 +47,22 @@ test("Best PH Deals keeps Switch platforms and narrows mixed selections", () => 
   expect(presetPlatformLabel(["Switch"])).toBe("Switch");
 });
 
-test("Best Deals resolves to the Steam or PlayStation selection", () => {
-  const bestDeals = presetById("best-deals");
-  expect(resolvePresetPlatforms(bestDeals, "Steam", "Steam")).toEqual(["Steam"]);
-  expect(resolvePresetPlatforms(bestDeals, "Playstation", "Playstation")).toEqual(["Playstation"]);
-  expect(resolvePresetPlatforms(bestDeals, ["Switch", "Playstation"], "2 Platforms"))
-    .toEqual(["Playstation"]);
-  // Any-platform presets leave whatever platform the page shows untouched.
+test("any-platform presets leave the platform selection untouched", () => {
   expect(resolvePresetPlatforms(presetById("below-p1000"), "Steam", "Steam")).toBeNull();
   expect(resolvePresetPlatforms(presetById("historical-lows"), "", "All Platforms")).toBeNull();
+});
+
+test("defaultPresetFilters returns fresh preset-owned defaults", () => {
+  const defaults = defaultPresetFilters();
+  expect(defaults).toEqual({
+    region: { include: [], available: [], exclude: [] },
+    sort: "Popular",
+    saleScope: "",
+    price: "All Price Range",
+    low: "",
+  });
+  defaults.region.include.push("PH");
+  expect(defaultPresetFilters().region.include).toEqual([]);
 });
 
 test("applying a preset resets every preset-owned filter it does not set", () => {
@@ -68,13 +79,6 @@ test("applying a preset resets every preset-owned filter it does not set", () =>
     saleScope: "",
     price: "All Price Range",
     low: "new_low",
-  });
-  expect(resolvePresetFilters(presetById("best-deals"))).toEqual({
-    region: { include: [], available: [], exclude: [] },
-    sort: "Best Deals",
-    saleScope: "",
-    price: "All Price Range",
-    low: "",
   });
   expect(presetPriceBounds(presetById("below-p1000"))).toEqual([0, 1000]);
   expect(presetPriceBounds(presetById("historical-lows"))).toEqual([0, Number.POSITIVE_INFINITY]);
@@ -124,27 +128,4 @@ test("only the preset whose full combination is applied reports active", () => {
     lowFilter: "new_low",
     priceRangeDropDown: "P0-1,000",
   })).toBe(false);
-
-  const steamBase = {
-    ...switchBase,
-    platformField: "Steam",
-    platformDropDown: "Steam",
-    effectiveSaleScope: "sale",
-    defaultSaleScope: "sale",
-  };
-  const bestDeals = presetById("best-deals");
-  expect(isCatalogPresetActive(bestDeals, { ...steamBase, latestDropDown: "Best Deals" })).toBe(true);
-  expect(isCatalogPresetActive(bestDeals, steamBase)).toBe(false);
-  expect(isCatalogPresetActive(bestDeals, {
-    ...steamBase,
-    latestDropDown: "Best Deals",
-    priceRangeDropDown: "P0-1,000",
-  })).toBe(false);
-  // A Steam search defaults the scope to "all" instead of the route default.
-  expect(isCatalogPresetActive(bestDeals, {
-    ...steamBase,
-    latestDropDown: "Best Deals",
-    searchQuery: "hades",
-    effectiveSaleScope: "all",
-  })).toBe(true);
 });

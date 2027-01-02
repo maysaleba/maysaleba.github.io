@@ -44,8 +44,37 @@ export function MetacriticScore({ score, label, href }) {
   );
 }
 
-export default function DealCard({ image, onImageError, lazy, backdrop = true, placeholder = true, title, score, scoreLabel, badge, overlay, discount, switch2, lowStatus, compactTags = false, meta, children }) {
+export default function DealCard({
+  image,
+  onImageError,
+  lazy,
+  backdrop = true,
+  placeholder = true,
+  title,
+  score,
+  scoreLabel,
+  badge,
+  overlay,
+  discount,
+  switch2,
+  lowStatus,
+  compactTags = false,
+  coverScore = false,
+  inlineMeta = false,
+  meta,
+  children,
+}) {
   const lowTag = LOW_TAGS[lowStatus];
+  const scoreValue = Number(score);
+  const hasScore = Number.isFinite(scoreValue) && scoreValue > 0;
+  const scoreNode = <MetacriticScore score={score} label={scoreLabel} />;
+  const metaNode = meta && <span className="card-meta-sale">{meta}</span>;
+  // Home rows reserve the metadata line even when empty (so titles line up).
+  // List cards put the score on the cover and the countdown in the price row,
+  // so they drop the metadata row entirely when nothing stays in it.
+  const scoreInRow = !coverScore && hasScore;
+  const metaInRow = !inlineMeta && Boolean(meta);
+  const showMetaRow = (!coverScore && !inlineMeta) || scoreInRow || metaInRow;
   return (
     <Card className={`border-0 ${switch2 ? "switch2-card" : ""}`}>
       {switch2 && <Switch2Badge className="platform-top-badge-outside" />}
@@ -55,16 +84,20 @@ export default function DealCard({ image, onImageError, lazy, backdrop = true, p
           {badge}
         </Card.ImgOverlay>
         {overlay}
+        {coverScore && <span className="card-score-overlay">{scoreNode}</span>}
       </div>
       <Card.Body>
-        <div className="card-meta-row">
-          <MetacriticScore score={score} label={scoreLabel} />
-          {meta && <span className="card-meta-sale">{meta}</span>}
-        </div>
+        {showMetaRow && (
+          <div className="card-meta-row">
+            {scoreInRow && scoreNode}
+            {metaInRow && metaNode}
+          </div>
+        )}
         <Card.Title className="card-title">{title}</Card.Title>
         <Card.Text className="card-text">
           {discount ? <Badge pill bg="danger">-{discount}</Badge> : null}
           {children}
+          {inlineMeta && metaNode}
           {lowTag && (
             <Badge bg={lowTag.bg} className={lowTag.className} title={lowTag.title}>
               {compactTags ? lowTag.shortLabel : lowTag.label}

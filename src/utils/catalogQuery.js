@@ -67,6 +67,70 @@ export function parsePlatformList(value) {
   return selected.includes("Steam") ? ["Steam"] : selected;
 }
 
+// Platform choices offered by the search bar picker (the old home page pills).
+export const SEARCH_PLATFORM_KEYS = ["all", "switch", "playstation", "steam"];
+
+// Normalizes a home platform key, list platform filter value ("Switch 2",
+// ["Switch", "Switch 2"], "Playstation", ...) or platform label to the search
+// bar platform key. Unknown or empty values mean every console ("all").
+export function searchPlatformKey(value) {
+  if (Array.isArray(value)) return searchPlatformKey(value[0] || "");
+  const key = String(value || "").trim().toLowerCase();
+  if (key === "switch" || key === "switch 2" || key === "nintendo switch" || key === "nintendo switch 2") {
+    return "switch";
+  }
+  if (key === "playstation" || key === "playstation 4" || key === "playstation 5") {
+    return "playstation";
+  }
+  if (key === "steam") return "steam";
+  return "all";
+}
+
+// Destination for a submitted search. An explicit platformChoice (the search
+// bar picker on a list page) wins; on the home page the selected platform key
+// decides; list routes without a picker choice keep their own platform (a
+// combined Switch 1 + Switch 2 selection stays combined).
+export function resolveSearchTarget({
+  pathname = "/",
+  homePlatform = "",
+  platforms = "",
+  platformChoice = "",
+} = {}) {
+  const path = normalizePathname(pathname);
+  const routeTarget = (targetPath, platformField) => ({
+    pathname: targetPath,
+    platforms: [],
+    platformField,
+    platformLabel: platformField || "All Platforms",
+  });
+  const switchTarget = (targetPath, selected) => ({
+    pathname: targetPath,
+    platforms: selected,
+    platformField: selected,
+    platformLabel: selected.length > 1 ? `${selected.length} Platforms` : selected[0],
+  });
+  const choiceTarget = (key) => {
+    if (key === "switch") return switchTarget("/switch", ["Switch", "Switch 2"]);
+    if (key === "playstation") return routeTarget("/playstation", "Playstation");
+    if (key === "steam") return routeTarget("/steam", "Steam");
+    return routeTarget("/allgames", "");
+  };
+
+  if (platformChoice) return choiceTarget(searchPlatformKey(platformChoice));
+
+  if (path === "/") return choiceTarget(searchPlatformKey(homePlatform));
+  if (path === "/steam") return routeTarget("/steam", "Steam");
+  if (path === "/playstation") return routeTarget("/playstation", "Playstation");
+  if (path === "/switch" || path === "/switch-2") {
+    const selected = parsePlatformList(Array.isArray(platforms) ? platforms.join(",") : platforms);
+    if (selected.includes("Switch") && selected.includes("Switch 2")) {
+      return switchTarget(path, ["Switch", "Switch 2"]);
+    }
+    return routeTarget(path, path === "/switch" ? "Switch" : "Switch 2");
+  }
+  return routeTarget("/allgames", "");
+}
+
 export function parseTypeList(value) {
   const requested = String(value || "")
     .split(",")
@@ -84,56 +148,39 @@ export function isDefaultTypeFilter(typeFilter) {
   );
 }
 
-// Page heading shown above the card list, derived from the active filters.
-// Specific sort combinations mirror the home sections (e.g. Trending Switch
-// Games, New PlayStation Discounts); any other sort falls back to the default
-// heading for the selected platform(s). With no platform filter ("All
-// Platforms") the heading is "All Console Games"; mixed console selections
-// have no heading. While a search is active the heading stays in place but
-// uses the plain platform heading, since results are search matches rather
-// than trending/new lists.
-export function catalogListHeading({
-  platformField,
-  latestDropDown = "Popular",
-  searchQuery = "",
-} = {}) {
-  const searching = Boolean(String(searchQuery || "").trim());
-  const selected = (Array.isArray(platformField)
+// Page heading shown above the card list: the platform name for the current
+// selection. One platform per name ("Switch Games"), Switch 1 + Switch 2
+// together as "Switch Games", other console combinations joined with "&"
+// ("Switch & PlayStation Games"), and every console (or none selected, the
+// "All Platforms" view) as "All Console Games".
+const PLATFORM_HEADING_LABELS = {
+  "switch": "Switch",
+  "switch 2": "Switch 2",
+  "playstation": "PlayStation",
+  "steam": "Steam",
+};
+
+export function catalogListHeading({ platformField } = {}) {
+  const selected = [...new Set((Array.isArray(platformField)
     ? platformField
     : platformField ? [platformField] : [])
-    .map((platform) => String(platform).trim().toLowerCase());
-  const sortHeading = (popular, newDiscounts, newReleases = "") => {
-    if (searching) return "";
-    if (latestDropDown === "Popular") return popular;
-    if (latestDropDown === "New Discounts") return newDiscounts;
-    if (latestDropDown === "New Releases") return newReleases;
-    return "";
-  };
+    .map((platform) => String(platform).trim().toLowerCase())
+    .filter(Boolean))];
+  if (selected.length === 0) return "All Console Games";
+  if (selected.length === 1) {
+    const label = PLATFORM_HEADING_LABELS[selected[0]];
+    return label ? `${label} Games` : "";
+  }
   const bothSwitch = selected.length === 2
     && selected.includes("switch")
     && selected.includes("switch 2");
-  if (bothSwitch) {
-    return sortHeading("Trending Switch Games", "New Switch Discounts") || "Switch Games";
-  }
-  if (selected.length === 1) {
-    const platform = selected[0];
-    if (platform === "playstation") {
-      return sortHeading("Trending PlayStation Games", "New PlayStation Discounts")
-        || "PlayStation Games";
-    }
-    if (platform === "steam") {
-      return sortHeading("Trending Steam Games", "New Steam Discounts") || "Steam Games";
-    }
-    if (platform === "switch") {
-      return sortHeading("", "", "New Switch Games") || "Switch Games";
-    }
-    if (platform === "switch 2") {
-      return sortHeading("", "", "New Switch 2 Games") || "Switch 2 Games";
-    }
-  }
-  // No platform filter selected = the full console catalog ("All Platforms").
-  if (selected.length === 0) return "All Console Games";
-  return "";
+  if (bothSwitch) return "Switch Games";
+  const consoles = ["switch", "switch 2", "playstation"];
+  if (consoles.every((platform) => selected.includes(platform))) return "All Console Games";
+  const labels = consoles
+    .filter((platform) => selected.includes(platform))
+    .map((platform) => PLATFORM_HEADING_LABELS[platform]);
+  return labels.length === selected.length ? `${labels.join(" & ")} Games` : "";
 }
 
 export function readLowFilter(params) {

@@ -15,6 +15,7 @@ import { initLocalWatchlist } from "./utils/watchlist";
   import { Link } from 'react-router-dom';
   import { buildCatalogQuery, catalogListHeading, isDefaultTypeFilter, normalizePathname } from './utils/catalogQuery';
   import {
+    defaultPresetFilters,
     isCatalogPresetActive,
     presetPlatformLabel,
     presetPriceBounds,
@@ -101,10 +102,13 @@ import { initLocalWatchlist } from "./utils/watchlist";
       lowFilter,
     };
     const applyPreset = (preset) => {
-      // Reset every preset-owned filter first so presets stay mutually
-      // exclusive: clicking one clears the combination of the previous one.
-      const filters = resolvePresetFilters(preset);
-      const platforms = resolvePresetPlatforms(preset, platformField, platformDropDown);
+      // Clicking the active preset again clears its filters back to the
+      // defaults (the platform selection stays as it is); otherwise reset
+      // every preset-owned filter first so presets stay mutually exclusive:
+      // clicking one clears the combination of the previous one.
+      const active = isCatalogPresetActive(preset, presetState);
+      const filters = active ? defaultPresetFilters() : resolvePresetFilters(preset);
+      const platforms = active ? null : resolvePresetPlatforms(preset, platformField, platformDropDown);
       if (platforms) {
         onPlatformChange?.(platforms.length > 1 ? platforms : platforms[0] || "");
         onPlatformDrop?.(presetPlatformLabel(platforms));
@@ -113,7 +117,9 @@ import { initLocalWatchlist } from "./utils/watchlist";
       onLatestChange?.(filters.sort);
       onLatestDrop?.(filters.sort);
       setSaleScope?.(filters.saleScope);
-      const [priceMin, priceMax] = presetPriceBounds(preset);
+      const [priceMin, priceMax] = active
+        ? [0, Number.POSITIVE_INFINITY]
+        : presetPriceBounds(preset);
       onPriceRangeBoundsChange?.(priceMin, priceMax);
       setLowFilter?.(filters.low);
     };
@@ -278,13 +284,14 @@ import { initLocalWatchlist } from "./utils/watchlist";
                     {pageData().map((review, key) => review.platform === "Steam" ? (
                       <div key={review.appid || key}>
                         <div className="game-card-cell">
-                          <SteamGameCard game={review} now={now} lazy={key >= 5} showWatchToggle />
+                          <SteamGameCard game={review} now={now} lazy={key >= 5} showWatchToggle listLayout />
                         </div>
                       </div>
                     ) : (
                       <div key={review.Slug || key}>
                         <GameCard
                           showWatchToggle
+                          listLayout
                           datam={datam}
                           LowStatuses={review.LowStatuses}
                           Score={review.SCORE}

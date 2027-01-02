@@ -28,7 +28,7 @@ export function steamLandscapeAssets(game) {
   return candidates.filter(Boolean);
 }
 
-export default function SteamGameCard({ game, now, lazy, landscape = false, compactTags = false, showWatchToggle = false }) {
+export default function SteamGameCard({ game, now, lazy, landscape = false, compactTags = false, showWatchToggle = false, listLayout = false }) {
   const preferred = landscape ? steamLandscapeAssets(game) : [];
   const { image, onImageError } = useSteamCover(game.image_url, preferred);
   return (
@@ -42,6 +42,7 @@ export default function SteamGameCard({ game, now, lazy, landscape = false, comp
         <DealCard
           lowStatus={game.low_status}
           compactTags={compactTags}
+          inlineMeta={listLayout}
           image={image} onImageError={onImageError} lazy={lazy}
           // Portrait grid covers fill their 2:3 frame, so the blurred backdrop is redundant.
           backdrop={landscape}

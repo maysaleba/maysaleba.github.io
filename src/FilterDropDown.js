@@ -317,8 +317,10 @@ const platformIcon = (platform) => {
     : priceRangeDropDown === "All Price Range" ? "Any price" : sliderLabel;
 
   // ---------- data sources (easy to extend) ----------
+// Sort options. New Discounts, New Releases, Best Deals and Coming Soon keep
+// their list-sort behavior (the home sections and links link with sort=...).
 const LATEST_OPTIONS = useMemo(
-  () => ["Popular", "Top Rated", "Best Deals", "New Discounts", "New Releases", "Coming Soon", "Price ↑", "Price ↓" ],
+  () => ["Popular", "Top Rated", "New Discounts", "New Releases", "Best Deals", "Coming Soon", "Price ↑", "Price ↓"],
   []
 );
 

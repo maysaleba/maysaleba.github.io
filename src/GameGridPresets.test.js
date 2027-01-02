@@ -96,21 +96,17 @@ test("Below P1000 sets the price range and resets the other preset filters", () 
   ReactDOM.unmountComponentAtNode(root);
 });
 
-test("Best Deals shows on Steam and PlayStation and sorts by Best Deals", () => {
+test("shortcut presets follow the selected platform", () => {
+  const SWITCH_PRESETS = ["Best PH Deals", "Below P1000", "Historical Lows"];
+  const OTHER_PRESETS = ["Below P1000", "Historical Lows"];
+
   const steamGrid = renderGrid({
     platformField: "Steam",
     platformDropDown: "Steam",
     effectiveSaleScope: "sale",
     defaultSaleScope: "sale",
   });
-  expect(steamGrid.presetLabels()).toEqual(["Best Deals", "Below P1000", "Historical Lows"]);
-  Simulate.click(steamGrid.presetButton("Best Deals"));
-  expect(steamGrid.handlers.onLatestChange).toHaveBeenCalledWith("Best Deals");
-  expect(steamGrid.handlers.onLatestDrop).toHaveBeenCalledWith("Best Deals");
-  expect(steamGrid.handlers.onPlatformChange).toHaveBeenCalledWith("Steam");
-  expect(steamGrid.handlers.onRegionChange).toHaveBeenCalledWith(EMPTY_REGION);
-  expect(steamGrid.handlers.onPriceRangeBoundsChange).toHaveBeenCalledWith(0, Number.POSITIVE_INFINITY);
-  expect(steamGrid.handlers.setLowFilter).toHaveBeenCalledWith("");
+  expect(steamGrid.presetLabels()).toEqual(OTHER_PRESETS);
   ReactDOM.unmountComponentAtNode(steamGrid.root);
 
   const playstationGrid = renderGrid({
@@ -119,22 +115,16 @@ test("Best Deals shows on Steam and PlayStation and sorts by Best Deals", () => 
     effectiveSaleScope: "sale",
     defaultSaleScope: "sale",
   });
-  expect(playstationGrid.presetLabels()).toEqual(["Best Deals", "Below P1000", "Historical Lows"]);
-  Simulate.click(playstationGrid.presetButton("Best Deals"));
-  expect(playstationGrid.handlers.onPlatformChange).toHaveBeenCalledWith("Playstation");
-  expect(playstationGrid.handlers.onLatestChange).toHaveBeenCalledWith("Best Deals");
+  expect(playstationGrid.presetLabels()).toEqual(OTHER_PRESETS);
   ReactDOM.unmountComponentAtNode(playstationGrid.root);
 
   const switchGrid = renderGrid();
-  expect(switchGrid.presetLabels()).toEqual(["Best PH Deals", "Below P1000", "Historical Lows"]);
+  expect(switchGrid.presetLabels()).toEqual(SWITCH_PRESETS);
   ReactDOM.unmountComponentAtNode(switchGrid.root);
 
-  // All Platforms lists every console, so the Steam preset is hidden there.
+  // All Platforms hides the Switch-scoped Best PH Deals preset.
   const allPlatformsGrid = renderGrid({ platformField: "", platformDropDown: "All Platforms" });
-  Simulate.click(allPlatformsGrid.presetButton("Best PH Deals"));
-  expect(allPlatformsGrid.handlers.onPlatformChange).toHaveBeenCalledWith(["Switch", "Switch 2"]);
-  expect(allPlatformsGrid.handlers.onPlatformDrop).toHaveBeenCalledWith("2 Platforms");
-  expect(allPlatformsGrid.presetLabels()).toEqual(["Best PH Deals", "Below P1000", "Historical Lows"]);
+  expect(allPlatformsGrid.presetLabels()).toEqual(OTHER_PRESETS);
   ReactDOM.unmountComponentAtNode(allPlatformsGrid.root);
 });
 
@@ -143,6 +133,40 @@ test("preset buttons have no icons", () => {
   expect(root.querySelectorAll(".preset-toggle .filter-toggle-icon")).toHaveLength(0);
   expect(root.querySelectorAll(".preset-toggle")).toHaveLength(3);
   ReactDOM.unmountComponentAtNode(root);
+});
+
+test("clicking the active preset again resets the filters but keeps the platform", () => {
+  const { root, handlers, presetButton } = renderGrid({
+    regionFilter: { include: ["PH"], available: [], exclude: [] },
+    effectiveSaleScope: "sale",
+    defaultSaleScope: "all",
+  });
+  Simulate.click(presetButton("Best PH Deals"));
+  expect(handlers.onRegionChange).toHaveBeenCalledWith(EMPTY_REGION);
+  expect(handlers.onLatestChange).toHaveBeenCalledWith("Popular");
+  expect(handlers.onLatestDrop).toHaveBeenCalledWith("Popular");
+  expect(handlers.setSaleScope).toHaveBeenCalledWith("");
+  expect(handlers.onPriceRangeBoundsChange).toHaveBeenCalledWith(0, Number.POSITIVE_INFINITY);
+  expect(handlers.setLowFilter).toHaveBeenCalledWith("");
+  expect(handlers.onPlatformChange).not.toHaveBeenCalled();
+  expect(handlers.onPlatformDrop).not.toHaveBeenCalled();
+  ReactDOM.unmountComponentAtNode(root);
+
+  const belowGrid = renderGrid({ priceRangeDropDown: "P0-1,000" });
+  Simulate.click(belowGrid.presetButton("Below P1000"));
+  expect(belowGrid.handlers.onPriceRangeBoundsChange).toHaveBeenCalledWith(0, Number.POSITIVE_INFINITY);
+  expect(belowGrid.handlers.onRegionChange).toHaveBeenCalledWith(EMPTY_REGION);
+  expect(belowGrid.handlers.setLowFilter).toHaveBeenCalledWith("");
+  expect(belowGrid.handlers.setSaleScope).toHaveBeenCalledWith("");
+  expect(belowGrid.handlers.onPlatformChange).not.toHaveBeenCalled();
+  ReactDOM.unmountComponentAtNode(belowGrid.root);
+
+  const lowsGrid = renderGrid({ lowFilter: "new_low" });
+  Simulate.click(lowsGrid.presetButton("Historical Lows"));
+  expect(lowsGrid.handlers.setLowFilter).toHaveBeenCalledWith("");
+  expect(lowsGrid.handlers.onPriceRangeBoundsChange).toHaveBeenCalledWith(0, Number.POSITIVE_INFINITY);
+  expect(lowsGrid.handlers.onPlatformChange).not.toHaveBeenCalled();
+  ReactDOM.unmountComponentAtNode(lowsGrid.root);
 });
 
 test("only one preset is highlighted at a time", () => {
@@ -156,16 +180,6 @@ test("only one preset is highlighted at a time", () => {
   const belowGrid = renderGrid({ priceRangeDropDown: "P0-1,000" });
   expect(belowGrid.activeLabels()).toEqual(["Below P1000"]);
   ReactDOM.unmountComponentAtNode(belowGrid.root);
-
-  const steamGrid = renderGrid({
-    platformField: "Steam",
-    platformDropDown: "Steam",
-    effectiveSaleScope: "sale",
-    defaultSaleScope: "sale",
-    latestDropDown: "Best Deals",
-  });
-  expect(steamGrid.activeLabels()).toEqual(["Best Deals"]);
-  ReactDOM.unmountComponentAtNode(steamGrid.root);
 
   // A combination spanning two presets highlights neither.
   const mixedGrid = renderGrid({ priceRangeDropDown: "P0-1,000", lowFilter: "new_low" });

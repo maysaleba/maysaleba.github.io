@@ -2283,10 +2283,10 @@ label:focus,
   background-color: transparent !important;
 }
 
-/* Horizontal gap only: rows stack flush so no vertical space separates them. */
+/* Horizontal gap plus a small vertical gap between the card rows. */
 .custom-container .row.g-3 {
   --bs-gutter-x: 0.75rem;
-  --bs-gutter-y: 0;
+  --bs-gutter-y: 0.5rem;
 }
 
 /* Stretch every card to its grid row's height so a card whose price line
@@ -2344,12 +2344,13 @@ label:focus,
   display: none !important;
 }
 
-/* List cards clamp the title to two lines but let it shrink to its natural
-   height, so a short title keeps the price details on the second row. */
+/* List cards clamp the title to three lines (ellipsis on overflow) and let it
+   shrink to its natural height, so a short title keeps the price details on
+   the second row. */
 .custom-container .card-title {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   overflow: hidden;
   text-overflow: ellipsis;
   overflow-wrap: anywhere;
@@ -2408,8 +2409,10 @@ label:focus,
 }
 
 /* Countdown pill: dark label and clock icon on the brand yellow so "Xd left"
-   stands out from the muted metadata row. */
-.custom-container .row > div .card .card-meta-row .sale-countdown-badge {
+   stands out from the muted metadata row (home rows) or the price details
+   (list cards). */
+.custom-container .row > div .card .card-meta-row .sale-countdown-badge,
+.custom-container .row > div .card .card-text .sale-countdown-badge {
   color: #1a1a1a;
   background-color: #fcc121;
   font-size: 0.64rem;
@@ -2422,6 +2425,51 @@ label:focus,
   display: inline-flex;
   align-items: center;
   margin-left: auto;
+}
+
+/* List cards render the countdown inside the price line, so it flows with
+   the discount pill, price and tags instead of being pushed to the edge. */
+.custom-container .row > div .card .card-text .card-meta-sale {
+  margin-left: 0;
+}
+
+/* List cards: Metacritic score overlaid on the cover's lower right corner,
+   on a dark chip so the score tones stay legible over any artwork. */
+.card-score-overlay {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.7);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.card-score-overlay:empty {
+  display: none;
+}
+
+.card-score-overlay .metacritic-score {
+  --metacritic-score-color: #66cc33;
+  font-size: inherit;
+}
+
+.card-score-overlay .metacritic-score svg {
+  color: var(--metacritic-score-color);
+}
+
+.card-score-overlay .metacritic-score-mixed {
+  --metacritic-score-color: #ffcc33;
+}
+
+.card-score-overlay .metacritic-score-negative {
+  --metacritic-score-color: #ef4444;
 }
 
 /* Off-sale cards render no countdown/metadata; collapse the empty slot. */
@@ -3297,6 +3345,14 @@ a.infotax:hover {
 @media screen and (max-width: 1200px) {
   .page-search {
     width: 95%;
+  }
+}
+
+/* Mobile: keep the search bar a little narrower than the 95% paper container
+   so it sits inset from the paper's edges. */
+@media screen and (max-width: 600px) {
+  .page-search {
+    width: 90%;
   }
 }
 /* Rounded paper surface around the whole list body: filters, results summary,

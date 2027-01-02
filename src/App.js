@@ -657,7 +657,7 @@ useEffect(() => {
 
   // ---------- SWITCH DATA (chunked list views) ----------
   // Coming Soon needs the off-sale catalog on /allgames (its default scope is
-  // on-sale only), so load the all-games file while that filter is active.
+  // on-sale only), so load the all-games file while that sort is active.
   const comingSoonAllGames = currentPath === "/allgames"
     && deferredLatestDropDown === "Coming Soon";
   const comingSoonSwitch = useSwitchCatalog(
@@ -1049,6 +1049,7 @@ useEffect(() => {
   const SearchCmpProps = {
     onPlatformChange,
     onPlatformDrop,
+    platformField,
     clearPriceRange,
     onPriceRangeDrop,
     searchQuery,

@@ -30,13 +30,6 @@ export const CATALOG_PRESETS = [
     },
   },
   {
-    id: "best-deals",
-    label: "Best Deals",
-    description: "Steam or PlayStation, sorted by Best Deals",
-    platforms: ["Steam", "Playstation"],
-    filters: { sort: "Best Deals" },
-  },
-  {
     id: "below-p1000",
     label: "Below P1000",
     description: "Any platform, price P0 to P1,000",
@@ -70,12 +63,10 @@ export function catalogPlatformSelection(platformField, platformDropDown = "") {
 
 function presetAppliesTo(preset, selection) {
   if (!preset.platforms) return true;
-  // The "All Platforms" view lists every console, so a Steam-scoped preset
-  // needs an explicit Steam selection.
-  if (selection.length) {
-    return selection.some((platform) => preset.platforms.includes(platform));
-  }
-  return preset.platforms.every((platform) => CONSOLE_PLATFORMS.includes(platform));
+  // Platform-scoped presets (Best PH Deals) only show when one of their
+  // platforms is explicitly selected; the unfiltered "All Platforms" view
+  // hides them.
+  return selection.some((platform) => preset.platforms.includes(platform));
 }
 
 export function visibleCatalogPresets(platformField, platformDropDown = "") {
@@ -102,6 +93,13 @@ export function presetPlatformLabel(platforms = []) {
 // the defaults, so filters from a previously selected preset are cleared.
 export function resolvePresetFilters(preset) {
   return { ...DEFAULT_PRESET_FILTERS, ...(preset?.filters || {}) };
+}
+
+// Preset-owned filters back at their defaults (clicking an active preset again
+// clears them). The platform selection is not a preset-owned filter, so it
+// stays as it is.
+export function defaultPresetFilters() {
+  return { ...DEFAULT_PRESET_FILTERS, region: { include: [], available: [], exclude: [] } };
 }
 
 // [min, max] price bounds the preset applies through onPriceRangeBoundsChange.

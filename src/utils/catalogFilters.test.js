@@ -123,7 +123,7 @@ test("price sorting excludes free games", () => {
   expect(matchesCatalogFilters(freeSteam, popular, helpers)).toBe(true);
 });
 
-test("Coming Soon filter keeps only future release dates across platforms", () => {
+test("Coming soon filter keeps only future release dates across platforms", () => {
   const comingSoon = createCatalogFilterContext({
     filterField: "",
     searchQuery: "",

@@ -19,87 +19,13 @@
   --home-list-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
 }
 
-/* Search bar sits above the platform selector on the home page. */
+/* Search bar (with the platform picker inside it) sits above the panels. The
+   bottom margin matches the game card list gap between the search bar and the
+   paper container (`.page-search` 0.85rem + `.custom-container` 0.75rem). */
 .home-search {
   display: flex;
   justify-content: center;
-  margin: 0 0 0.85rem;
-}
-
-/* Quick platform selector under the header: one centered segmented control
-   (a single paper-like unit using the home card surface and soft shadow) with
-   subtle dividers between segments. The selected segment inverts: darker fill
-   with white text and logo in light mode, and the reverse in dark mode. */
-.home-platform-tabs {
-  display: flex;
-  width: fit-content;
-  margin: 0 auto 0.85rem;
-  padding: 0;
-  border-radius: 12px;
-  overflow: hidden;
-  background: var(--home-card-bg);
-  box-shadow: var(--home-list-shadow);
-}
-
-.home-platform-tab {
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.3rem;
-  border: 0;
-  border-radius: 0;
-  padding: 0.5rem 0.85rem;
-  background: transparent;
-  /* Unselected segments match the section header text color; the selected
-     segment inverts to a purple fill with white text. */
-  color: var(--text-muted);
-  font-family: 'Cairo', sans-serif;
-  font-size: 0.85rem;
-  font-weight: 600;
-  line-height: 1.2;
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.home-platform-tab + .home-platform-tab {
-  border-left: 1px solid var(--home-divider);
-}
-
-.home-platform-tab svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
-}
-
-.home-platform-tab:hover,
-.home-platform-tab:focus-visible {
-  background: #eeedf9;
-  outline: none;
-}
-
-.home-platform-tab.is-active,
-.home-platform-tab.is-active:hover,
-.home-platform-tab.is-active:focus-visible {
-  background: #6532fd;
-  color: #ffffff;
-}
-
-/* Dark mode keeps its original inversion: light fill with dark text. */
-:root.dark-mode .home-platform-tab {
-  color: var(--text-muted);
-}
-
-:root.dark-mode .home-platform-tab:hover,
-:root.dark-mode .home-platform-tab:focus-visible {
-  background: var(--home-card-bg-hover);
-}
-
-:root.dark-mode .home-platform-tab.is-active,
-:root.dark-mode .home-platform-tab.is-active:hover,
-:root.dark-mode .home-platform-tab.is-active:focus-visible {
-  background: #e4e6eb;
-  color: #1b1b1b;
+  margin: 0 0 1.6rem;
 }
 
 .home-systems-top {
@@ -792,6 +718,12 @@
     gap: 0;
   }
 
+  /* Keep the search bar a little narrower than the 95% paper panels on
+     mobile so it sits inset from the panel edges. */
+  .home-search > div {
+    width: 94%;
+  }
+
   .home-system-panel {
     margin-bottom: 30px;
   }
@@ -874,23 +806,6 @@
   .home-system-panel {
     padding: 0.6rem 0.75rem 0.65rem;
     border-radius: 0.9rem;
-  }
-
-  /* The lists run edge to edge, so the labels keep a small inset of their own
-     instead of sitting flush against the screen edge. */
-  /* Phones show only the platform logos in the selector; the labels are
-     hidden visually but stay available to assistive tech via aria-label. */
-  .home-platform-tab-label {
-    display: none;
-  }
-
-  .home-platform-tab {
-    padding: 0.5rem 0.65rem;
-  }
-
-  .home-platform-tab svg {
-    width: 18px;
-    height: 18px;
   }
 
   .home-system-subhead {

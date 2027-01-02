@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Icon } from "@iconify/react";
 import GameCard from "./GameCard";
 import Search from "./Search";
 import SteamGameCard from "./SteamGameCard";
@@ -343,34 +342,6 @@ function SteamPanel({ rows, home, now, status = {} }) {
   );
 }
 
-const PLATFORM_TABS = [
-  { key: "all", label: "All", icon: "mdi:view-grid-outline" },
-  { key: "switch", label: "Switch", icon: SWITCH_SYSTEM.icon },
-  { key: "playstation", label: "PlayStation", icon: PLAYSTATION_SYSTEM.icon },
-  { key: "steam", label: "Steam", icon: STEAM_SYSTEM.icon },
-];
-
-// The selected platform tab survives navigation (e.g. opening a "See all"
-// list and coming back) by being kept in sessionStorage.
-const PLATFORM_TAB_STORAGE_KEY = "home-platform-tab";
-
-function readStoredPlatform() {
-  try {
-    const stored = window.sessionStorage.getItem(PLATFORM_TAB_STORAGE_KEY);
-    return PLATFORM_TABS.some((tab) => tab.key === stored) ? stored : "all";
-  } catch {
-    return "all";
-  }
-}
-
-function storePlatform(key) {
-  try {
-    window.sessionStorage.setItem(PLATFORM_TAB_STORAGE_KEY, key);
-  } catch {
-    // Storage unavailable (private mode / quota); selection just won't persist.
-  }
-}
-
 const HomeSystemsPage = ({
   reviewssw = [],
   reviewsps = [],
@@ -383,10 +354,11 @@ const HomeSystemsPage = ({
   ...searchProps
 }) => {
   const now = useSaleClock(true);
-  const [platform, setPlatform] = useState(readStoredPlatform);
+  // Home always starts on All; navigating away and back (e.g. clicking Home)
+  // resets the search bar platform picker instead of restoring a stale choice.
+  const [platform, setPlatform] = useState("all");
   const selectPlatform = (key) => {
     setPlatform(key);
-    storePlatform(key);
   };
   useEffect(() => {
     // Warm the lazy details chunks once the home page is idle so the first
@@ -405,24 +377,11 @@ const HomeSystemsPage = ({
   return (
     <div className="home-systems-wrap">
       <div className="home-search">
-        <Search {...searchProps} />
-      </div>
-      <div className="home-platform-tabs" role="tablist" aria-label="Filter by platform">
-        {PLATFORM_TABS.map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            role="tab"
-            aria-selected={platform === tab.key}
-            aria-label={tab.label}
-            title={tab.label}
-            className={`home-platform-tab${platform === tab.key ? " is-active" : ""}`}
-            onClick={() => selectPlatform(tab.key)}
-          >
-            {tab.icon && <Icon icon={tab.icon} width="16" aria-hidden="true" />}
-            <span className="home-platform-tab-label">{tab.label}</span>
-          </button>
-        ))}
+        <Search
+          {...searchProps}
+          homePlatform={platform}
+          onHomePlatformChange={selectPlatform}
+        />
       </div>
       <div className="home-systems-top">
         {showSwitch && (

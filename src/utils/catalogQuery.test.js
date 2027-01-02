@@ -10,6 +10,8 @@
   readQueryParam,
   readSaleScope,
   readSortParam,
+  resolveSearchTarget,
+  searchPlatformKey,
 } from "./catalogQuery";
 
 test("normalizePathname strips trailing slashes for route matching", () => {
@@ -29,9 +31,11 @@ test("catalog query param readers", () => {
   expect(readQueryParam(params, "s")).toBe("god of war");
 });
 
-test("sort param defaults to Popular and maps the old Latest Release label", () => {
+test("sort param defaults to Popular and maps old labels", () => {
   expect(readSortParam(new URLSearchParams(""))).toBe("Popular");
   expect(readSortParam(new URLSearchParams("sort=New+Releases"))).toBe("New Releases");
+  expect(readSortParam(new URLSearchParams("sort=New+Discounts"))).toBe("New Discounts");
+  expect(readSortParam(new URLSearchParams("sort=Best+Deals"))).toBe("Best Deals");
   expect(readSortParam(new URLSearchParams("sort=Coming+Soon"))).toBe("Coming Soon");
   expect(readSortParam(new URLSearchParams("sort=Latest+Release"))).toBe("New Releases");
 });
@@ -74,6 +78,100 @@ test("platform combinations round-trip and Steam stays exclusive", () => {
     pathname: "/steam",
     platformField: ["Steam"],
   })).not.toContain("platforms=");
+});
+
+test("search destination follows the selected home platform tab", () => {
+  expect(resolveSearchTarget({ pathname: "/", homePlatform: "switch" })).toEqual({
+    pathname: "/switch",
+    platforms: ["Switch", "Switch 2"],
+    platformField: ["Switch", "Switch 2"],
+    platformLabel: "2 Platforms",
+  });
+  expect(resolveSearchTarget({ pathname: "/", homePlatform: "playstation" })).toEqual({
+    pathname: "/playstation",
+    platforms: [],
+    platformField: "Playstation",
+    platformLabel: "Playstation",
+  });
+  expect(resolveSearchTarget({ pathname: "/", homePlatform: "steam" })).toEqual({
+    pathname: "/steam",
+    platforms: [],
+    platformField: "Steam",
+    platformLabel: "Steam",
+  });
+  expect(resolveSearchTarget({ pathname: "/", homePlatform: "all" })).toEqual({
+    pathname: "/allgames",
+    platforms: [],
+    platformField: "",
+    platformLabel: "All Platforms",
+  });
+});
+
+test("search destination keeps list route platforms and combined Switch selection", () => {
+  expect(resolveSearchTarget({ pathname: "/switch", platforms: "Switch,Switch 2" })).toEqual({
+    pathname: "/switch",
+    platforms: ["Switch", "Switch 2"],
+    platformField: ["Switch", "Switch 2"],
+    platformLabel: "2 Platforms",
+  });
+  expect(resolveSearchTarget({ pathname: "/switch", platforms: "Switch" })).toEqual({
+    pathname: "/switch",
+    platforms: [],
+    platformField: "Switch",
+    platformLabel: "Switch",
+  });
+  expect(resolveSearchTarget({ pathname: "/switch-2" }).pathname).toBe("/switch-2");
+  expect(resolveSearchTarget({ pathname: "/switch-2" }).platformField).toBe("Switch 2");
+  expect(resolveSearchTarget({ pathname: "/steam/" }).platformField).toBe("Steam");
+  expect(resolveSearchTarget({ pathname: "/playstation" }).platformField).toBe("Playstation");
+  // Other routes ignore the home tab and open the console catalog.
+  expect(resolveSearchTarget({ pathname: "/faq", homePlatform: "steam" })).toEqual({
+    pathname: "/allgames",
+    platforms: [],
+    platformField: "",
+    platformLabel: "All Platforms",
+  });
+});
+
+test("search platform key normalizes home keys and list platform filters", () => {
+  expect(searchPlatformKey("all")).toBe("all");
+  expect(searchPlatformKey("")).toBe("all");
+  expect(searchPlatformKey("Switch")).toBe("switch");
+  expect(searchPlatformKey("Switch 2")).toBe("switch");
+  expect(searchPlatformKey(["Switch", "Switch 2"])).toBe("switch");
+  expect(searchPlatformKey("Playstation")).toBe("playstation");
+  expect(searchPlatformKey("Steam")).toBe("steam");
+  expect(searchPlatformKey("All Platforms")).toBe("all");
+  expect(searchPlatformKey(undefined)).toBe("all");
+});
+
+test("an explicit search bar platform choice overrides list route platforms", () => {
+  expect(resolveSearchTarget({ pathname: "/allgames", platformChoice: "switch" })).toEqual({
+    pathname: "/switch",
+    platforms: ["Switch", "Switch 2"],
+    platformField: ["Switch", "Switch 2"],
+    platformLabel: "2 Platforms",
+  });
+  expect(resolveSearchTarget({ pathname: "/allgames", platformChoice: "playstation" })).toEqual({
+    pathname: "/playstation",
+    platforms: [],
+    platformField: "Playstation",
+    platformLabel: "Playstation",
+  });
+  expect(resolveSearchTarget({ pathname: "/allgames", platformChoice: "steam" })).toEqual({
+    pathname: "/steam",
+    platforms: [],
+    platformField: "Steam",
+    platformLabel: "Steam",
+  });
+  expect(resolveSearchTarget({ pathname: "/switch-2", platformChoice: "all" })).toEqual({
+    pathname: "/allgames",
+    platforms: [],
+    platformField: "",
+    platformLabel: "All Platforms",
+  });
+  // Without a choice the list route keeps its own platform.
+  expect(resolveSearchTarget({ pathname: "/switch-2", platformChoice: "" }).pathname).toBe("/switch-2");
 });
 
 test("content type param is omitted when all types are selected", () => {
@@ -121,7 +219,7 @@ test("buildCatalogQuery mirrors the list page URL parameters", () => {
     .not.toContain("deck=");
 });
 
-test("list heading uses specific combinations then the platform default", () => {
+test("list heading is the platform name regardless of the selected view", () => {
   const heading = (overrides) => catalogListHeading({
     platformField: ["Switch", "Switch 2"],
     latestDropDown: "Popular",
@@ -129,36 +227,23 @@ test("list heading uses specific combinations then the platform default", () => 
     ...overrides,
   });
 
-  // Specific sort combinations.
-  expect(heading({})).toBe("Trending Switch Games");
-  expect(heading({ latestDropDown: "New Discounts" })).toBe("New Switch Discounts");
-  expect(heading({ platformField: "Switch", latestDropDown: "New Releases" })).toBe("New Switch Games");
-  expect(heading({ platformField: "Switch 2", latestDropDown: "New Releases" })).toBe("New Switch 2 Games");
-  expect(heading({ platformField: "Playstation", latestDropDown: "Popular" })).toBe("Trending PlayStation Games");
-  expect(heading({ platformField: "Playstation", latestDropDown: "New Discounts" })).toBe("New PlayStation Discounts");
-  expect(heading({ platformField: "Steam", latestDropDown: "Popular" })).toBe("Trending Steam Games");
-  expect(heading({ platformField: "Steam", latestDropDown: "New Discounts" })).toBe("New Steam Discounts");
-
-  // Default platform headings for any other sort combination.
-  expect(heading({ platformField: "Switch", latestDropDown: "Popular" })).toBe("Switch Games");
-  expect(heading({ platformField: "Switch", latestDropDown: "Top Rated" })).toBe("Switch Games");
-  expect(heading({ platformField: "Switch 2", latestDropDown: "Popular" })).toBe("Switch 2 Games");
-  expect(heading({ platformField: ["Switch", "Switch 2"], latestDropDown: "Top Rated" })).toBe("Switch Games");
-  expect(heading({ platformField: ["Switch", "Switch 2"], latestDropDown: "New Releases" })).toBe("Switch Games");
-  expect(heading({ platformField: "Playstation", latestDropDown: "New Releases" })).toBe("PlayStation Games");
-  expect(heading({ platformField: "Playstation", latestDropDown: "Top Rated" })).toBe("PlayStation Games");
+  expect(heading({})).toBe("Switch Games");
+  expect(heading({ platformField: "Switch", latestDropDown: "New Releases" })).toBe("Switch Games");
+  expect(heading({ platformField: "Switch 2", latestDropDown: "New Releases" })).toBe("Switch 2 Games");
+  expect(heading({ platformField: "Playstation", latestDropDown: "New Discounts" })).toBe("PlayStation Games");
   expect(heading({ platformField: "Steam", latestDropDown: "Best Deals" })).toBe("Steam Games");
 
   // No platform filter ("All Platforms") shows the full console catalog.
   expect(heading({ platformField: "" })).toBe("All Console Games");
-  expect(heading({ platformField: "" , latestDropDown: "Top Rated" })).toBe("All Console Games");
-  expect(heading({ platformField: [], latestDropDown: "New Discounts" })).toBe("All Console Games");
+  expect(heading({ platformField: [] })).toBe("All Console Games");
 
-  // Mixed console selections have no heading.
-  expect(heading({ platformField: ["Switch", "Switch 2", "Playstation"] })).toBe("");
-  expect(heading({ platformField: ["Switch", "Playstation"] })).toBe("");
+  // Mixed console selections name the combination; all three is the full catalog.
+  expect(heading({ platformField: ["Switch", "Playstation"] })).toBe("Switch & PlayStation Games");
+  expect(heading({ platformField: ["Switch 2", "Playstation"] })).toBe("Switch 2 & PlayStation Games");
+  expect(heading({ platformField: ["Playstation", "Switch"] })).toBe("Switch & PlayStation Games");
+  expect(heading({ platformField: ["Switch", "Switch 2", "Playstation"] })).toBe("All Console Games");
 
-  // Searches keep the platform heading but never the trending/new labels.
+  // Searches keep the plain platform heading.
   expect(heading({ platformField: "Switch", searchQuery: "mario" })).toBe("Switch Games");
   expect(heading({ platformField: ["Switch", "Switch 2"], searchQuery: "mario" })).toBe("Switch Games");
   expect(heading({ platformField: "Switch 2", searchQuery: "mario" })).toBe("Switch 2 Games");
