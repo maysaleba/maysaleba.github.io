@@ -52,6 +52,39 @@
   transform: scale(0.94);
 }
 
+/* Subtle click feedback: the button pops and the bell gives a small ring. */
+@keyframes card-watch-pop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.16); }
+  60% { transform: scale(0.94); }
+  80% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+@keyframes card-watch-ring {
+  0% { transform: rotate(0deg); }
+  20% { transform: rotate(14deg); }
+  45% { transform: rotate(-11deg); }
+  70% { transform: rotate(6deg); }
+  100% { transform: rotate(0deg); }
+}
+
+.card-watch-toggle.is-pulsing {
+  animation: card-watch-pop 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.card-watch-toggle.is-pulsing svg {
+  transform-origin: 50% 15%;
+  animation: card-watch-ring 0.42s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-watch-toggle.is-pulsing,
+  .card-watch-toggle.is-pulsing svg {
+    animation: none;
+  }
+}
+
 .card-watch-toggle:disabled {
   opacity: 0.65;
   cursor: default;

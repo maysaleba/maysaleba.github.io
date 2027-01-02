@@ -194,6 +194,9 @@ export function matchesCatalogFilters(review, context, helpers) {
   }
 
   if (latestDropDown === "Coming Soon" && !isComingSoon(review)) return false;
+  // New Releases lists already-released titles; upcoming dates belong to the
+  // Coming Soon sort only.
+  if (latestDropDown === "New Releases" && isComingSoon(review)) return false;
 
   // Free titles have no meaningful price, so price sorting lists paid games only.
   if ((latestDropDown === "Price ↑" || latestDropDown === "Price ↓") && isFreePriceGame(review)) {

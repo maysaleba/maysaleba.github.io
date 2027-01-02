@@ -115,6 +115,11 @@ const FilterDropDown = (props) => {
     : `${selectedPlatforms.length} Platforms`;
   const isSteam = selectedPlatforms.length === 1 && selectedPlatforms[0] === "Steam";
   const isPS = (platformDropDown || "").toLowerCase() === "playstation";
+  // Content types (Base / DLC / Bundle) only exist for the Switch catalogs;
+  // PlayStation and Steam lists don't show the Type filter.
+  const showTypeFilter = !isSteam
+    && (selectedPlatforms.length === 0
+      || selectedPlatforms.some((platform) => platform === "Switch" || platform === "Switch 2"));
 
   // Content type checkboxes default to all three (Base, DLC, Bundle).
   const selectedTypes = Array.isArray(typeFilter)
@@ -475,7 +480,7 @@ const AnyIcon = () => (
     region: selectedRegionCount > 0,
     price: Boolean(priceRangeDropDown) && priceRangeDropDown !== "All Price Range",
     genre: Boolean(genreDropDown) && genreDropDown !== "All Genres",
-    type: !allTypesSelected,
+    type: showTypeFilter && !allTypesSelected,
     low: Boolean(lowFilter),
     deck: Boolean(deckFilter),
     saleOnly: Boolean(showScopeToggle) && saleScope !== expectedSaleScope,
@@ -806,39 +811,41 @@ const AnyIcon = () => (
         </Dropdown>
       </div>
 
-      {/* Content type (Base / DLC / Bundle) */}
-      <div className="filter-field">
-        <span className="filter-field-label">Type</span>
-        <Dropdown className="filter-pill" autoClose="outside">
-          <Dropdown.Toggle
-            size="sm"
-            id="dd-type"
-            className={`filter-toggle ${allTypesSelected ? "" : "is-active"}`}
-            title={typeLabel}
-            aria-label={`Content type filter: ${typeLabel}`}
-          >
-            <span className="filter-toggle-content">
-              <span className="filter-toggle-text">{typeLabel}</span>
-            </span>
-          </Dropdown.Toggle>
-          <Dropdown.Menu className="filter-menu" style={{ zIndex: 2000 }}>
-            {TYPE_OPTIONS.map((option) => (
-              <label
-                key={option.value}
-                className="dropdown-item platform-checkbox-item type-checkbox-item"
-              >
-                <input
-                  type="checkbox"
-                  checked={selectedTypes.includes(option.value)}
-                  onChange={() => toggleType(option.value)}
-                  aria-label={option.label}
-                />
-                <span>{option.label}</span>
-              </label>
-            ))}
-          </Dropdown.Menu>
-        </Dropdown>
-      </div>
+      {/* Content type (Base / DLC / Bundle): Switch catalogs only */}
+      {showTypeFilter && (
+        <div className="filter-field">
+          <span className="filter-field-label">Type</span>
+          <Dropdown className="filter-pill" autoClose="outside">
+            <Dropdown.Toggle
+              size="sm"
+              id="dd-type"
+              className={`filter-toggle ${allTypesSelected ? "" : "is-active"}`}
+              title={typeLabel}
+              aria-label={`Content type filter: ${typeLabel}`}
+            >
+              <span className="filter-toggle-content">
+                <span className="filter-toggle-text">{typeLabel}</span>
+              </span>
+            </Dropdown.Toggle>
+            <Dropdown.Menu className="filter-menu" style={{ zIndex: 2000 }}>
+              {TYPE_OPTIONS.map((option) => (
+                <label
+                  key={option.value}
+                  className="dropdown-item platform-checkbox-item type-checkbox-item"
+                >
+                  <input
+                    type="checkbox"
+                    checked={selectedTypes.includes(option.value)}
+                    onChange={() => toggleType(option.value)}
+                    aria-label={option.label}
+                  />
+                  <span>{option.label}</span>
+                </label>
+              ))}
+            </Dropdown.Menu>
+          </Dropdown>
+        </div>
+      )}
 
       {/* All-time low status */}
       {setLowFilter && (

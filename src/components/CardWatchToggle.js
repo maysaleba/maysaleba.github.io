@@ -18,14 +18,32 @@ export default function CardWatchToggle({ platform, game, title, image }) {
   const watching = watchlist.some((entry) => localWatchKey(entry.platform, entry.game) === key);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [pulsing, setPulsing] = useState(false);
   const noticeTimer = useRef(null);
+  const pulseTimer = useRef(null);
+  const pulseFrame = useRef(0);
 
   useEffect(
     () => () => {
       if (noticeTimer.current) clearTimeout(noticeTimer.current);
+      if (pulseTimer.current) clearTimeout(pulseTimer.current);
+      if (pulseFrame.current) cancelAnimationFrame(pulseFrame.current);
     },
     []
   );
+
+  // Small pop/ring feedback on click. State drives the class so it survives
+  // the re-render that toggles `watching`; clearing it for a frame restarts
+  // the animation on rapid clicks.
+  const triggerPulse = () => {
+    setPulsing(false);
+    if (pulseFrame.current) cancelAnimationFrame(pulseFrame.current);
+    pulseFrame.current = requestAnimationFrame(() => {
+      setPulsing(true);
+      if (pulseTimer.current) clearTimeout(pulseTimer.current);
+      pulseTimer.current = setTimeout(() => setPulsing(false), 450);
+    });
+  };
 
   const showNotice = (text) => {
     setNotice(text);
@@ -37,6 +55,7 @@ export default function CardWatchToggle({ platform, game, title, image }) {
     event.preventDefault();
     event.stopPropagation();
     if (busy) return;
+    triggerPulse();
     setBusy(true);
     const result = await toggleWatchWithAlerts({ platform, game, title, image });
     setBusy(false);
@@ -57,7 +76,7 @@ export default function CardWatchToggle({ platform, game, title, image }) {
     <>
       <button
         type="button"
-        className={`card-watch-toggle${watching ? " is-watching" : ""}`}
+        className={`card-watch-toggle${watching ? " is-watching" : ""}${pulsing ? " is-pulsing" : ""}`}
         onClick={handleClick}
         disabled={busy}
         aria-pressed={watching}
