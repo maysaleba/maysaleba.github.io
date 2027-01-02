@@ -6,7 +6,6 @@ import SteamGameCard from "./SteamGameCard";
 import DealCard from "./DealCard";
 import { useSaleClock } from "./SteamSaleEnd";
 import CircleXIcon from "./components/CircleXIcon";
-import noimage from "./noimage.jpg";
 import useExchangeRates from "./hooks/useExchangeRates";
 import { trackEvent } from "./utils/metaPixel";
 import {
@@ -56,21 +55,30 @@ import "./HomeSystems.css";
 import "./WatchlistPage.css";
 
 // Shown only while a watch's detail bucket is loading (or when the game is no
-// longer in the catalog): the same row shape with the stored snapshot.
-function WatchFallbackCard({ watch }) {
+// longer in the catalog): the same row shape with the stored snapshot. While
+// the card is still loading a missing or broken stored cover keeps the spinner
+// instead of flashing the "no image" placeholder.
+function WatchFallbackCard({ watch, loading }) {
   const title = watch.title || watch.game;
+  const [imageFailed, setImageFailed] = useState(false);
+  const image = !imageFailed && watch.image ? watch.image : null;
   return (
     <RouterLink
       to={watchGamePath(watch.platform, watch.game)}
       className="linkto card-link"
       aria-label={`View ${title} on ${watchPlatformLabel(watch.platform, watch.game)}`}
     >
-      <DealCard image={watch.image || noimage} title={title} />
+      <DealCard
+        image={image}
+        onImageError={() => setImageFailed(true)}
+        placeholder={!loading}
+        title={title}
+      />
     </RouterLink>
   );
 }
 
-function WatchRow({ watch, card, datam, now, steamLowStatus, busy, onRemove }) {
+function WatchRow({ watch, card, loading, datam, now, steamLowStatus, busy, onRemove }) {
   const title = watch.title || watch.game;
   const platformLabel = watchPlatformLabel(watch.platform, watch.game);
   const isSteam = watch.platform === "steam";
@@ -97,7 +105,7 @@ function WatchRow({ watch, card, datam, now, steamLowStatus, busy, onRemove }) {
           compactTags
         />
       ) : (
-        <WatchFallbackCard watch={watch} />
+        <WatchFallbackCard watch={watch} loading={loading} />
       )}
       <button
         type="button"
@@ -694,6 +702,7 @@ export default function WatchlistPage() {
                     key={key}
                     watch={watch}
                     card={cards[key] || null}
+                    loading={!Object.prototype.hasOwnProperty.call(cards, key)}
                     datam={rates}
                     now={now}
                     steamLowStatus={

@@ -23,6 +23,16 @@ test("console covers keep the spinner until the fallback loads and reset on navi
   ReactDOM.unmountComponentAtNode(root);
 });
 
+test("a cover awaiting resolution keeps the spinner instead of the no-image art", () => {
+  const root = document.createElement("div");
+  ReactDOM.render(<CoverImage image={null} placeholder={false} />, root);
+  expect(root.querySelector(".card-img-foreground")).toBeNull();
+  expect(root.querySelector(".loading-spinner")).toBeTruthy();
+  ReactDOM.render(<CoverImage image="later.jpg" placeholder={false} />, root);
+  expect(root.querySelector(".card-img-foreground").getAttribute("src")).toBe("later.jpg");
+  ReactDOM.unmountComponentAtNode(root);
+});
+
 test("covers without a backdrop render one async-decoded image", () => {
   const root = document.createElement("div");
   ReactDOM.render(<CoverImage image="cover.jpg" backdrop={false} />, root);

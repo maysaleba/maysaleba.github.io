@@ -44,13 +44,13 @@ export function MetacriticScore({ score, label, href }) {
   );
 }
 
-export default function DealCard({ image, onImageError, lazy, backdrop = true, title, score, scoreLabel, badge, overlay, discount, switch2, lowStatus, compactTags = false, meta, children }) {
+export default function DealCard({ image, onImageError, lazy, backdrop = true, placeholder = true, title, score, scoreLabel, badge, overlay, discount, switch2, lowStatus, compactTags = false, meta, children }) {
   const lowTag = LOW_TAGS[lowStatus];
   return (
     <Card className={`border-0 ${switch2 ? "switch2-card" : ""}`}>
       {switch2 && <Switch2Badge className="platform-top-badge-outside" />}
       <div className={`card-img-wrapper ${switch2 ? "no-border-radius" : ""}`}>
-        <CoverImage image={image} onImageError={onImageError} lazy={lazy} backdrop={backdrop} />
+        <CoverImage image={image} onImageError={onImageError} lazy={lazy} backdrop={backdrop} placeholder={placeholder} />
         <Card.ImgOverlay>
           {badge}
         </Card.ImgOverlay>

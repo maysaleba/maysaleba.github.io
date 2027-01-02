@@ -2223,22 +2223,18 @@ label:focus,
   padding: 0.4rem 0.2rem 0.5rem;
 }
 
-/* List grid cards are separate chips with a small gap between them: each one
-   carries the home card surface and soft shadow, brightens to the home hover
-   tint on hover/focus, and lets its cover bleed to the top, left and right
-   edges while only the text area keeps its inset padding. */
+/* List grid cards sit directly on the page paper (no per-card surface): each
+   one lets its cover bleed to the top, left and right edges while only the
+   text area keeps its inset padding. */
 .custom-container .row > div .card {
   position: relative;
   /* Reserved row above the cover for the Switch 2 bar, so mixed rows still
-     line up their covers. background-clip keeps the top slice transparent on
-     cards without the bar. */
+     line up their covers. */
   padding: 20px 0 0;
   border: 0;
   border-radius: 0;
   overflow: hidden;
-  background-color: var(--list-card-bg) !important;
-  background-clip: content-box;
-  transition: background-color 0.15s ease;
+  background-color: transparent !important;
 }
 
 /* The cover's own 15px top margin is zeroed so it sits flush with the card
@@ -2284,14 +2280,13 @@ label:focus,
 
 .custom-container .row > div .card:hover,
 .custom-container .row > div .card:focus-within {
-  background-color: var(--list-card-bg-hover) !important;
+  background-color: transparent !important;
 }
 
-/* A small gap between cards replaces the divider lines and the shared
-   surface: the grid background stays transparent over the hero. */
+/* Horizontal gap only: rows stack flush so no vertical space separates them. */
 .custom-container .row.g-3 {
   --bs-gutter-x: 0.75rem;
-  --bs-gutter-y: 0.5rem;
+  --bs-gutter-y: 0;
 }
 
 /* Stretch every card to its grid row's height so a card whose price line
