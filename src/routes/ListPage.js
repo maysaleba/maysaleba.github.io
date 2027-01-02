@@ -128,7 +128,9 @@ export default function ListPage({ defaults, SearchCmpProps, GameGridProps, Helm
 
   return (
     <>
-      <Search {...SearchCmpProps} />
+      <div className="page-search">
+        <Search {...SearchCmpProps} />
+      </div>
       <GameGrid {...GameGridProps} />
       {HelmetProps && (
         <Helmet>

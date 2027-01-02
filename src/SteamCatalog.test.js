@@ -67,12 +67,12 @@ test("Steam uses the shared catalog filters and card links", () => {
   expect(card.querySelector(".badge.bg-danger").textContent).toBe("-70%");
   expect(card.querySelector(".phregion-logo").textContent).toBe("₱91");
   expect(card.querySelector(".price-light").textContent).toBe("₱1301");
-  expect(card.querySelector(".bg-warning").textContent).toMatch(/days left/);
+  expect(card.querySelector(".sale-countdown-badge").textContent).toMatch(/^\d+d left$/);
   expect(card.querySelector(".low-tag-subtle").textContent).toBe("Matches Low");
   expect(root.querySelector('a[href="/steam/games/2"] .low-tag-new').textContent).toBe("New Low");
   expect(card.querySelector(".steam-deck-icon").alt).toBe("Steam Deck: Verified");
   expect(root.querySelector('a[href="/steam/games/2"] .steam-deck-icon').alt).toBe("Steam Deck: Unknown");
-  expect(card.querySelector(".score-text")).toBeTruthy();
+  expect(card.querySelector(".metacritic-score")).toBeNull();
   ReactDOM.unmountComponentAtNode(root);
 });
 
@@ -89,7 +89,7 @@ test("clicking a Steam card opens its details and purchase link", () => {
   expect(root.querySelector("time").textContent).toMatch(/SALE ENDS: .*5.*2099.*PHT/);
   const deadline = root.querySelector("time").textContent;
   expect(deadline).toBe(deadline.toUpperCase());
-  expect(root.querySelector(".bg-warning")).toBeNull();
+  expect(root.querySelector(".sale-countdown-badge")).toBeNull();
   expect(root.querySelector("table .gold-medal-logo")).toBeTruthy();
   expect(root.querySelector("table.item-price-table .region-price-action .price").firstChild.textContent).toBe("₱91");
   expect(root.querySelector("table .price > del").textContent).toBe("₱1301");
@@ -131,7 +131,7 @@ test("clicking a Steam card opens its details and purchase link", () => {
 });
 
 test("Steam countdown switches units and stops at expiry", () => {
-  expect(remainingLabel(86400000)).toBe("1 day left");
+  expect(remainingLabel(86400000)).toBe("1d left");
   expect(remainingLabel(7200000)).toBe("2 hours left");
   expect(remainingLabel(60000)).toBe("1 minute left");
   expect(remainingLabel(0)).toBe("Sale ended");

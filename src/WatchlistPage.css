@@ -1,0 +1,695 @@
+/* /watchlist — manage page reached from the confirmation page or an alert
+   email link (/watchlist?t=<token>).
+   Rows are the home page's card rows (.home-games-list from HomeSystems.css),
+   inside the list-page-width container (.custom-container + .game-cards-paper).
+   Only the wrapper/controls that add Remove on the far right are custom. */
+
+.watchlist-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 0.5rem;
+}
+
+/* Dev-only alert-state simulator (removed in production builds). */
+.watchlist-dev-sim {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 6px 8px;
+  border: 1px dashed #b00020;
+  border-radius: 6px;
+  font-size: 11.5px;
+}
+
+.watchlist-dev-sim-label {
+  font-weight: 700;
+  color: #b00020;
+}
+
+:root.dark-mode .watchlist-dev-sim-label {
+  color: #ff8a8a;
+}
+
+.watchlist-dev-sim-btn {
+  padding: 3px 8px;
+  border: 1px solid var(--table-border, #d3d3e8);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-main, #171717);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.watchlist-dev-sim-btn.is-active {
+  border-color: #5a33ff;
+  background: #5a33ff;
+  color: #ffffff;
+}
+
+.watchlist-heading {
+  margin: 0;
+}
+
+.watchlist-count {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted, #5f5f6f);
+  white-space: nowrap;
+}
+
+.watchlist-intro {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-muted, #5f5f6f);
+}
+
+.watchlist-note {
+  margin: 4px 0 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-muted, #5f5f6f);
+}
+
+.watchlist-error {
+  color: #b00020;
+}
+
+:root.dark-mode .watchlist-error {
+  color: #ff8a8a;
+}
+
+/* Home-page rows as <li> items: the wrapper carries the position context for
+   the Remove control, and the card inside fills the remaining width. */
+.watchlist-games-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+}
+
+.watchlist-games-list > .watchlist-row {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+
+/* Same sizing as .home-games-list > .col / > .card-link, now one level deeper. */
+.watchlist-games-list > .watchlist-row > .col,
+.watchlist-games-list > .watchlist-row > .card-link {
+  flex: 1 1 auto;
+  width: auto;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.watchlist-games-list > .watchlist-row > .card-link {
+  display: block;
+}
+
+/* Zebra stripes and hover tint, matching .home-games-list rows. */
+.watchlist-games-list > .watchlist-row:nth-child(odd) .card {
+  background: var(--surface-soft-bg) !important;
+}
+
+.watchlist-games-list > .watchlist-row:nth-child(2n) .card {
+  background: color-mix(in srgb, var(--surface-soft-bg) 45%, var(--surface-bg)) !important;
+}
+
+.watchlist-games-list > .watchlist-row:nth-child(n) .card:hover,
+.watchlist-games-list > .watchlist-row:nth-child(n) .card:focus-within {
+  background: color-mix(in srgb, var(--button-bg) 20%, var(--surface-soft-bg)) !important;
+}
+
+/* Room at the right of the card body for the remove section (2.4rem) plus a
+   small gap so the price details never touch the divider. */
+.watchlist-games-list .card .card-body {
+  padding-right: 2.85rem;
+}
+
+/* Remove section: a full-height area on the right edge of the row, separated
+   from the card by a subtle divider, with just the X icon in red. */
+.watchlist-remove {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.4rem;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--surface-border, rgba(120, 120, 140, 0.22));
+  border-radius: 0;
+  background: transparent;
+  color: #b00020;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+:root.dark-mode .watchlist-remove {
+  border-left-color: rgba(255, 255, 255, 0.14);
+  color: #ff8a8a;
+}
+
+.watchlist-remove:hover,
+.watchlist-remove:focus-visible {
+  color: #8a0019;
+  outline: none;
+}
+
+:root.dark-mode .watchlist-remove:hover,
+:root.dark-mode .watchlist-remove:focus-visible {
+  color: #ffc2c2;
+}
+
+.watchlist-remove:focus-visible svg {
+  outline: 2px solid rgba(176, 0, 32, 0.45);
+  outline-offset: 3px;
+  border-radius: 50%;
+}
+
+.watchlist-remove:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.watchlist-remove svg {
+  display: block;
+  width: 1em;
+  height: 1em;
+}
+
+/* Subtle "Clear all" below the list, aligned to the lower right. */
+.watchlist-clear-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+.watchlist-clear-all {
+  border: 0;
+  background: none;
+  padding: 4px 2px;
+  color: var(--text-muted, #5f5f6f);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.watchlist-clear-all:hover,
+.watchlist-clear-all:focus-visible {
+  color: #b00020;
+}
+
+:root.dark-mode .watchlist-clear-all:hover,
+:root.dark-mode .watchlist-clear-all:focus-visible {
+  color: #ff8a8a;
+}
+
+.watchlist-clear-all:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Clear-all confirmation modal (matches the price-alert dialog styling). */
+.watchlist-modal {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: calc(100vw - 32px);
+  max-width: 360px;
+  padding: 18px 18px 16px;
+  border-radius: 16px;
+  background: var(--surface-bg, #ffffff);
+  color: var(--text-main, #171717);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.45);
+  outline: none;
+  font-family: 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto',
+    'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans',
+    'Helvetica Neue', sans-serif;
+}
+
+.watchlist-modal-title {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-main, #171717);
+}
+
+.watchlist-modal-text {
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-muted, #5f5f6f);
+}
+
+.watchlist-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.watchlist-modal-cancel,
+.watchlist-modal-confirm {
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.watchlist-modal-cancel {
+  border: 1px solid var(--table-border, #d3d3e8);
+  background: transparent;
+  color: var(--text-main, #171717);
+}
+
+.watchlist-modal-confirm {
+  border: 0;
+  background: #b00020;
+  color: #ffffff;
+}
+
+.watchlist-modal-confirm:hover,
+.watchlist-modal-confirm:focus-visible {
+  background: #8a0019;
+}
+
+.watchlist-modal-cancel:hover,
+.watchlist-modal-cancel:focus-visible {
+  background: var(--surface-soft-bg, #f0e9f8);
+}
+
+.watchlist-modal-cancel:disabled,
+.watchlist-modal-confirm:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.watchlist-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.watchlist-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.watchlist-done {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--button-bg, #5a33ff);
+  color: var(--button-text, #ffffff) !important;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.watchlist-done:hover,
+.watchlist-done:focus {
+  color: var(--button-text, #ffffff) !important;
+  text-decoration: none;
+  filter: brightness(1.08);
+}
+
+.watchlist-link {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--button-bg, #5a33ff);
+  text-decoration: none;
+}
+
+.watchlist-link:hover,
+.watchlist-link:focus {
+  text-decoration: underline;
+}
+
+.watchlist-signout {
+  border: 0;
+  background: none;
+  padding: 2px 4px;
+  color: var(--text-muted, #5f5f6f);
+  font-family: inherit;
+  font-size: 12.5px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.watchlist-signout:hover,
+.watchlist-signout:focus {
+  color: var(--text-main, #171717);
+}
+
+.watchlist-signout:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.watchlist-login-form {
+  margin: 4px 0 14px;
+  max-width: 480px;
+}
+
+.watchlist-login-label {
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-main, #171717);
+}
+
+.watchlist-login-row {
+  display: flex;
+  gap: 8px;
+}
+
+.watchlist-login-input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  border: 1px solid var(--search-border, var(--table-border, #d3d3e8));
+  border-radius: 6px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  font-family: inherit;
+  color: var(--text-main, #171717);
+  background: var(--search-bg, #ffffff);
+}
+
+.watchlist-login-input::placeholder {
+  color: #9a9ab0;
+}
+
+.watchlist-login-input:focus {
+  outline: 2px solid rgba(90, 51, 255, 0.35);
+  border-color: var(--button-bg, #5a33ff);
+}
+
+/* Dark mode: --search-bg and --search-border are both #3a3b3c, the same as
+   --surface-soft-bg behind the alert boxes, so the field would disappear.
+   Use the darker page surface with a visible border instead. */
+:root.dark-mode .watchlist-login-input {
+  background: #242526;
+  border-color: #5a5c5e;
+}
+
+:root.dark-mode .watchlist-login-input:focus {
+  border-color: #b9a6ff;
+  outline-color: rgba(185, 166, 255, 0.45);
+}
+
+:root.dark-mode .watchlist-login-input.watchlist-login-input-invalid {
+  border-color: #ff8a8a;
+}
+
+.watchlist-login-submit {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--button-bg, #5a33ff);
+  color: var(--button-text, #ffffff);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.watchlist-login-submit:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.watchlist-login-error {
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: #b00020;
+}
+
+:root.dark-mode .watchlist-login-error {
+  color: #ff8a8a;
+}
+
+.watchlist-login-input-invalid {
+  border-color: #b00020;
+}
+
+/* Price-drop alert opt-in panel above the game rows. */
+.watchlist-alert-box {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--table-border, #d3d3e8);
+  border-radius: 10px;
+  background: var(--surface-soft-bg, #f0e9f8);
+}
+
+.watchlist-alert-soon .watchlist-alert-text {
+  margin-top: 4px;
+}
+
+.watchlist-soon-badge {
+  display: inline-block;
+  margin-left: 7px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #e4dbf7;
+  color: #4b3b78;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+}
+
+:root.dark-mode .watchlist-soon-badge {
+  background: #3a3348;
+  color: #cdbfe8;
+}
+
+.watchlist-alert-box .watchlist-login-form {
+  margin: 8px 0 0;
+  max-width: none;
+}
+
+.watchlist-alert-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text-main, #171717);
+}
+
+.watchlist-alert-text {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-muted, #5f5f6f);
+}
+
+.watchlist-alert-text b {
+  color: var(--text-main, #171717);
+  font-weight: 600;
+}
+
+.watchlist-alert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--text-muted, #5f5f6f);
+}
+
+.watchlist-alert-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--button-bg, #5a33ff);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.watchlist-alert-link:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Dark mode: --button-bg is a dark grey there, so links need an explicit
+   light colour to stay readable on the dark alert panels. */
+:root.dark-mode .watchlist-alert-link {
+  color: #b9a6ff;
+}
+
+:root.dark-mode .watchlist-alert-pending .watchlist-alert-link {
+  color: #ffd77a;
+}
+
+.watchlist-alert-note {
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: #1e5a2e;
+}
+
+:root.dark-mode .watchlist-alert-note {
+  color: #8fd3a0;
+}
+
+.watchlist-alert-pending {
+  border-color: #f0d68a;
+  background: #fff4d6;
+}
+
+.watchlist-alert-pending .watchlist-alert-title {
+  color: #5e4b00;
+}
+
+.watchlist-alert-pending .watchlist-alert-text,
+.watchlist-alert-pending .watchlist-alert-actions {
+  color: #6b5a14;
+}
+
+.watchlist-alert-pending .watchlist-alert-text b {
+  color: #5e4b00;
+}
+
+:root.dark-mode .watchlist-alert-pending {
+  border-color: #6b5a14;
+  background: #3a331a;
+}
+
+:root.dark-mode .watchlist-alert-pending .watchlist-alert-title,
+:root.dark-mode .watchlist-alert-pending .watchlist-alert-text b {
+  color: #ffd77a;
+}
+
+:root.dark-mode .watchlist-alert-pending .watchlist-alert-text,
+:root.dark-mode .watchlist-alert-pending .watchlist-alert-actions {
+  color: #e0d3a6;
+}
+
+.watchlist-alert-active {
+  border-color: #a9d8b4;
+  background: #e6f4ea;
+}
+
+.watchlist-alert-active .watchlist-alert-title {
+  color: #14532d;
+}
+
+:root.dark-mode .watchlist-alert-active {
+  border-color: #2f6b3f;
+  background: #1c2e22;
+}
+
+:root.dark-mode .watchlist-alert-active .watchlist-alert-title {
+  color: #9be0ae;
+}
+
+@media (max-width: 767px) {
+  .watchlist-games-list .card .card-body {
+    padding-right: 2.45rem;
+  }
+
+  .watchlist-remove {
+    width: 2.1rem;
+    font-size: 1.05rem;
+  }
+
+  .watchlist-games-list > .watchlist-row .card-title,
+  .watchlist-games-list > .watchlist-row .card-title.h5 {
+    font-size: 0.8rem !important;
+  }
+
+  .watchlist-games-list > .watchlist-row .card-text {
+    font-size: 0.7rem !important;
+  }
+
+  .watchlist-games-list > .watchlist-row .price-bold {
+    font-size: 0.8rem;
+  }
+
+  .watchlist-games-list > .watchlist-row .price-light {
+    font-size: 0.64rem;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .watchlist-games-list .card .card-body {
+    padding-right: 2.3rem;
+  }
+
+  .watchlist-remove {
+    width: 2rem;
+    font-size: 1rem;
+  }
+
+  .watchlist-games-list > .watchlist-row .card-title,
+  .watchlist-games-list > .watchlist-row .card-title.h5 {
+    font-size: 0.76rem !important;
+  }
+
+  .watchlist-games-list > .watchlist-row .card-text {
+    font-size: 0.65rem !important;
+  }
+
+  .watchlist-games-list > .watchlist-row .card-text .badge {
+    padding: 0.16em 0.36em;
+    font-size: 0.54rem;
+  }
+
+  .watchlist-games-list > .watchlist-row .price-bold {
+    font-size: 0.76rem;
+  }
+
+  .watchlist-games-list > .watchlist-row .price-light {
+    font-size: 0.6rem;
+  }
+
+  .watchlist-games-list > .watchlist-row .card .card-meta-row {
+    font-size: 0.54rem;
+  }
+
+  .watchlist-games-list > .watchlist-row .card .card-meta-row .sale-countdown-badge {
+    font-size: 0.52rem;
+  }
+
+  .watchlist-login-form {
+    max-width: none;
+  }
+}

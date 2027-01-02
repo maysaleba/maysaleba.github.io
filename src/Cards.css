@@ -63,16 +63,33 @@
 
 
 @media  only screen and (min-width : 120px) {
+  /* Catalog list pages: transparent container over the hero background, with
+     the card grid itself sitting on its own rounded paper surface. */
   .custom-container {
+    --list-card-bg: #f9fafa;
+    /* Hover tint for the list cards. */
+    --list-card-bg-hover: #f4f1fb;
+    /* Diffuse shadow only: the tight 0 1px 3px layer drew a hairline edge
+       around each card that read like a border now that cards have gaps. */
+    /* Cards sit flat on the paper container (no per-card shadow). */
+    --list-card-shadow: none;
+    --list-heading: rgba(255, 255, 255, 0.88);
+    --list-heading-strong: #ffffff;
+    --list-heading-shadow: 0 1px 2px rgba(0, 0, 0, 0.55), 0 2px 10px rgba(0, 0, 0, 0.45);
     width: 50vw !important;
     margin-left: auto;
     margin-right: auto;
-    border-radius: 1.5rem 1.5rem 1.5rem 1.5rem !important;
-    padding: .75rem 1.25rem;
-  background-color: var(--surface-bg);
-  color: var(--text-main);
-    /*box-shadow: 0 3px 10px rgb(0 0 0 / 0.15);*/
+    border-radius: 0 !important;
+    padding: .75rem 0 .85rem;
+    background-color: transparent;
+    color: #ffffff;
     margin-bottom: 30px;
+  }
+
+  :root.dark-mode .custom-container {
+    --list-card-bg: #2f3031;
+    --list-card-bg-hover: #3a3b3c;
+    --list-card-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
   }
 
 
@@ -601,8 +618,8 @@ display: inline-block;  /* may not need this, but I've found I do */
 
 @media (max-width: 767px) {
   .custom-container {
-    padding: 1rem;
-    border-radius: 1rem !important;
+    padding: 0.75rem 0 0.85rem;
+    border-radius: 0 !important;
   }
 
   .card-header-custom {
@@ -1041,11 +1058,20 @@ display: inline-block;  /* may not need this, but I've found I do */
 }
 
 
+/* "New Low" is a solid green pill with white text; "Matches Low" stays the
+   subtle outlined pill with neutral dark-grey text. */
+.badge.low-tag-new {
+    background: #00a848;
+    border: none;
+    color: #fff;
+    font-weight: 700;
+}
+
 .badge.low-tag-subtle {
     background: transparent;
-    color: #343a40;
     border: 1px solid currentColor;
-    font-weight: 500;
+    color: #343a40;
+    font-weight: 700;
 }
 
 .dark-mode .badge.low-tag-subtle {
@@ -1060,10 +1086,8 @@ display: inline-block;  /* may not need this, but I've found I do */
     margin-right: 0;
 }
 
-.badge.low-tag-new {
-    background-color: #00a845;
-    color: #fff;
-    font-weight: 500;
+.dark-mode .badge.low-tag-new {
+    background: #00a848;
 }
 
 .dropdown-toggle.low-new_low svg,
@@ -1251,7 +1275,7 @@ label:focus,
   align-items: center;
   justify-content: center;
   gap: 5px;
-  height: 40px;
+  height: 34px;
   padding: 0 10px;
   border-radius: 4px;
   border: 1px solid rgba(90, 51, 255, 0.28);
@@ -1312,6 +1336,25 @@ label:focus,
 :root.dark-mode .filter-count-badge {
   background-color: #ffba20;
   color: #1b1b1b;
+}
+
+/* --- Preset shortcuts under the list heading (GameGrid) --- */
+.preset-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  width: 100%;
+  /* Small gap so the preset row stays clear of the Filters button below. */
+  margin-bottom: 14px;
+}
+
+.preset-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 6px;
+  width: 100%;
 }
 
 /* --- Compact filter bar (FilterDropDown) --- */
@@ -1385,7 +1428,7 @@ label:focus,
      button also centers the icon + label + caret group as one visual unit. */
   gap: 5px;
   min-height: 0;
-  height: 40px;
+  height: 34px;
   padding: 0 10px !important;
   border-radius: 4px !important;
   border: 1px solid rgba(90, 51, 255, 0.28) !important;
@@ -1438,11 +1481,15 @@ label:focus,
   border-color: rgba(255, 255, 255, 0.3) !important;
 }
 
+/* Active pills use a solid tint instead of a translucent one: the header now
+   sits over the hero art (no paper container), so a translucent fill let the
+   background show through and made the button look transparent. The colours
+   are the previous rgba tints flattened over the pill surface. */
 .btn.filter-toggle.is-active,
 .btn.filter-toggle.is-active:hover,
 .btn.filter-toggle.is-active:focus,
 .dropdown.show > .btn.filter-toggle.is-active {
-  background-color: rgba(90, 51, 255, 0.14) !important;
+  background-color: #e8e2ff !important;
   border-color: rgba(90, 51, 255, 0.55) !important;
   color: #4b2ee0 !important;
 }
@@ -1451,7 +1498,7 @@ label:focus,
 :root.dark-mode .btn.filter-toggle.is-active:hover,
 :root.dark-mode .btn.filter-toggle.is-active:focus,
 :root.dark-mode .dropdown.show > .btn.filter-toggle.is-active {
-  background-color: rgba(255, 186, 32, 0.12) !important;
+  background-color: #524a39 !important;
   border-color: rgba(255, 186, 32, 0.5) !important;
   color: #ffba20 !important;
 }
@@ -1494,15 +1541,16 @@ label:focus,
   margin-right: 0;
 }
 
-/* Keep the superscript count on the icon's corner, inside the pill and clear
-   of the label (the icon/label gap is 6px). Slightly smaller than the legacy
-   16px badge so it stays unobtrusive inside the compact filter pill. */
+/* Keep the superscript count on the icon's corner, fully inside the pill and
+   clear of the label (the icon/label gap is 6px). Smaller and tucked lower
+   than the legacy 16px badge so the tighter filter pill never clips it. */
 .btn.filter-toggle .region-icon-badge {
-  right: -2px;
-  min-width: 13px;
-  height: 13px;
-  padding: 0 3px;
-  font-size: 8.5px;
+  right: -3px;
+  top: -3px;
+  min-width: 11px;
+  height: 11px;
+  padding: 0 2px;
+  font-size: 7.5px;
   line-height: 1;
 }
 
@@ -1512,7 +1560,7 @@ label:focus,
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 40px;
+  height: 34px;
   padding: 0 10px;
   border-radius: 4px;
   border: 1px solid rgba(90, 51, 255, 0.28);
@@ -1558,10 +1606,12 @@ label:focus,
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
 }
 
+/* Solid active tint for the same reason as the filter pills: the switch sits
+   over the hero art, so a translucent fill would look transparent. */
 .scope-switch.is-active,
 .scope-switch.is-active:hover,
 .scope-switch.is-active:focus-visible {
-  background-color: rgba(90, 51, 255, 0.14);
+  background-color: #e8e2ff;
   border-color: rgba(90, 51, 255, 0.55);
   color: #4b2ee0;
 }
@@ -1569,7 +1619,7 @@ label:focus,
 :root.dark-mode .scope-switch.is-active,
 :root.dark-mode .scope-switch.is-active:hover,
 :root.dark-mode .scope-switch.is-active:focus-visible {
-  background-color: rgba(255, 186, 32, 0.12);
+  background-color: #524a39;
   border-color: rgba(255, 186, 32, 0.5);
   color: #ffba20;
 }
@@ -1780,14 +1830,14 @@ label:focus,
   }
 
   .btn.filter-toggle {
-    height: 38px;
+    height: 32px;
     gap: 4px;
     padding: 0 6px !important;
     font-size: 12px !important;
   }
 
   .filter-collapse-toggle {
-    height: 38px;
+    height: 32px;
     gap: 4px;
     padding: 0 8px;
     font-size: 12px;
@@ -1795,7 +1845,7 @@ label:focus,
 
   .scope-switch {
     width: 100%;
-    height: 38px;
+    height: 32px;
     gap: 6px;
     padding: 0 6px;
     font-size: 12px;
@@ -1819,6 +1869,30 @@ label:focus,
 
   .filter-field-label {
     font-size: 9px;
+  }
+
+  /* Presets stay on a single row on phones and stretch to the paper's inner
+     width; when the row overflows (e.g. mixed console platforms) it scrolls
+     sideways instead of wrapping. */
+  .preset-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .preset-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .preset-bar .preset-toggle {
+    /* Grow to fill the row when the presets fit; keep natural width (and
+       scroll) when they do not. */
+    flex: 1 0 auto;
+    min-width: 0;
   }
 }
 
@@ -2149,17 +2223,152 @@ label:focus,
   padding: 0.4rem 0.2rem 0.5rem;
 }
 
-/* List cards keep titles to three lines so every card has the same height. */
+/* List grid cards are separate chips with a small gap between them: each one
+   carries the home card surface and soft shadow, brightens to the home hover
+   tint on hover/focus, and lets its cover bleed to the top, left and right
+   edges while only the text area keeps its inset padding. */
+.custom-container .row > div .card {
+  position: relative;
+  /* Reserved row above the cover for the Switch 2 bar, so mixed rows still
+     line up their covers. background-clip keeps the top slice transparent on
+     cards without the bar. */
+  padding: 20px 0 0;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  background-color: var(--list-card-bg) !important;
+  background-clip: content-box;
+  transition: background-color 0.15s ease;
+}
+
+/* The cover's own 15px top margin is zeroed so it sits flush with the card
+   top edge, including the Switch 2 red header above the cover. Covers keep a
+   small radius so the artwork corners read as rounded against the card. */
+.custom-container .row > div .card-img-wrapper {
+  margin-top: 0;
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.custom-container .row > div .card-img-wrapper .card-img-background,
+.custom-container .row > div .card-img-wrapper .card-img-foreground {
+  border-radius: inherit;
+}
+
+/* Switch 2 list covers sit under the red platform bar, which carries the
+   rounded top corners, so only the covers' lower corners round here. */
+.custom-container .row > div .card-img-wrapper.no-border-radius,
+.custom-container .row > div .card-img-wrapper.no-border-radius .card-img-background,
+.custom-container .row > div .card-img-wrapper.no-border-radius .card-img-foreground {
+  border-radius: 0 0 6px 6px !important;
+}
+
+.custom-container .row > div .card-body {
+  padding: 0.3rem 0.5rem 0.35rem;
+}
+
+/* Switch 2 list cards put the rounded top corners on the red platform bar
+   that sits above the cover, so the bar and cover read as one rounded block.
+   The bar is absolutely placed in the card's reserved top row rather than
+   pushing its own cover down. */
+.custom-container .row > div .switch2-card .platform-top-badge-outside {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: none;
+  width: 100%;
+  height: 20px;
+  margin-top: 0;
+  border-radius: 6px 6px 0 0;
+}
+
+.custom-container .row > div .card:hover,
+.custom-container .row > div .card:focus-within {
+  background-color: var(--list-card-bg-hover) !important;
+}
+
+/* A small gap between cards replaces the divider lines and the shared
+   surface: the grid background stays transparent over the hero. */
+.custom-container .row.g-3 {
+  --bs-gutter-x: 0.75rem;
+  --bs-gutter-y: 0.5rem;
+}
+
+/* Stretch every card to its grid row's height so a card whose price line
+   wraps onto a fourth row does not leave its neighbours shorter. The cell
+   wrappers must keep auto height so flex stretch can size them; the inner
+   column, link and card then fill that stretched height. */
+.custom-container .row {
+  align-items: stretch;
+}
+
+.custom-container .row > div > .col,
+.custom-container .row > div .card-link,
+.custom-container .row > div .card {
+  height: 100%;
+}
+
+.custom-container .row > div .card-link {
+  display: block;
+}
+
+.custom-container .row > div .card-body {
+  background-color: transparent !important;
+}
+
+/* Price line: discount pill, region flag + price, PS Plus price,
+   countdown and low-price tag flow left to right, vertically centred with
+   even gaps, wrapping to an extra line only when a card is too narrow. The
+   block reserves space for two lines so cards keep the same height even when
+   some price lines wrap. */
+.custom-container .row > div .card-text {
+  /* Bootstrap renders Card.Text as a <p>, and the global `p { display: block
+     !important }` rule would otherwise win over this flex layout. */
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: flex-start;
+  gap: 0.25rem 0.4rem;
+  min-height: 3.15em;
+  /* The meta row now follows this paragraph, so Bootstrap's last-child
+     margin reset no longer applies; keep all card bodies the same height. */
+  margin-bottom: 0;
+}
+
+.custom-container .row > div .card-text > *,
+.custom-container .row > div .card-text .badge {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+}
+
+/* List cards hide the struck-through original price, leaving the discount
+   pill, sale price and tags. */
+.custom-container .row > div .card-text strike,
+.custom-container .row > div .card-text del {
+  display: none !important;
+}
+
+/* List cards clamp the title to two lines but let it shrink to its natural
+   height, so a short title keeps the price details on the second row. */
 .custom-container .card-title {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   overflow: hidden;
   text-overflow: ellipsis;
   overflow-wrap: anywhere;
   line-height: 1.25;
-  max-height: 3.75em;
-  margin-bottom: 0.35rem;
+  margin-bottom: 0.2rem;
+}
+
+/* Mobile list cards: trim the title a little so long names take less room.
+   Targets .card-title.h5 too because its 16px base rule is more specific. */
+@media (max-width: 575.98px) {
+  .custom-container .card-title,
+  .custom-container .card-title.h5 {
+    font-size: 0.875rem !important;
+  }
 }
 
  .card-text{
@@ -2167,10 +2376,129 @@ label:focus,
   /*font-weight: bold;*/
 }
 
+/* Countdown content: clock icon + compact time label, aligned to the text's
+   centre line. The icon is sized in em so it matches the label text. */
+.sale-countdown-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  line-height: 1;
+}
+
+.sale-countdown-badge svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+
+/* List cards open with a metadata row: the Metacritic score at the left and
+   the countdown at the right, above the title. */
+.custom-container .row > div .card-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.custom-container .row > div .card .card-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding-bottom: 0.2rem;
+  min-height: 1.1rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* Countdown pill: dark label and clock icon on the brand yellow so "Xd left"
+   stands out from the muted metadata row. */
+.custom-container .row > div .card .card-meta-row .sale-countdown-badge {
+  color: #1a1a1a;
+  background-color: #fcc121;
+  font-size: 0.64rem;
+  font-weight: 700;
+  padding: 0.24em 0.48em;
+  border-radius: 999px;
+}
+
+.custom-container .row > div .card .card-meta-sale {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+}
+
+/* Off-sale cards render no countdown/metadata; collapse the empty slot. */
+.custom-container .row > div .card .card-meta-sale:empty {
+  display: none;
+}
+
  .score-text{
   font-size:14px !important;
   color: white;
   font-weight: bold;
+}
+
+/* Metacritic score in the card metadata row: brand mark + numeric score,
+   coloured with the Metacritic score scale (green 75+, yellow 50-74, red
+   49 and below). Light mode uses deeper-but-saturated tones so they stay
+   vivid on the pale card while keeping contrast; dark mode keeps the
+   original bright scale colours. */
+.metacritic-score {
+  --metacritic-score-color: #1b8f33;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  font-size: inherit;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--metacritic-score-color);
+}
+
+/* Score links keep their tone on hover/visited/focus instead of taking the
+   browser/Bootstrap link colours, and never underline. */
+a.metacritic-score:link,
+a.metacritic-score:visited,
+a.metacritic-score:hover,
+a.metacritic-score:focus,
+a.metacritic-score:active {
+  color: var(--metacritic-score-color) !important;
+  text-decoration: none !important;
+}
+
+.metacritic-score svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+
+/* Detail pages: the Metacritic score sits inline right after the title. */
+.content-header-title .metacritic-score {
+  margin-left: 0.35em;
+  font-size: 0.8em;
+  vertical-align: middle;
+  text-decoration: none;
+}
+
+.metacritic-score-mixed {
+  --metacritic-score-color: #c2700a;
+}
+
+.metacritic-score-negative {
+  --metacritic-score-color: #e02a2a;
+}
+
+:root.dark-mode .metacritic-score {
+  --metacritic-score-color: #66cc33;
+}
+
+:root.dark-mode .metacritic-score-mixed {
+  --metacritic-score-color: #ffcc33;
+}
+
+:root.dark-mode .metacritic-score-negative {
+  --metacritic-score-color: #ef4444;
 }
 
 
@@ -2235,7 +2563,6 @@ label:focus,
 
 
 @media screen and (max-width: 575.98px) {   
-
 
 .video-responsive {
   overflow: hidden;
@@ -2315,11 +2642,10 @@ label:focus,
     width: 95% !important;
     margin-left: auto;
     margin-right: auto;
-    border-radius: 1.5rem 1.5rem 1.5rem 1.5rem !important;
-    padding: .75rem 1.25rem;
-  background-color: var(--surface-bg);
-  color: var(--text-main);
-    box-shadow: 0 3px 10px rgb(0 0 0 / 0.15);
+    border-radius: 0 !important;
+    padding: .75rem 0 .85rem;
+  background-color: transparent;
+  color: #ffffff;
     margin-bottom: 30px;
   }
 
@@ -2409,9 +2735,9 @@ label:focus,
 /* Content.js reusable styles */
 
 :root {
---page-bg: #6464bf;
---hero-bg: #6464bf;
---hero-gradient-rgb: 100, 100, 191;
+--page-bg: #6964be;
+--hero-bg: #6964be;
+--hero-gradient-rgb: 105, 100, 190;
 --hero-blend: normal;
 
   --surface-bg: #ffffff;
@@ -2841,9 +3167,9 @@ a.infotax:hover {
 .mainpage-footer-link:focus,
 .mainpage-footer-link:active,
 .mainpage-footer-link:visited { color: var(--text-main) !important; text-decoration: none !important; }
-.custom-container { background-color: var(--surface-bg) !important; color: var(--text-main) !important; }
+.custom-container { background-color: transparent !important; color: #ffffff !important; }
 .card-header-custom,
-.card-footer-custom { color: var(--text-main) !important; }
+.card-footer-custom { color: #ffffff !important; }
 .linedividet,
 .linedivideb { border-color: var(--section-border) !important; opacity: 1; }
 .card-link .card.border-0 { background-color: transparent !important; }
@@ -2962,3 +3288,222 @@ a.infotax:hover {
 }
 
 /* --- Game Details Page Styles --- */
+
+/* --- Transparent list pages (home page panel look) --- */
+/* Page-level search bar on the list routes (the home page places its search
+   above the platform selector with the same geometry as the paper below). */
+.page-search {
+  display: flex;
+  justify-content: center;
+  width: 50vw;
+  margin: 0 auto 0.85rem;
+}
+
+@media screen and (max-width: 1200px) {
+  .page-search {
+    width: 95%;
+  }
+}
+/* Rounded paper surface around the whole list body: filters, results summary,
+   card grid and pagination (the page heading stays outside on the hero). */
+.game-cards-paper {
+  margin: 0 0 1rem;
+  padding: 1rem;
+  border-radius: 1rem;
+  background-color: var(--surface-bg);
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.15);
+}
+
+@media screen and (max-width: 480px) {
+  .game-cards-paper {
+    /* Match the game details page mobile container: 95% wide, centered,
+       leaving a small gap on each side instead of the full-bleed edge. */
+    width: 95%;
+    margin-left: auto;
+    margin-right: auto;
+    padding: 0.75rem;
+    border-radius: 0.75rem;
+  }
+}
+/* Optional page heading derived from the active filters (combined Switch
+   view). It sits inside the paper container, so it uses the card-surface text
+   colour and no hero text shadow. */
+.game-list-heading {
+  margin: 0 0 0.75rem;
+  color: var(--text-main);
+  font-family: 'Cairo', sans-serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+}
+/* Headings, results summary, pagination and notices sit directly on the hero
+   background now that the paper container is gone, so they use the home page's
+   white heading colour and text shadow. */
+.custom-container .results-stats,
+.custom-container .pagination-status,
+.custom-container .steam-search-hint,
+.custom-container .catalog-notice,
+.custom-container .empty-state,
+.custom-container .empty-state h4,
+.custom-container .empty-state p {
+  color: var(--list-heading);
+  text-shadow: var(--list-heading-shadow);
+}
+
+.custom-container .results-stats,
+.custom-container .steam-search-hint,
+.custom-container .catalog-notice { opacity: 1; }
+
+.custom-container .results-stats strong,
+.custom-container .empty-state h4 { color: var(--list-heading-strong); }
+
+/* The results summary sits inside the paper surface, so it keeps the normal
+   muted/strong card text colours instead of the white hero-heading style. */
+.game-cards-paper .results-stats {
+  margin: 0 0 0.5rem;
+  padding: 0 2px;
+  color: var(--text-muted);
+  text-shadow: none;
+}
+
+.game-cards-paper .results-stats strong {
+  color: var(--text-main);
+}
+
+/* The divider follows the results summary inside the paper, so it uses the
+   neutral line colour of the card surface rather than the white hero line. */
+.custom-container .game-cards-paper .filter-divider {
+  border-top-color: rgba(120, 120, 140, 0.22);
+  margin: 0 0 12px;
+}
+
+/* Loading spinner sits on the paper surface, so its text colour follows the
+   card text instead of the white hero heading colour. Three classes match the
+   specificity of the `:root:not(.dark-mode) .route-loading` override above. */
+.custom-container .game-cards-paper .route-loading {
+  color: var(--text-main) !important;
+}
+
+/* The "no games match" message is also inside the paper, so it keeps the
+   neutral muted/strong card text instead of the white hero-heading style.
+   Three classes beat the `.custom-container .empty-state*` rules above. */
+.custom-container .game-cards-paper .empty-state,
+.custom-container .game-cards-paper .empty-state h4,
+.custom-container .game-cards-paper .empty-state p {
+  color: var(--text-muted);
+  text-shadow: none;
+}
+
+.custom-container .game-cards-paper .empty-state h4 {
+  color: var(--text-main);
+}
+
+/* Filters, results summary, notices and pagination also sit inside the paper
+   now, so they use the card-surface colours instead of the white hero style. */
+.custom-container .game-cards-paper .card-header-custom {
+  color: var(--text-main) !important;
+  /* Drop the 5px header margin so the filter button sits the same distance
+     from the paper's top and left edges (the paper's own padding). */
+  margin-top: 0;
+}
+
+.custom-container .game-cards-paper .filter-field-label {
+  color: var(--text-muted);
+  opacity: 0.85;
+  text-shadow: none;
+}
+
+.custom-container .game-cards-paper .steam-search-hint,
+.custom-container .game-cards-paper .catalog-notice,
+.custom-container .game-cards-paper .pagination-status {
+  color: var(--text-muted);
+  text-shadow: none;
+  opacity: 1;
+}
+
+.custom-container .game-cards-paper .pagination .MuiPaginationItem-root:not(.Mui-selected) {
+  color: var(--text-main) !important;
+}
+
+:root.dark-mode .custom-container .game-cards-paper .pagination .MuiPaginationItem-root:not(.Mui-selected) {
+  color: var(--text-main) !important;
+}
+
+:root.dark-mode .custom-container .game-cards-paper .filter-divider {
+  border-top-color: rgba(255, 255, 255, 0.14);
+}
+
+.custom-container .filter-field-label {
+  color: var(--list-heading);
+  opacity: 0.85;
+  text-shadow: var(--list-heading-shadow);
+}
+
+.custom-container .filter-divider {
+  border-top-color: rgba(255, 255, 255, 0.2);
+}
+
+.custom-container .pagination .MuiPaginationItem-root:not(.Mui-selected) {
+  color: var(--list-heading-strong) !important;
+}
+
+.custom-container .pagination .MuiPaginationItem-root:not(.Mui-selected):hover {
+  color: var(--text-main) !important;
+}
+
+:root.dark-mode .custom-container .pagination .MuiPaginationItem-root:not(.Mui-selected) {
+  color: var(--list-heading-strong) !important;
+}
+
+:root.dark-mode .custom-container .pagination .MuiPaginationItem-root:not(.Mui-selected):hover {
+  color: var(--text-main) !important;
+}
+
+@media screen and (max-width: 480px) {
+  /* Full-bleed like the home panels on phones. */
+  .custom-container {
+    width: 100% !important;
+  }
+
+  /* The container is edge to edge, so the filter controls, results summary
+     and divider keep a small inset instead of sitting flush on the edge. */
+  .custom-container .card-header-custom,
+  .custom-container .results-stats,
+  .custom-container .steam-search-hint,
+  .custom-container .catalog-notice {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+
+  .custom-container .filter-divider {
+    margin-left: 0.5rem;
+    margin-right: 0.5rem;
+  }
+
+  /* The heading, filter header, results summary, hints and divider are inside the
+     paper surface, which already supplies its own padding, so drop the hero
+     inset. */
+  .game-list-heading {
+    padding: 0;
+    font-size: 1rem;
+  }
+
+  .custom-container .game-cards-paper .card-header-custom,
+  .custom-container .game-cards-paper .steam-search-hint,
+  .custom-container .game-cards-paper .catalog-notice {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .custom-container .game-cards-paper .results-stats {
+    padding-left: 2px;
+    padding-right: 2px;
+  }
+
+  .custom-container .game-cards-paper .filter-divider {
+    margin-left: 0;
+    margin-right: 0;
+  }
+}
+

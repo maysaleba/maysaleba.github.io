@@ -1,0 +1,447 @@
+﻿/* Price-alert trigger button below the cover image + its dialog.
+   The button reuses the site's .btn.filter-toggle look (Cards.css); this file
+   adds only the placement and the modal (mirrors alerts-mock.html section 9). */
+
+/* Detail-page paper header: title on the left, alert button pinned to the
+   upper-right corner so it always sits to the right of the title. */
+.price-alert-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+
+.price-alert-header-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.price-alert-header-row .price-alert-trigger {
+  margin: 0;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+}
+
+.price-alert-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 0;
+}
+
+/* Watcher count inside the pill, next to the bell icon, separated by a
+   thin divider. */
+.price-alert-trigger .btn.price-alert-toggle .price-alert-count {
+  padding-left: 6px;
+  border-left: 1px solid rgba(90, 51, 255, 0.28);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.price-alert-trigger .btn.price-alert-toggle.is-active .price-alert-count {
+  border-left-color: rgba(255, 255, 255, 0.32);
+}
+
+/* Subtle trigger: same soft surface as the price table's best row
+   (--surface-soft-bg) with the section border, instead of a loud accent.
+   Scoped under .price-alert-trigger (plus !important) to beat the shared
+   .btn.filter-toggle rules in Cards.css regardless of load order.
+   Sized to hug its content. */
+.price-alert-trigger .btn.price-alert-toggle {
+  width: auto;
+  max-width: 100%;
+  height: 28px !important;
+  min-height: 0 !important;
+  padding: 0 9px !important;
+  gap: 4px !important;
+  border-radius: 4px !important;
+  border: 1px solid var(--section-border, rgba(90, 51, 255, 0.14)) !important;
+  background-color: var(--surface-soft-bg, #f0e9f8) !important;
+  color: var(--text-main, #171717) !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.03em;
+  text-transform: uppercase !important;
+  box-shadow: none !important;
+}
+
+.price-alert-trigger .btn.price-alert-toggle .filter-toggle-content {
+  gap: 4px;
+  align-items: center;
+}
+
+.price-alert-trigger .btn.price-alert-toggle .filter-toggle-text {
+  line-height: 1.2;
+}
+
+/* Mobile: icon + count only, the text label is hidden. */
+@media (max-width: 767px) {
+  .price-alert-trigger .btn.price-alert-toggle .filter-toggle-text {
+    display: none;
+  }
+
+  .price-alert-trigger .btn.price-alert-toggle {
+    padding: 0 6px !important;
+  }
+}
+
+.price-alert-trigger .btn.price-alert-toggle:hover,
+.price-alert-trigger .btn.price-alert-toggle:focus,
+.price-alert-trigger .btn.price-alert-toggle:focus-visible {
+  background-color: #e6dcf5 !important;
+  border-color: rgba(90, 51, 255, 0.45) !important;
+  color: var(--text-main, #171717) !important;
+}
+
+.price-alert-trigger .btn.price-alert-toggle:active,
+.price-alert-trigger .btn.price-alert-toggle:active:focus {
+  background-color: #ddd0f2 !important;
+  border-color: rgba(90, 51, 255, 0.55) !important;
+  box-shadow: none !important;
+  transform: translateY(1px);
+}
+
+/* Watching state: same brand violet as the card-list bell overlay
+   (.card-watch-toggle.is-watching, #5a33ff) so "In Watchlist" reads the same
+   on the game page and in the grid. */
+.price-alert-trigger .btn.price-alert-toggle.is-active,
+.price-alert-trigger .btn.price-alert-toggle.is-active:hover,
+.price-alert-trigger .btn.price-alert-toggle.is-active:focus {
+  background-color: #5a33ff !important;
+  border-color: #5a33ff !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+:root.dark-mode .price-alert-trigger .btn.price-alert-toggle {
+  background-color: var(--surface-soft-bg, #3a3b3c) !important;
+  border-color: var(--section-border, rgba(255, 255, 255, 0.08)) !important;
+  color: var(--text-main, #e4e6eb) !important;
+  box-shadow: none !important;
+}
+
+:root.dark-mode .price-alert-trigger .btn.price-alert-toggle .price-alert-count {
+  border-left-color: rgba(255, 255, 255, 0.2);
+}
+
+:root.dark-mode .price-alert-trigger .btn.price-alert-toggle:hover,
+:root.dark-mode .price-alert-trigger .btn.price-alert-toggle:focus,
+:root.dark-mode .price-alert-trigger .btn.price-alert-toggle:focus-visible {
+  background-color: #4a4b4d !important;
+  border-color: rgba(255, 255, 255, 0.3) !important;
+  color: var(--text-main, #e4e6eb) !important;
+}
+
+:root.dark-mode .price-alert-trigger .btn.price-alert-toggle:active,
+:root.dark-mode .price-alert-trigger .btn.price-alert-toggle:active:focus {
+  background-color: #454648 !important;
+  border-color: rgba(255, 255, 255, 0.3) !important;
+}
+
+:root.dark-mode .price-alert-trigger .btn.price-alert-toggle.is-active,
+:root.dark-mode .price-alert-trigger .btn.price-alert-toggle.is-active:hover,
+:root.dark-mode .price-alert-trigger .btn.price-alert-toggle.is-active:focus {
+  background-color: #5a33ff !important;
+  border-color: #5a33ff !important;
+  color: #ffffff !important;
+}
+
+:root.dark-mode .price-alert-trigger .btn.price-alert-toggle.is-active .price-alert-count {
+  border-left-color: rgba(255, 255, 255, 0.3);
+}
+
+/* Pending state ("Confirm email"): soft amber notice, matching the
+   site's info box (.info-tax-box) so it reads as "action needed". */
+.price-alert-trigger .btn.price-alert-toggle.is-pending,
+.price-alert-trigger .btn.price-alert-toggle.is-pending:hover,
+.price-alert-trigger .btn.price-alert-toggle.is-pending:focus {
+  background-color: #fff4d6 !important;
+  border-color: #f0d68a !important;
+  color: #5e4b00 !important;
+  box-shadow: none !important;
+}
+
+.price-alert-trigger .btn.price-alert-toggle.is-pending .price-alert-count {
+  border-left-color: rgba(94, 75, 0, 0.3) !important;
+}
+
+:root.dark-mode .price-alert-trigger .btn.price-alert-toggle.is-pending,
+:root.dark-mode .price-alert-trigger .btn.price-alert-toggle.is-pending:hover,
+:root.dark-mode .price-alert-trigger .btn.price-alert-toggle.is-pending:focus {
+  background-color: #2f2b22 !important;
+  border-color: #4a4332 !important;
+  color: #e9d39a !important;
+}
+
+:root.dark-mode .price-alert-trigger .btn.price-alert-toggle.is-pending .price-alert-count {
+  border-left-color: rgba(233, 211, 154, 0.3) !important;
+}
+
+.btn.price-alert-toggle .price-alert-bell {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.price-alert-modal {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: calc(100vw - 32px);
+  max-width: 360px;
+  background: var(--surface-bg, #ffffff);
+  color: var(--text-main, #171717);
+  border-radius: 16px;
+  padding: 18px 18px 16px;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.45);
+  outline: none;
+  font-family: 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto',
+    'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans',
+    'Helvetica Neue', sans-serif;
+}
+
+.price-alert-modal-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-soft-bg, #f0e9f8);
+  color: var(--text-muted, #5f5f6f);
+  line-height: 0;
+  cursor: pointer;
+}
+
+.price-alert-modal-close svg {
+  display: block;
+}
+
+.price-alert-modal-close:hover,
+.price-alert-modal-close:focus-visible {
+  color: var(--text-main, #171717);
+}
+
+.price-alert-modal-heading {
+  margin: 0 0 4px;
+  padding-right: 28px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-main, #171717);
+}
+
+.price-alert-modal-desc {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-muted, #5f5f6f);
+}
+
+.price-alert-modal-desc strong {
+  color: var(--text-main, #171717);
+  font-weight: 600;
+}
+
+.price-alert-form {
+  display: flex;
+  gap: 8px;
+}
+
+.price-alert-input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border: 1px solid var(--search-border, var(--table-border, #d3d3e8));
+  border-radius: 6px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--text-main, #171717);
+  background: var(--search-bg, #ffffff);
+}
+
+.price-alert-input::placeholder {
+  color: #9a9ab0;
+}
+
+.price-alert-input:focus {
+  outline: 2px solid rgba(90, 51, 255, 0.35);
+  border-color: var(--button-bg, #5a33ff);
+}
+
+.price-alert-input-invalid {
+  border-color: #b00020;
+}
+
+.price-alert-input:disabled {
+  opacity: 0.7;
+}
+
+.price-alert-submit {
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--button-bg, #5a33ff);
+  color: var(--button-text, #ffffff);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.price-alert-submit:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.price-alert-fineprint {
+  margin-top: 9px;
+  font-size: 11px;
+  color: var(--text-muted, #5f5f6f);
+}
+
+.price-alert-manage-link {
+  color: var(--button-bg, #5a33ff);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+:root.dark-mode .price-alert-manage-link {
+  color: #9d8cff;
+}
+
+.price-alert-error {
+  color: #b00020;
+}
+
+:root.dark-mode .price-alert-error {
+  color: #ff8a8a;
+}
+
+/* "Check your inbox" box: same calm surface as the watching box
+   (.price-alert-watching-box), with an amber check icon matching the pending
+   button state (.is-pending). */
+.price-alert-success {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface-bg, #ffffff);
+  border: 1px solid var(--table-border, #d3d3e8);
+  color: var(--text-main, #171717);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.price-alert-success > svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  margin-top: 1px;
+  color: #d99400;
+}
+
+:root.dark-mode .price-alert-success > svg {
+  color: #ffba20;
+}
+
+.price-alert-success strong {
+  display: block;
+  font-size: 13px;
+}
+
+.price-alert-success-actions {
+  margin-top: 4px;
+}
+
+.price-alert-success-note {
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.price-alert-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.price-alert-link:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.price-alert-watching-box {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface-bg, #ffffff);
+  border: 1px solid var(--table-border, #d3d3e8);
+  font-size: 13px;
+  color: var(--text-main, #171717);
+}
+
+.price-alert-watching-box svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  color: #2faa48;
+  margin-top: 1px;
+}
+
+:root.dark-mode .price-alert-watching-box svg {
+  color: #7bd88f;
+}
+
+.price-alert-remove {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: #b00020;
+  font-family: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+:root.dark-mode .price-alert-remove {
+  color: #ff8a8a;
+}
+
+.price-alert-remove:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+@media (max-width: 420px) {
+  .price-alert-form {
+    flex-direction: column;
+  }
+
+  .price-alert-submit {
+    width: 100%;
+  }
+}

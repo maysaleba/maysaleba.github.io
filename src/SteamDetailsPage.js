@@ -17,6 +17,8 @@ import enebaLogo from "./flags/eneba.png";
 import "./Steam.css";
 import { formatSteamPrice } from "./utils/steamPrice";
 import { useSteamCover } from "./utils/steamCover";
+import PriceAlertButton from "./features/priceAlerts/PriceAlertButton";
+import { alertTargetForSteam } from "./utils/priceAlerts";
 import useMetaViewContent from "./hooks/useMetaViewContent";
 
 const steamWalletUrl = "https://www.eneba.com/store?text=Steam%20Wallet%20PHP&af_id=maysaleba&currency=PHP&region=global";
@@ -56,6 +58,7 @@ export default function SteamDetailsPage() {
   const price = formatSteamPrice(item.final_price_php);
   const original = formatSteamPrice(item.original_price);
   const onSale = hasActiveSteamDeal(item);
+  const alertTarget = alertTargetForSteam(appid);
   // Off-sale pages keep the archived regular price, so the single PH row can
   // still show what the game normally costs.
   const regularPrice = onSale ? "" : original;
@@ -82,8 +85,18 @@ export default function SteamDetailsPage() {
       <GameHero game={game} onImageError={onImageError} />
       <Paper elevation={2} className="content-container">
         <Card.Header className="content-header content-header-title">
-          <h1 className="m-0" style={{ font: "inherit" }}>{game.Title.toUpperCase()}</h1>
-          {onSale && <SteamSaleEnd value={game.expiration_date} now={now} details />}
+          <div className="price-alert-header-row">
+            <div className="price-alert-header-text">
+              <h1 className="m-0" style={{ font: "inherit" }}>{game.Title.toUpperCase()}</h1>
+              {onSale && <SteamSaleEnd value={game.expiration_date} now={now} details />}
+            </div>
+            <PriceAlertButton
+              key={appid}
+              {...alertTarget}
+              title={item.title}
+              image={image}
+            />
+          </div>
         </Card.Header>
         {!onSale && !regularPrice && (
           <div className="info-tax-box no-deal-info-box">

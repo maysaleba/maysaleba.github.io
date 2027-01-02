@@ -14,7 +14,6 @@ import { BrowserRouter as Router, Route, useLocation } from "react-router-dom";
 import NaviBar from "./NaviBar";
 import ScrollToTop from "./components/ScrollToTop";
 import styled from "styled-components";
-import Search from "./Search";
 import { Helmet } from "react-helmet";
 import { loadSaleStatus, resolveLowStatus } from "./GameCard";
 import useExchangeRates from "./hooks/useExchangeRates";
@@ -56,6 +55,7 @@ const HomeSystemsPage = lazy(() => import("./HomeSystemsPage"));
 const SteamDetailsPage = lazy(() => import("./SteamDetailsPage"));
 
 const Pasabuy = lazy(() => import("./Pasabuy"));
+const WatchlistPage = lazy(() => import("./WatchlistPage"));
 
 var today = new Date();
 var dd = String(today.getDate()).padStart(2, "0");
@@ -1132,15 +1132,7 @@ useEffect(() => {
   return (
     <>
       <ScrollToTop />
-      <NaviBar
-  onPlatformDrop={onPlatformDrop}
-  clearFilter={clearFilter}
-  clearSearchChange={clearSearchChange}
-  searchQuery={searchQuery}
-  setSearchQuery={setSearchQuery}
-  darkMode={darkMode}
-  setDarkMode={setDarkMode}
-/>
+      <NaviBar darkMode={darkMode} setDarkMode={setDarkMode} />
       {!hasGameGridRoute && catalogNotices.length > 0 && (
         <div role="status" className="catalog-notice catalog-notice-page">
           {catalogNotices.map((notice, index) => (
@@ -1173,7 +1165,6 @@ useEffect(() => {
         exact
         render={() => (
           <div>
-            <Search {...SearchCmpProps} />
             <Suspense fallback={<RouteLoadingFallback />}>
               <HomeSystemsPage
                 reviewssw={switchCatalog}
@@ -1184,6 +1175,7 @@ useEffect(() => {
                 playstationHome={homePlaystation}
                 homeStatus={homeStatus}
                 datam={datam}
+                {...SearchCmpProps}
               />
             </Suspense>
             <Helmet>
@@ -1354,6 +1346,24 @@ useEffect(() => {
     </div>
   )}
 />
+
+      {/* Price alert watchlist (token link, never indexed) */}
+      <Route
+        path="/watchlist"
+        exact
+        render={() => (
+          <div>
+            <Suspense fallback={<RouteLoadingFallback />}>
+              <WatchlistPage />
+            </Suspense>
+            <Helmet>
+              <title>My Watchlist - May Sale Ba?</title>
+              <meta name="robots" content="noindex,nofollow" />
+              <meta name="referrer" content="no-referrer" />
+            </Helmet>
+          </div>
+        )}
+      />
 
     </>
 

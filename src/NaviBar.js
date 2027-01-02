@@ -19,12 +19,12 @@ import { makeStyles } from "@mui/styles";
 import { Link, withRouter } from "react-router-dom";
 import CardGiftcardIcon from "@mui/icons-material/CardGiftcard";
 import InfoIcon from "@mui/icons-material/Info";
+import NotificationsNoneIcon from "@mui/icons-material/NotificationsNone";
 import CloseIcon from "@mui/icons-material/Close";
 import HomeIcon from "@mui/icons-material/Home";
 import { Icon } from "@iconify/react";
 import DarkModeIcon from "@mui/icons-material/DarkMode";
 import LightModeIcon from "@mui/icons-material/LightMode";
-import { Switch2Icon } from "./features/gameDetails/Switch2Badge";
 
 const useStyles = makeStyles({
   list: {
@@ -39,7 +39,6 @@ const useStyles = makeStyles({
 
 const NaviBar = (props) => {
 const {
-  searchQuery,
   history,
   darkMode,
   setDarkMode,
@@ -59,15 +58,7 @@ const itemsList = [
     icon: <Icon icon="mdi:nintendo-switch" width="24" />,
     onClick: () => {
       setOpen(false);
-      history.push("/switch");
-    },
-  },
-  {
-    text: "Switch 2",
-    icon: <Switch2Icon />,
-    onClick: () => {
-      setOpen(false);
-      history.push("/switch-2");
+      history.push("/switch?platforms=Switch%2CSwitch+2");
     },
   },
   {
@@ -111,6 +102,14 @@ const itemsList = [
     },
   },
   {
+    text: "Watchlist",
+    icon: <NotificationsNoneIcon />,
+    onClick: () => {
+      setOpen(false);
+      history.push("/watchlist");
+    },
+  },
+  {
     text: darkMode ? "Dark Mode" : "Light Mode",
     icon: darkMode ? <DarkModeIcon /> : <LightModeIcon />,
     onClick: () => {
@@ -129,11 +128,11 @@ const itemsList = [
 ];
 
   const [open, setOpen] = useState(false);
-  // Inline nav links only render when they fit; otherwise the drawer handles
-  // navigation (the hamburger is always visible).
+  // Desktop-only inline nav links, shown like the live site while they fit
+  // next to the logo and toolbar controls; mobile keeps them in the drawer.
   const toolbarRef = useRef(null);
   const logoRef = useRef(null);
-  const menuRef = useRef(null);
+  const controlsRef = useRef(null);
   const navRef = useRef(null);
   const neededNavWidthRef = useRef(0);
   const [showNavLinks, setShowNavLinks] = useState(true);
@@ -146,15 +145,16 @@ const itemsList = [
       if (nav.offsetWidth > 0) neededNavWidthRef.current = nav.offsetWidth;
       const style = window.getComputedStyle(toolbar);
       const padding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
-      const available = toolbar.clientWidth - padding
+      const gap = (parseFloat(style.columnGap) || 0) * 2;
+      const available = toolbar.clientWidth - padding - gap
         - (logoRef.current ? logoRef.current.offsetWidth : 0)
-        - (menuRef.current ? menuRef.current.offsetWidth : 0);
+        - (controlsRef.current ? controlsRef.current.offsetWidth : 0);
       setShowNavLinks(available >= neededNavWidthRef.current + 8);
     };
     update();
     const observer = typeof ResizeObserver === "function" ? new ResizeObserver(update) : null;
     if (observer) {
-      [toolbarRef.current, logoRef.current, menuRef.current].forEach((el) => {
+      [toolbarRef.current, logoRef.current, controlsRef.current].forEach((el) => {
         if (el) observer.observe(el);
       });
     }
@@ -172,6 +172,7 @@ const itemsList = [
           ref={toolbarRef}
           sx={{
             justifyContent: "space-between",
+            gap: "12px",
             width: "100%",
             maxWidth: { sm: "100%", md: "70%", lg: "53%" },
             mx: "auto",
@@ -180,7 +181,6 @@ const itemsList = [
           <a className="logocolortext" ref={logoRef} href="https://maysaleba.com">
             <Stack direction="row" alignItems="center">
               <img
-                style={{ marginRight: "10px" }}
                 src={logo}
                 alt="logo"
                 className="logotext"
@@ -193,8 +193,8 @@ const itemsList = [
                 component="div"
                 sx={{
                   flexGrow: 1,
+                  marginLeft: "10px",
                   marginRight: "10px",
-                  display: { xs: "block", sm: "block" },
                   fontFamily: "woojooaidpmedium",
                   fontSize: 24,
                 }}
@@ -216,91 +216,74 @@ const itemsList = [
               fontSize: 16,
             }}
           >
-            <Link className="logocolortext" to="/switch">
-              <Box
-                sx={{
-                  marginRight: 2,
-                  marginLeft: "auto",
-                  fontFamily: "Cairo",
-                  fontSize: 16,
-                }}
-              >
+            <Link className="logocolortext" to="/switch?platforms=Switch%2CSwitch+2">
+              <Box sx={{ marginRight: 2, fontFamily: "Cairo", fontSize: 16 }}>
                 Switch
               </Box>
             </Link>
-            <Link className="logocolortext" to="/switch-2">
-              <Box
-                sx={{
-                  marginRight: 2,
-                  marginLeft: "auto",
-                  fontFamily: "Cairo",
-                  fontSize: 16,
-                }}
-              >
-                Switch 2
+            <Link className="logocolortext" to="/playstation">
+              <Box sx={{ marginRight: 2, fontFamily: "Cairo", fontSize: 16 }}>
+                Playstation
               </Box>
             </Link>
-           <Link className="logocolortext" to="/playstation">
-            <Box
-              sx={{
-                marginRight: 2,
-                marginLeft: "auto",
-                fontFamily: "Cairo",
-                fontSize: 16,
-              }}
-            >
-              Playstation
-            </Box>
-            </Link>
             <Link className="logocolortext" to="/steam">
-              <Box sx={{ marginRight: 2 }}>Steam</Box>
+              <Box sx={{ marginRight: 2, fontFamily: "Cairo", fontSize: 16 }}>
+                Steam
+              </Box>
             </Link>
             <Link className="logocolortext" to="/giftcards">
-            
               <Typography
                 noWrap
-                sx={{
-                  marginRight: 2,
-                  marginLeft: "auto",
-                  fontFamily: "Cairo",
-                  fontSize: 16,
-                }}
+                sx={{ marginRight: 2, fontFamily: "Cairo", fontSize: 16 }}
               >
                 Gift Cards
               </Typography>
-           
-           </Link>
-           <Link className="logocolortext" to="/faq">
-            <Box
-              sx={{
-                marginRight: 2,
-                marginLeft: "auto",
-                fontFamily: "Cairo",
-                fontSize: 16,
-              }}
-            >
-              FAQ
-            </Box>
-           </Link>
-<button
-  type="button"
-  className="theme-toggle-btn"
-  onClick={() => setDarkMode((prev) => !prev)}
->
-  {darkMode ? <DarkModeIcon fontSize="small" /> : <LightModeIcon fontSize="small" />}
-</button>
+            </Link>
+            <Link className="logocolortext" to="/faq">
+              <Box sx={{ marginRight: 2, fontFamily: "Cairo", fontSize: 16 }}>
+                FAQ
+              </Box>
+            </Link>
+            <Link className="logocolortext" to="/watchlist">
+              <Box sx={{ fontFamily: "Cairo", fontSize: 16 }}>
+                Watchlist
+              </Box>
+            </Link>
           </Stack>
-          <IconButton
-            ref={menuRef}
-            size="large"
-            edge="start"
-            color="inherit"
-            aria-label="open drawer"
-            sx={{ mr: 0, ml: 0 }}
-            onClick={() => setOpen(true)}
+          <Stack
+            direction="row"
+            ref={controlsRef}
+            alignItems="center"
+            gap="12px"
           >
-            <MenuIcon />
-          </IconButton>
+            <Box sx={{ display: { xs: "none", sm: "flex" }, alignItems: "center" }}>
+              <button
+                type="button"
+                className="theme-toggle-btn"
+                onClick={() => setDarkMode((prev) => !prev)}
+              >
+                {darkMode ? <DarkModeIcon fontSize="small" /> : <LightModeIcon fontSize="small" />}
+              </button>
+            </Box>
+            <IconButton
+              edge="start"
+              color="inherit"
+              aria-label="open drawer"
+              sx={{
+                // 40px box for a 24px icon leaves 8px of inset per side; offset
+                // those so the visible gaps match the toolbar's 12px rhythm and
+                // the icon's right edge lines up with the content edge.
+                p: 0,
+                width: 40,
+                height: 40,
+                ml: "-8px",
+                mr: "-8px",
+              }}
+              onClick={() => setOpen(true)}
+            >
+              <MenuIcon />
+            </IconButton>
+          </Stack>
           <Drawer
             anchor="right"
             open={open}

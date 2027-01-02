@@ -221,3 +221,42 @@ test("valued price ranges exclude free games", () => {
   expect(matchesCatalogFilters(freeSwitch, anyPrice, helpers)).toBe(true);
   expect(matchesCatalogFilters(cheapSwitch, anyPrice, helpers)).toBe(true);
 });
+
+test("search matches within title or slug but never across their boundary", () => {
+  const search = (searchQuery) => createCatalogFilterContext({
+    filterField: "",
+    searchQuery,
+    publisherFilter: "",
+    routePlatformField: "",
+    priceRangeDropDown: "All Price Range",
+    priceRangeField: 99999,
+    priceRangeLow: 0,
+    priceRangeLowExclusive: false,
+    regionFilter: { include: [], available: [], exclude: [] },
+    latestDropDown: "Popular",
+    deckFilter: "",
+    lowFilter: "",
+    typeFilter: undefined,
+    rates: {},
+    saleStatus: {},
+  });
+  const katamari = {
+    platform: "Playstation",
+    Title: "Once Upon A KATAMARI",
+    Slug: "once-upon-a-katamari-ps5",
+    genre: "Action",
+  };
+  const mario = {
+    platform: "Nintendo Switch",
+    Title: "Super Mario Odyssey",
+    Slug: "super-mario-odyssey-switch",
+    genre: "Action",
+  };
+
+  // "katamari" + "once-upon-a-katamari" used to concatenate into "...mario...".
+  expect(matchesCatalogFilters(katamari, search("mario"), helpers)).toBe(false);
+  expect(matchesCatalogFilters(katamari, search("katamari"), helpers)).toBe(true);
+  expect(matchesCatalogFilters(mario, search("mario"), helpers)).toBe(true);
+  expect(matchesCatalogFilters(mario, search("super mario"), helpers)).toBe(true);
+  expect(matchesCatalogFilters(mario, search("supermario"), helpers)).toBe(true);
+});

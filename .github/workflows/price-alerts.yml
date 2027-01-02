@@ -1,0 +1,66 @@
+name: Price alerts daily run
+
+# Daily price-drop diff + alert emails. Calls POST /api/alerts/run on the
+# Cloudflare Pages deployment (functions/api/alerts/run.js), which diffs each
+# catalog against D1 (ALERTS_DB) and emails the watchers of games that just
+# went on sale via Sender.net.
+#
+# Repository configuration:
+#   secret   ALERT_RUN_SECRET  - must match the Pages env secret of the same name
+#   variable ALERT_RUN_URL     - origin of the deployment (default https://maysaleba.com)
+#
+# Until ALERT_RUN_SECRET is set the job exits cleanly with a notice.
+on:
+  schedule:
+    - cron: "15 1 * * *" # 01:15 UTC = 09:15 Manila
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: "Platform to run"
+        type: choice
+        default: all
+        options: [all, switch, playstation, steam]
+
+permissions: {}
+
+concurrency:
+  group: price-alerts-run
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Trigger price alert run
+        env:
+          ALERT_RUN_SECRET: ${{ secrets.ALERT_RUN_SECRET }}
+          ALERT_RUN_URL: ${{ vars.ALERT_RUN_URL || 'https://maysaleba.com' }}
+          PLATFORM: ${{ inputs.platform || 'all' }}
+        run: |
+          set -euo pipefail
+          if [ -z "$ALERT_RUN_SECRET" ]; then
+            echo "::notice::ALERT_RUN_SECRET is not configured; skipping the price alert run."
+            exit 0
+          fi
+          base="${ALERT_RUN_URL%/}"
+          if [ "$PLATFORM" = "all" ]; then
+            platforms="switch playstation steam"
+          else
+            platforms="$PLATFORM"
+          fi
+          for platform in $platforms; do
+            echo "Running price alerts for $platform..."
+            status=$(curl -sS --max-time 600 \
+              -o "response-$platform.json" -w '%{http_code}' \
+              -X POST \
+              -H "Authorization: Bearer $ALERT_RUN_SECRET" \
+              -H "Accept: application/json" \
+              "$base/api/alerts/run?platform=$platform")
+            cat "response-$platform.json" || true
+            echo
+            if [ "$status" != "200" ]; then
+              echo "::error::Price alert run for $platform failed (HTTP $status)"
+              exit 1
+            fi
+          done

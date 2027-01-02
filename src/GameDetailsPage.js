@@ -3,7 +3,7 @@ import RouteLoadingFallback from "./components/RouteLoadingFallback";
 import { useSwitchGame } from "./utils/switchCatalog";
 import { usePlaystationGame } from "./utils/playstationCatalog";
 import { Card } from "react-bootstrap";
-import { Box, Paper, Link } from "@mui/material";
+import { Box, Paper } from "@mui/material";
 import GameBackground from "./features/gameDetails/GameBackground";
 import enebalogo from "./flags/eneba.png";
 import xmark from "./flags/xmark.png";
@@ -18,8 +18,10 @@ import {
   switchRegionPrices,
 } from "./utils/switchPrices";
 import { useDatablitzEntry } from "./features/gameDetails/datablitz";
+import PriceAlertButton from "./features/priceAlerts/PriceAlertButton";
+import { MetacriticScore } from "./DealCard";
+import { alertTargetForConsole } from "./utils/priceAlerts";
 import useMetaViewContent from "./hooks/useMetaViewContent";
-import { CircularProgressbar, buildStyles } from "react-circular-progressbar";
 import {
   DataBlitzPriceRow,
   GameHero,
@@ -229,57 +231,6 @@ const GameDetailsPage = ({ makeswitch, datam, search, setSearch, match }) => {
       return phpCeil(props.props);
     } else {
       return phpCeil(props.props * regularPriceRate(matchGames[0]?.Currency));
-    }
-  }
-
-  function HasOpenCritic(props) {
-    if (props.props === "" || props.props === "-1" || props.props === "0") {
-      return null;
-    } else {
-      return (
-        <Link
-          underline="none"
-          hover="none"
-          color="black"
-          href={matchGames[0].OpenCriticURL}
-          target="_blank"
-          rel="noreferrer"
-        >
-          <span style={{ color: "black" }}>
-            {" "}
-            <span className="opencritic-logo2">
-              <div
-                className="opencritic-container3"
-                style={{ width: 30, height: 30 }}
-              >
-                <CircularProgressbar
-                  value={matchGames[0].SCORE}
-                  text={matchGames[0].SCORE}
-                  // background
-                  backgroundPadding={0}
-                  styles={buildStyles({
-                    backgroundColor: "rgba(0%, 0%, 0%, 0.15)",
-                    textColor: "black",
-                    pathColor:
-                      matchGames[0].SCORE <= 49
-                        ? "#80b06a"
-                        : matchGames[0].SCORE <= 74
-                        ? "#ffcc33"
-                        : "#fc430a",
-                    textSize: "2.6rem",
-                    trailColor:
-                      matchGames[0].SCORE <= 49
-                        ? "#80b06a60"
-                        : matchGames[0].SCORE <= 74
-                        ? "#ffcc3360"
-                        : "#fc430a60",
-                  })}
-                />
-              </div>
-            </span>
-          </span>
-        </Link>
-      );
     }
   }
 
@@ -751,6 +702,7 @@ const GameDetailsPage = ({ makeswitch, datam, search, setSearch, match }) => {
       const dealsLink = platformDealsLink(matchGames[0]);
       // Off-sale pages still rank the regular prices when the card carries them.
       const showRegularPrices = !activeDeal && hasRegularRegionPrices(matchGames[0]);
+      const alertTarget = alertTargetForConsole(matchGames[0]);
       return (
         <div>
           <GameSeo game={matchGames[0]} />
@@ -763,17 +715,31 @@ const GameDetailsPage = ({ makeswitch, datam, search, setSearch, match }) => {
             {/*<Card className="content-container-gameinfo">*/}
 
 <Card.Header className="content-header content-header-title">
-              {matchGames[0].Title.toUpperCase()
-                .replace(/ *\([^)]*\) */g, "")
-                .replace("Ã¢„Â¢", "™")
-                .replace("Â„¢", "™")}
-              <HasOpenCritic props={matchGames[0].SCORE} />
-              {activeDeal && (
-                <>
-                  <br />
-                  <SaleEndLabel value={matchGames[0].SaleEnds} />
-                </>
-              )}
+              <div className="price-alert-header-row">
+                <div className="price-alert-header-text">
+                {matchGames[0].Title.toUpperCase()
+                  .replace(/ *\([^)]*\) */g, "")
+                  .replace("Ã¢„Â¢", "™")
+                  .replace("Â„¢", "™")}
+                <MetacriticScore
+                  score={matchGames[0].SCORE}
+                  label={`Metacritic score: ${matchGames[0].SCORE}`}
+                  href={matchGames[0].OpenCriticURL}
+                />
+                {activeDeal && (
+                  <>
+                    <br />
+                    <SaleEndLabel value={matchGames[0].SaleEnds} />
+                  </>
+                )}
+                </div>
+                <PriceAlertButton
+                  key={matchGames[0].Slug}
+                  {...alertTarget}
+                  title={matchGames[0].Title}
+                  image={matchGames[0].Image}
+                />
+              </div>
             </Card.Header>
             {activeDeal ? (
               <PricesTable psorsw={matchGames[0].platform} />

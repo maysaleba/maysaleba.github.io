@@ -33,7 +33,7 @@ export function steamBucket(appid, count = BUCKET_COUNT) {
 // momentary 5xx/429 from GitHub Pages would stick for the whole TTL and every
 // card in that colo 404'd until it expired. GitHub Pages already sends
 // Cache-Control: max-age=600 on the 200s, which the default cache honours.
-async function fetchGzipJson(url, fetcher = fetch) {
+export async function fetchGzipJson(url, fetcher = fetch) {
   let lastError;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {

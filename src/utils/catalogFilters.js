@@ -91,14 +91,26 @@ export function createCatalogFilterContext({
 }
 
 const reviewSearchCache = new WeakMap();
+// normalizeSearchText strips every non-alphanumeric character, so joined
+// fields need a separator that survives normalization to keep matches from
+// spanning the boundary (title "KATAMARI" + slug "once-upon-a-katamari" used
+// to read as "...katamari once..." and match "mario"). The pipe is dropped
+// from the query by normalizeSearchText, so it can never be searched for.
+const FIELD_SEPARATOR = "|";
 
 function reviewSearchText(review) {
   if (!review || typeof review !== "object") {
-    return normalizeSearchText(`${review?.Title || ""} ${review?.Slug || review?.slug || ""}`);
+    return [
+      normalizeSearchText(review?.Title || ""),
+      normalizeSearchText(review?.Slug || review?.slug || ""),
+    ].join(FIELD_SEPARATOR);
   }
   let cached = reviewSearchCache.get(review);
   if (cached === undefined) {
-    cached = normalizeSearchText(`${review.Title || ""} ${review.Slug || review.slug || ""}`);
+    cached = [
+      normalizeSearchText(review.Title || ""),
+      normalizeSearchText(review.Slug || review.slug || ""),
+    ].join(FIELD_SEPARATOR);
     reviewSearchCache.set(review, cached);
   }
   return cached;

@@ -1,5 +1,6 @@
-import {
+﻿import {
   buildCatalogQuery,
+  catalogListHeading,
   normalizePathname,
   parsePlatformList,
   parseTypeList,
@@ -118,4 +119,50 @@ test("buildCatalogQuery mirrors the list page URL parameters", () => {
     .toContain("deck=verified");
   expect(buildCatalogQuery({ ...defaults, pathname: "/switch", deckFilter: "Verified" }))
     .not.toContain("deck=");
+});
+
+test("list heading uses specific combinations then the platform default", () => {
+  const heading = (overrides) => catalogListHeading({
+    platformField: ["Switch", "Switch 2"],
+    latestDropDown: "Popular",
+    searchQuery: "",
+    ...overrides,
+  });
+
+  // Specific sort combinations.
+  expect(heading({})).toBe("Trending Switch Games");
+  expect(heading({ latestDropDown: "New Discounts" })).toBe("New Switch Discounts");
+  expect(heading({ platformField: "Switch", latestDropDown: "New Releases" })).toBe("New Switch Games");
+  expect(heading({ platformField: "Switch 2", latestDropDown: "New Releases" })).toBe("New Switch 2 Games");
+  expect(heading({ platformField: "Playstation", latestDropDown: "Popular" })).toBe("Trending PlayStation Games");
+  expect(heading({ platformField: "Playstation", latestDropDown: "New Discounts" })).toBe("New PlayStation Discounts");
+  expect(heading({ platformField: "Steam", latestDropDown: "Popular" })).toBe("Trending Steam Games");
+  expect(heading({ platformField: "Steam", latestDropDown: "New Discounts" })).toBe("New Steam Discounts");
+
+  // Default platform headings for any other sort combination.
+  expect(heading({ platformField: "Switch", latestDropDown: "Popular" })).toBe("Switch Games");
+  expect(heading({ platformField: "Switch", latestDropDown: "Top Rated" })).toBe("Switch Games");
+  expect(heading({ platformField: "Switch 2", latestDropDown: "Popular" })).toBe("Switch 2 Games");
+  expect(heading({ platformField: ["Switch", "Switch 2"], latestDropDown: "Top Rated" })).toBe("Switch Games");
+  expect(heading({ platformField: ["Switch", "Switch 2"], latestDropDown: "New Releases" })).toBe("Switch Games");
+  expect(heading({ platformField: "Playstation", latestDropDown: "New Releases" })).toBe("PlayStation Games");
+  expect(heading({ platformField: "Playstation", latestDropDown: "Top Rated" })).toBe("PlayStation Games");
+  expect(heading({ platformField: "Steam", latestDropDown: "Best Deals" })).toBe("Steam Games");
+
+  // No platform filter ("All Platforms") shows the full console catalog.
+  expect(heading({ platformField: "" })).toBe("All Console Games");
+  expect(heading({ platformField: "" , latestDropDown: "Top Rated" })).toBe("All Console Games");
+  expect(heading({ platformField: [], latestDropDown: "New Discounts" })).toBe("All Console Games");
+
+  // Mixed console selections have no heading.
+  expect(heading({ platformField: ["Switch", "Switch 2", "Playstation"] })).toBe("");
+  expect(heading({ platformField: ["Switch", "Playstation"] })).toBe("");
+
+  // Searches keep the platform heading but never the trending/new labels.
+  expect(heading({ platformField: "Switch", searchQuery: "mario" })).toBe("Switch Games");
+  expect(heading({ platformField: ["Switch", "Switch 2"], searchQuery: "mario" })).toBe("Switch Games");
+  expect(heading({ platformField: "Switch 2", searchQuery: "mario" })).toBe("Switch 2 Games");
+  expect(heading({ platformField: "Playstation", searchQuery: "zelda" })).toBe("PlayStation Games");
+  expect(heading({ platformField: "Steam", searchQuery: "hades" })).toBe("Steam Games");
+  expect(heading({ platformField: "", searchQuery: "mario" })).toBe("All Console Games");
 });

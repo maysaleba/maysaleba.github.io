@@ -17,7 +17,6 @@ function renderListPage(url, { jumpPage = jest.fn(), restorePage = jest.fn() } =
         render={() => (
           <ListPage
             defaults={{ platform: "Switch", platformLabel: "Switch" }}
-            SearchCmpProps={{}}
             HelmetProps={null}
             GameGridProps={{
               setPlatformField: noop,

@@ -1,6 +1,6 @@
 import DealCard from "./DealCard";
 import React, { useEffect, useState } from "react";
-import { Badge, Col } from "react-bootstrap";
+import { Col } from "react-bootstrap";
 import "./Cards.css";
 import { Link } from "react-router-dom";
 import { Box } from "@mui/material";
@@ -9,6 +9,9 @@ import { parseTurkeyPrice } from "./utils/regionalPrices";
 import { loadSwitchSaleStatus } from "./utils/switchCatalog";
 import { loadPlaystationSaleStatus } from "./utils/playstationCatalog";
 import { prefetchConsoleDetails } from "./utils/gamePrefetch";
+import ClockIcon from "./components/ClockIcon";
+import CardWatchToggle from "./components/CardWatchToggle";
+import { alertTargetForConsole } from "./utils/priceAlerts";
 import {
   hasRegionalRegularPrices,
   isSwitchPlatform,
@@ -111,6 +114,8 @@ const GameCard = ({
   IsPS5,
   LowStatuses,
   hideBundleBadge = false,
+  compactTags = false,
+  showWatchToggle = false,
 }) => {
 
 
@@ -218,16 +223,18 @@ function DaysLeft(props) {
     const diffDays = Math.round((saleMs - todayMs) / oneDay);
 
     return (
-      <Badge bg="warning" text="dark">
-        {diffDays} days left
-      </Badge>
+      <span className="sale-countdown-badge">
+        <ClockIcon />
+        {diffDays}d left
+      </span>
     );
   }
 
   return (
-    <Badge bg="warning" text="dark">
-      0 days left
-    </Badge>
+    <span className="sale-countdown-badge">
+      <ClockIcon />
+      0d left
+    </span>
   );
 }
 
@@ -786,8 +793,12 @@ function PlatformOverlay({ title, slug, isps4, isps5 }) {
     .replaceAll("Ã¢„Â™", "™")
     .replace("â„¢", "™");
 
+  const watchTarget = showWatchToggle
+    ? alertTargetForConsole({ platform: Platform, Slug })
+    : null;
+
   return (
-    <Col>
+    <Col className={showWatchToggle ? "game-card-cell" : undefined}>
 <Link
   to={`/games/${Slug}`}
   className="linkto card-link"
@@ -802,8 +813,10 @@ function PlatformOverlay({ title, slug, isps4, isps5 }) {
     score={Score}
     discount={displayDiscount}
     switch2={Slug.includes("switch-2")}
+    compactTags={compactTags}
     badge={<PlatformBadge hasBadge={Platform} esrbrating={ESRBRating} slug={Slug} hideBundleBadge={hideBundleBadge} />}
     overlay={<PlatformOverlay slug={Slug} isps4={IsPS4} isps5={IsPS5} title={Title} />}
+    meta={<DaysLeft isExpired={SaleEnds} platform={Platform} />}
   >
             {showOriginalStrike && (
               <>
@@ -835,10 +848,17 @@ function PlatformOverlay({ title, slug, isps4, isps5 }) {
                 thailandprice={ThailandPrice}
                 philippinesprice={PhilippinesPrice}
             />{" "}
-            <PesoPlusPrice psorsw={Platform} pesoplus={PlusPrice}  esrbrating={ESRBRating}/>{" "}
-            <DaysLeft isExpired={SaleEnds} platform={Platform} />
+            <PesoPlusPrice psorsw={Platform} pesoplus={PlusPrice}  esrbrating={ESRBRating}/>
   </DealCard>
       </Link>
+      {watchTarget ? (
+        <CardWatchToggle
+          platform={watchTarget.platform}
+          game={Slug}
+          title={formattedTitle}
+          image={Image}
+        />
+      ) : null}
     </Col>
   );
 };

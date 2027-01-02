@@ -2,8 +2,8 @@ import * as React from 'react';
 import { styled } from '@mui/material/styles';
 import Box from '@mui/material/Box';
 import InputBase from '@mui/material/InputBase';
-import SearchIcon from '@mui/icons-material/Search';
 import ClearIcon from '@mui/icons-material/Clear';
+import SearchIcon from "@mui/icons-material/Search";
 import IconButton from '@mui/material/IconButton';
 import { withRouter } from "react-router-dom";
 import { normalizePathname } from "./utils/catalogQuery";
@@ -30,34 +30,28 @@ export function prefetchSearchCatalog(pathname) {
 }
 
 
+// Matches the live site's search bar style: pill corners, white surface with
+// no shadow, 16px text and a 44px-tall field.
 const Search = styled('div')(({ theme }) => ({
   position: 'relative',
   borderRadius: 20,
   backgroundColor: 'var(--search-bg)',
-  border: '1px',
-  // borderStyle: 'solid',
-  borderColor: 'var(--search-border)',
-  // marginLeft: 10,
    "& :first-of-type": {
     flexGrow: 1
   },
   width: 'auto',
  '.MuiInputBase-root': {
     width: '100%',
-    
+    height: '44px',
   }
 }));
 
 const SearchIconWrapper = styled('div')(({ theme }) => ({
-  padding: 2,
+  padding: 0,
   height: '100%',
-  // position: 'absolute',
-  // pointerEvents: 'none',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'flex-end',
-  // backgroundColor: 'black',
-  // width: '100%',
 }));
 
 const StyledInputBase = styled(InputBase)(({ theme }) => ({
@@ -126,9 +120,9 @@ return <SearchField searchText={searchText} setSearchText={setSearchText}
 
 export function SearchField({ searchText, setSearchText, onClear, onSubmit, onFocusSearch, placeholder = "May Sale Ba?" }) {
 return (
-	 <Box sx={{ flexGrow: 1 }}>
-	 	<Search sx={{width: {xs: '92vw', md: '50vw', lg: '30vw'}, margin: 'auto', marginBottom: '20px'}}>
-      <form style={{ display: "flex" }} onSubmit={onSubmit}>
+	 <Box sx={{ width: "100%", minWidth: 0, display: "flex", alignItems: "center" }}>
+	 	<Search sx={{ width: "100%", maxWidth: 640, margin: "0 auto" }}>
+      <form style={{ display: "flex", alignItems: "center" }} onSubmit={onSubmit}>
             <StyledInputBase
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
@@ -163,9 +157,9 @@ return (
             
             <SearchIconWrapper>
             <IconButton type="submit"
-            sx={{ padding: theme => theme.spacing(1) }}
+            sx={{ padding: theme => theme.spacing(1), marginRight: "2px" }}
             >
-              <SearchIcon style={{color:'var(--search-text)'}} />
+              <SearchIcon style={{ color: 'var(--search-text)' }} />
               </IconButton>
             </SearchIconWrapper>
             </form>

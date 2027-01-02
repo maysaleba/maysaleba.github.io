@@ -1,7 +1,8 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import GameCard from "./GameCard";
+import Search from "./Search";
 import SteamGameCard from "./SteamGameCard";
 import { useSaleClock } from "./SteamSaleEnd";
 import { CATALOG_SORTERS } from "./utils/catalogSorting";
@@ -12,9 +13,9 @@ import "./HomeSystems.css";
 // POC for the new home page: Switch and PlayStation side by side with compact
 // horizontal cards (cover left, details right), and Steam below them at full
 // width so its taller portrait covers do not stretch the other two panels.
-const CONSOLE_PREVIEW_COUNT = 6;
+const CONSOLE_PREVIEW_COUNT = 10;
 const SWITCH_PREVIEW_COUNT = 5;
-const STEAM_PREVIEW_COUNT = 6;
+const STEAM_PREVIEW_COUNT = 10;
 
 const TRENDING_QUERY = "?sort=Popular";
 // Home Switch sections combine Switch 1 + Switch 2 and have dedicated chunk
@@ -113,23 +114,16 @@ function resolvePreview(home, rows, count, includeOffSale = false, includeRow = 
       : Number(home.count) || 0;
     return {
       count: total,
-      trending: home.trending.filter(includeRow),
-      fresh: home.new.filter(includeRow),
+      // The exported summary is capped at its own preview count; honour the
+      // page's requested count so changing it never relies on the export size.
+      trending: home.trending.filter(includeRow).slice(0, count),
+      fresh: home.new.filter(includeRow).slice(0, count),
     };
   }
   const { trending, fresh } = buildPreviewLists(rows, count, includeOffSale, includeRow);
   // Switch counts every priced game (on sale + off sale) like the exported
   // home.totalAll; other systems keep counting active deals.
   return { count: includeOffSale ? rows.length : countDeals(rows), trending, fresh };
-}
-
-function formatCount(value) {
-  return Number(value).toLocaleString("en-PH");
-}
-
-function formatDealCount(value) {
-  const total = Number(value) || 0;
-  return `${formatCount(total)} ${total === 1 ? "game" : "games"} found`;
 }
 
 function ConsoleCard({ review, datam }) {
@@ -142,6 +136,7 @@ function ConsoleCard({ review, datam }) {
       Genre={review.genre}
       Platform={review.platform}
       hideBundleBadge
+      compactTags
     />
   );
 }
@@ -187,7 +182,7 @@ function ConsolePanel({ system, rows, home, datam, status = {} }) {
   const { loading = false, notice = null } = status || {};
   const includeOffSale = system.key === "switch";
   const trendingQuery = includeOffSale ? SWITCH_TRENDING_QUERY : TRENDING_QUERY;
-  const { count: totalTitles, trending, fresh } = resolvePreview(
+  const { trending, fresh } = resolvePreview(
     home, rows, CONSOLE_PREVIEW_COUNT, includeOffSale
   );
   const blocking = Boolean(notice?.blocking);
@@ -203,18 +198,6 @@ function ConsolePanel({ system, rows, home, datam, status = {} }) {
 
   return (
     <section className="home-system-panel" aria-label={`${system.label} deals`}>
-      <header className="home-system-head">
-        <Link
-          to={{ pathname: system.route, state: { scrollToTop: true } }}
-          className="home-system-title-link"
-        >
-          <Icon icon={system.icon} width="18" height="18" />
-          <h2>{system.label}</h2>
-        </Link>
-        {!loading && !blocking && (
-          <span className="home-system-count">{formatDealCount(totalTitles)}</span>
-        )}
-      </header>
       <PanelNotice notice={notice} />
       {loading ? (
         <PanelLoading />
@@ -244,7 +227,7 @@ function ConsolePanel({ system, rows, home, datam, status = {} }) {
 
 function SwitchPanel({ rows, home, datam, status = {} }) {
   const { loading = false, notice = null } = status || {};
-  const { count: totalTitles, trending, fresh } = resolvePreview(
+  const { trending, fresh } = resolvePreview(
     home, rows, SWITCH_PREVIEW_COUNT, true, (row) => !isExcludedSwitchHomeCard(row)
   );
   const latest = Array.isArray(home?.latestSwitch) && Array.isArray(home?.latestSwitch2)
@@ -266,18 +249,6 @@ function SwitchPanel({ rows, home, datam, status = {} }) {
 
   return (
     <section className="home-system-panel home-switch-panel" aria-label="Nintendo Switch games">
-      <header className="home-system-head">
-        <Link
-          to={{ pathname: SWITCH_SYSTEM.route, state: { scrollToTop: true } }}
-          className="home-system-title-link"
-        >
-          <Icon icon={SWITCH_SYSTEM.icon} width="18" height="18" />
-          <h2>{SWITCH_SYSTEM.label}</h2>
-        </Link>
-        {!loading && !blocking && (
-          <span className="home-system-count">{formatDealCount(totalTitles)}</span>
-        )}
-      </header>
       <PanelNotice notice={notice} />
       {loading ? <PanelLoading /> : blocking ? null : (
         <div className="home-switch-sections">
@@ -321,7 +292,7 @@ function SwitchPanel({ rows, home, datam, status = {} }) {
 
 function SteamPanel({ rows, home, now, status = {} }) {
   const { loading = false, notice = null } = status || {};
-  const { count: totalTitles, trending, fresh } = resolvePreview(home, rows, STEAM_PREVIEW_COUNT);
+  const { trending, fresh } = resolvePreview(home, rows, STEAM_PREVIEW_COUNT);
   const blocking = Boolean(notice?.blocking);
 
   const render = (games) =>
@@ -332,6 +303,7 @@ function SteamPanel({ rows, home, now, status = {} }) {
         now={now}
         lazy={index >= 2}
         landscape
+        compactTags
       />
     ));
 
@@ -340,18 +312,6 @@ function SteamPanel({ rows, home, now, status = {} }) {
       className="home-system-panel home-steam-panel"
       aria-label={`${STEAM_SYSTEM.label} deals`}
     >
-      <header className="home-system-head">
-        <Link
-          to={{ pathname: STEAM_SYSTEM.route, state: { scrollToTop: true } }}
-          className="home-system-title-link"
-        >
-          <Icon icon={STEAM_SYSTEM.icon} width="18" height="18" />
-          <h2>{STEAM_SYSTEM.label}</h2>
-        </Link>
-        {!loading && !blocking && (
-          <span className="home-system-count">{formatDealCount(totalTitles)}</span>
-        )}
-      </header>
       <PanelNotice notice={notice} />
       {loading ? (
         <PanelLoading />
@@ -383,6 +343,34 @@ function SteamPanel({ rows, home, now, status = {} }) {
   );
 }
 
+const PLATFORM_TABS = [
+  { key: "all", label: "All", icon: "mdi:view-grid-outline" },
+  { key: "switch", label: "Switch", icon: SWITCH_SYSTEM.icon },
+  { key: "playstation", label: "PlayStation", icon: PLAYSTATION_SYSTEM.icon },
+  { key: "steam", label: "Steam", icon: STEAM_SYSTEM.icon },
+];
+
+// The selected platform tab survives navigation (e.g. opening a "See all"
+// list and coming back) by being kept in sessionStorage.
+const PLATFORM_TAB_STORAGE_KEY = "home-platform-tab";
+
+function readStoredPlatform() {
+  try {
+    const stored = window.sessionStorage.getItem(PLATFORM_TAB_STORAGE_KEY);
+    return PLATFORM_TABS.some((tab) => tab.key === stored) ? stored : "all";
+  } catch {
+    return "all";
+  }
+}
+
+function storePlatform(key) {
+  try {
+    window.sessionStorage.setItem(PLATFORM_TAB_STORAGE_KEY, key);
+  } catch {
+    // Storage unavailable (private mode / quota); selection just won't persist.
+  }
+}
+
 const HomeSystemsPage = ({
   reviewssw = [],
   reviewsps = [],
@@ -392,8 +380,14 @@ const HomeSystemsPage = ({
   playstationHome = null,
   homeStatus = null,
   datam,
+  ...searchProps
 }) => {
   const now = useSaleClock(true);
+  const [platform, setPlatform] = useState(readStoredPlatform);
+  const selectPlatform = (key) => {
+    setPlatform(key);
+    storePlatform(key);
+  };
   useEffect(() => {
     // Warm the lazy details chunks once the home page is idle so the first
     // card click does not wait for the chunk download.
@@ -405,29 +399,58 @@ const HomeSystemsPage = ({
     const timer = window.setTimeout(prefetchDetailChunks, 2500);
     return () => window.clearTimeout(timer);
   }, []);
+  const showSwitch = platform === "all" || platform === "switch";
+  const showPlaystation = platform === "all" || platform === "playstation";
+  const showSteam = platform === "all" || platform === "steam";
   return (
     <div className="home-systems-wrap">
-      <div className="home-systems-top">
-        <SwitchPanel
-          rows={reviewssw}
-          home={switchHome}
-          status={homeStatus?.switch}
-          datam={datam}
-        />
-        <ConsolePanel
-          system={PLAYSTATION_SYSTEM}
-          rows={reviewsps}
-          home={playstationHome}
-          status={homeStatus?.playstation}
-          datam={datam}
-        />
+      <div className="home-search">
+        <Search {...searchProps} />
       </div>
-      <SteamPanel
-        rows={steamCatalog}
-        home={steamHome}
-        now={now}
-        status={homeStatus?.steam}
-      />
+      <div className="home-platform-tabs" role="tablist" aria-label="Filter by platform">
+        {PLATFORM_TABS.map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            role="tab"
+            aria-selected={platform === tab.key}
+            aria-label={tab.label}
+            title={tab.label}
+            className={`home-platform-tab${platform === tab.key ? " is-active" : ""}`}
+            onClick={() => selectPlatform(tab.key)}
+          >
+            {tab.icon && <Icon icon={tab.icon} width="16" aria-hidden="true" />}
+            <span className="home-platform-tab-label">{tab.label}</span>
+          </button>
+        ))}
+      </div>
+      <div className="home-systems-top">
+        {showSwitch && (
+          <SwitchPanel
+            rows={reviewssw}
+            home={switchHome}
+            status={homeStatus?.switch}
+            datam={datam}
+          />
+        )}
+        {showPlaystation && (
+          <ConsolePanel
+            system={PLAYSTATION_SYSTEM}
+            rows={reviewsps}
+            home={playstationHome}
+            status={homeStatus?.playstation}
+            datam={datam}
+          />
+        )}
+      </div>
+      {showSteam && (
+        <SteamPanel
+          rows={steamCatalog}
+          home={steamHome}
+          now={now}
+          status={homeStatus?.steam}
+        />
+      )}
     </div>
   );
 };

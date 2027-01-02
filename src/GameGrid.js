@@ -1,5 +1,7 @@
 import RouteLoadingFallback from "./components/RouteLoadingFallback";
-import React from "react";
+import React, { useEffect } from "react";
+import { PRICE_ALERTS_ENABLED } from "./utils/priceAlerts";
+import { initLocalWatchlist } from "./utils/watchlist";
   import SteamGameCard from "./SteamGameCard";
   import { useSaleClock } from "./SteamSaleEnd";
   import GameCard from "./GameCard";
@@ -9,10 +11,17 @@ import React from "react";
   import AdBanner from "./AdSense";
   import Pagination from '@mui/material/Pagination';
   import PaginationItem from '@mui/material/PaginationItem';
-  import Paper from '@mui/material/Paper';
   import useMediaQuery from '@mui/material/useMediaQuery';
   import { Link } from 'react-router-dom';
-  import { buildCatalogQuery, isDefaultTypeFilter, normalizePathname } from './utils/catalogQuery';
+  import { buildCatalogQuery, catalogListHeading, isDefaultTypeFilter, normalizePathname } from './utils/catalogQuery';
+  import {
+    isCatalogPresetActive,
+    presetPlatformLabel,
+    presetPriceBounds,
+    resolvePresetFilters,
+    resolvePresetPlatforms,
+    visibleCatalogPresets,
+  } from './utils/catalogPresets';
 
   const GameGrid = ({  
     clearPriceRange,
@@ -71,8 +80,43 @@ import React from "react";
     catalogNotices = [],
   }) => {
     const isSteam = platformDropDown === "Steam";
+    useEffect(() => {
+      if (PRICE_ALERTS_ENABLED) initLocalWatchlist().catch(() => {});
+    }, []);
     const now = useSaleClock(isSteam);
     const isMobilePagination = useMediaQuery('(max-width:575.98px)');
+    // Heading follows the active filters (combined Switch 1 + Switch 2 view).
+    const listTitle = catalogListHeading({ platformField, latestDropDown, searchQuery });
+
+    const presets = visibleCatalogPresets(platformField, platformDropDown);
+    const presetState = {
+      platformField,
+      platformDropDown,
+      regionFilter,
+      latestDropDown,
+      effectiveSaleScope,
+      defaultSaleScope,
+      searchQuery,
+      priceRangeDropDown,
+      lowFilter,
+    };
+    const applyPreset = (preset) => {
+      // Reset every preset-owned filter first so presets stay mutually
+      // exclusive: clicking one clears the combination of the previous one.
+      const filters = resolvePresetFilters(preset);
+      const platforms = resolvePresetPlatforms(preset, platformField, platformDropDown);
+      if (platforms) {
+        onPlatformChange?.(platforms.length > 1 ? platforms : platforms[0] || "");
+        onPlatformDrop?.(presetPlatformLabel(platforms));
+      }
+      onRegionChange?.(filters.region);
+      onLatestChange?.(filters.sort);
+      onLatestDrop?.(filters.sort);
+      setSaleScope?.(filters.saleScope);
+      const [priceMin, priceMax] = presetPriceBounds(preset);
+      onPriceRangeBoundsChange?.(priceMin, priceMax);
+      setLowFilter?.(filters.low);
+    };
 
     const hasActiveRegionFilter =
       (Array.isArray(regionFilter?.include) && regionFilter.include.length > 0) ||
@@ -123,7 +167,34 @@ import React from "react";
 
        {/*     <SearchBox search={search} setSearch={setSearch}/>*/}
 
-          <Paper elevation={2} className="custom-container">
+          <div className="custom-container">
+            <div className="game-cards-paper">
+            {listTitle && <h1 className="game-list-heading">{listTitle}</h1>}
+            {presets.length > 0 && (
+              <div className="preset-panel" role="group" aria-label="Filter presets">
+                <span className="filter-field-label">Presets</span>
+                <div className="preset-bar">
+                  {presets.map((preset) => {
+                    const active = isCatalogPresetActive(preset, presetState);
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        className={`btn filter-toggle preset-toggle${active ? " is-active" : ""}`}
+                        title={preset.description}
+                        aria-label={`${preset.label}: ${preset.description}`}
+                        aria-pressed={active}
+                        onClick={() => applyPreset(preset)}
+                      >
+                        <span className="filter-toggle-content">
+                          <span className="filter-toggle-text">{preset.label}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             <div className="card-header-custom">
 
             <FilterDropDown
@@ -183,18 +254,6 @@ import React from "react";
             </p>
           )}
 
-          {!resultsLoading && resultsTotal > 0 && shownCount > 0 && (
-            <p className="results-stats">
-              Showing <strong>{formatNumber(rangeStart)}–{formatNumber(rangeEnd)}</strong> of{" "}
-              <strong>{formatNumber(resultsTotal)}</strong>{" "}
-              {resultsTotal === 1 ? "game" : "games"}
-            </p>
-          )}
-
-          <hr className="filter-divider" aria-hidden="true" />
-          {!hasBlockingNotice && (filteredReviews.length > 0 || resultsLoading) && (
-            <AdBanner />
-          )}
        
               {filterPending ? (
                 <RouteLoadingFallback label="Applying filters" />
@@ -206,12 +265,26 @@ import React from "react";
                 <RouteLoadingFallback label="Loading PlayStation games" />
               ) : filteredReviews.length > 0 ? (
                 <>
+                  {!resultsLoading && resultsTotal > 0 && shownCount > 0 && (
+                    <p className="results-stats">
+                      Showing <strong>{formatNumber(rangeStart)}–{formatNumber(rangeEnd)}</strong> of{" "}
+                      <strong>{formatNumber(resultsTotal)}</strong>{" "}
+                      {resultsTotal === 1 ? "game" : "games"}
+                    </p>
+                  )}
+                  <hr className="filter-divider" aria-hidden="true" />
+                  {!hasBlockingNotice && <AdBanner />}
                   <Row xs={2} sm={3} md={4} lg={isSteam ? 5 : 4} className={isSteam ? "g-3 steam-grid" : "g-3"}>
                     {pageData().map((review, key) => review.platform === "Steam" ? (
-                      <div key={review.appid || key}><SteamGameCard game={review} now={now} lazy={key >= 5} /></div>
+                      <div key={review.appid || key}>
+                        <div className="game-card-cell">
+                          <SteamGameCard game={review} now={now} lazy={key >= 5} showWatchToggle />
+                        </div>
+                      </div>
                     ) : (
                       <div key={review.Slug || key}>
                         <GameCard
+                          showWatchToggle
                           datam={datam}
                           LowStatuses={review.LowStatuses}
                           Score={review.SCORE}
@@ -343,8 +416,9 @@ import React from "react";
                 />
               </div>
             )}
+            </div>
 
-                    </Paper>
+                    </div>
 
                   </div>
 

@@ -178,6 +178,19 @@ export function prefetchSteamGame(appid) {
   return loadSteamFile(steamBucketPath(appid)).catch(() => empty);
 }
 
+// On-sale cards that carry a low_status badge (new_low / matches_low). Detail
+// buckets drop low_status, so the watchlist reads Steam badges from here.
+export function loadSteamLows() {
+  return loadSteamListFile(lowsPath).catch(() => empty);
+}
+
+export function resetSteamCatalogCacheForTests() {
+  fileCache.clear();
+  pendingReads.clear();
+  steamMeta = null;
+  steamMetaPromise = null;
+}
+
 // Filtered/sorted Steam lists fall back to catalog.json.gz; load it during
 // idle time after the chunked default view so the first filter click is ready.
 export function prefetchSteamFilterData() {

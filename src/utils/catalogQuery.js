@@ -84,6 +84,58 @@ export function isDefaultTypeFilter(typeFilter) {
   );
 }
 
+// Page heading shown above the card list, derived from the active filters.
+// Specific sort combinations mirror the home sections (e.g. Trending Switch
+// Games, New PlayStation Discounts); any other sort falls back to the default
+// heading for the selected platform(s). With no platform filter ("All
+// Platforms") the heading is "All Console Games"; mixed console selections
+// have no heading. While a search is active the heading stays in place but
+// uses the plain platform heading, since results are search matches rather
+// than trending/new lists.
+export function catalogListHeading({
+  platformField,
+  latestDropDown = "Popular",
+  searchQuery = "",
+} = {}) {
+  const searching = Boolean(String(searchQuery || "").trim());
+  const selected = (Array.isArray(platformField)
+    ? platformField
+    : platformField ? [platformField] : [])
+    .map((platform) => String(platform).trim().toLowerCase());
+  const sortHeading = (popular, newDiscounts, newReleases = "") => {
+    if (searching) return "";
+    if (latestDropDown === "Popular") return popular;
+    if (latestDropDown === "New Discounts") return newDiscounts;
+    if (latestDropDown === "New Releases") return newReleases;
+    return "";
+  };
+  const bothSwitch = selected.length === 2
+    && selected.includes("switch")
+    && selected.includes("switch 2");
+  if (bothSwitch) {
+    return sortHeading("Trending Switch Games", "New Switch Discounts") || "Switch Games";
+  }
+  if (selected.length === 1) {
+    const platform = selected[0];
+    if (platform === "playstation") {
+      return sortHeading("Trending PlayStation Games", "New PlayStation Discounts")
+        || "PlayStation Games";
+    }
+    if (platform === "steam") {
+      return sortHeading("Trending Steam Games", "New Steam Discounts") || "Steam Games";
+    }
+    if (platform === "switch") {
+      return sortHeading("", "", "New Switch Games") || "Switch Games";
+    }
+    if (platform === "switch 2") {
+      return sortHeading("", "", "New Switch 2 Games") || "Switch 2 Games";
+    }
+  }
+  // No platform filter selected = the full console catalog ("All Platforms").
+  if (selected.length === 0) return "All Console Games";
+  return "";
+}
+
 export function readLowFilter(params) {
   const value = params.get("low");
   return LOW_FILTER_VALUES.includes(value) ? value : "";
